@@ -28,6 +28,14 @@ Git 保存源码和项目约定。中断后可以从一次干净检出重来。�
 
 需求在负责仓开 Issue，写出使用方与通过条件。PR、检查和交付保留 agent、会话、模型和固定提交。并行的几个 agent 可以各有署名。等待用事件；PR 冲突、换了 head，或 CI 结束，收到相应变化再行动。下次会话从 GitHub 重查，本地提醒只帮忙记住要查哪个 PR。[协作约定](contributing.md)
 
+已安装 GitHub CLI 的 `gh-webhook` 扩展、且当前账号能订阅该仓时，可以在推送候选前运行下面的命令。将仓库名换成负责仓。GitHub 通过 WebSocket 将事件交给本地标准输出。
+
+```sh
+gh webhook forward --repo chrono-harness/chrono-harness-worktree --events workflow_run,pull_request,release
+```
+
+例如，收到 `workflow_run.completed` 后，用事件中的仓库、运行 ID、attempt、SHA 和 conclusion 找到这次执行，再读取所需的作业输出与工件。PR 的合并事件给出落地提交，可据此接收 dev 的 push 检查。如果 GitHub 返回 `Hook already exists on this repository`，先找持有原订阅的任务接收事件。无法交接时保留待验的 PR 或运行 ID，将结果留为未知。完成自己的接收任务后退出命令。[CLI 扩展](https://github.com/cli/gh-webhook) · [worktree 落地运行](https://github.com/chrono-harness/chrono-harness-worktree/actions/runs/46281182510)
+
 开发先进 dev。正式版从已验证的候选晋升 main。用户可在任何分支选正式版、测试版或确切版本，每次安装按所选通道解析。项目依赖与 Actions 交给 Dependabot，必需检查通过后自动合入 dev。路线图上把「已合入」「已发布」「使用方已经用过」写清楚，读者才能判断自己现在可以做什么。[版本与更新](../README.md#在自己的项目中使用) · [实时路线图](https://github.com/chrono-harness/chrono-harness-main/issues/15)
 
 ## 怎样知道一条规矩值得信？
