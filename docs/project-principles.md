@@ -28,6 +28,8 @@
 
 如果上游已有兼容版本，可以在仓库的 Insights → Dependency graph → Dependabot 页面进入对应生态的更新记录，使用 GitHub 的 **Check for updates** 提前排入一次检查。扫描日志说明机器人识别了哪个版本、选择了哪个更新；后续验收沿实际生成的 PR、自动合并和落地运行继续。记录依赖修订号时，也比对配置原文、安装日志里的实际修订和上游标签。运行成功和机器人能识别版本是两项不同的观察。[GitHub 的原生操作说明](https://docs.github.com/en/code-security/reference/supply-chain-security/troubleshoot-dependabot/dependabot-errors#triggering-a-dependabot-pull-request-manually)
 
+多个仓可以并行检查。遇到并发错误，先找出共同写入的位置。三个检出同时安装工具时，两个安装都在删除同一套 mise 缓存里的文件时报错。原进程退出后，依次执行这两个安装就成功了。另一次，`chrono-pr pr-open` 写入本地提醒时，两个仓的检查正在核对最终快照，均报告 `untracked nonartifact input: .chrono-harness/pr-reminders.sqlite3`。维护者可以先完成检查再开 PR。已经有待跟进的 PR 时，保留原检出里的提醒，从相同提交的独立干净检出运行原检查。两个仓都用这种方式通过了检查。[失败、相同输入与恢复结果](https://github.com/chrono-harness/chrono-harness-main/issues/76#issuecomment-7261801943)
+
 收尾时，在 Issue 或 PR 里链接原始失败、修复提交和验收结果。把下次仍会用到的判断、操作和适用条件写进负责仓已有的使用说明；多个宿主会重复遇到的取舍写在项目原则中，并链接一份实际验收。下一位维护者应能照文档找到输入、判断结果并知道从哪里恢复。
 
 ## 一项工作结束，桌上该留下什么？
