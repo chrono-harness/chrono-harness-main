@@ -34,18 +34,18 @@ mise run harness-setup
 ```sh
 git clone https://github.com/chrono-harness/chrono-harness-template.git
 cd chrono-harness-template
-git checkout --detach 23888fcbd8644c8a6078045f8f9b38cb036e30be
+git checkout --detach cef05cba63b3d42ada337651dc3e7daec96ed479
 mise trust
 mise run harness-setup
 mise current
 sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template dev
 ```
 
-固定模板中的 `tool_versions` 列出所有命令和精确版本。已有项目可在 Copier 的同名选项中为已选工具填写这些标签。公开安装件的 SHA-256、Ubuntu 和 macOS 的实际安装与宿主检查可从验收记录核对。[完整版本选择](https://github.com/chrono-harness/chrono-harness-template/blob/23888fcbd8644c8a6078045f8f9b38cb036e30be/.chrono-harness/template-answers.yml) · [双平台验收](https://github.com/chrono-harness/chrono-harness-main/issues/72#issuecomment-7262851271)
+固定模板中的 `tool_versions` 列出所有命令和精确版本。已有项目可在 Copier 的同名选项中为已选工具填写这些标签。公开安装件的 SHA-256、Ubuntu 和 macOS 的实际安装与宿主检查可从验收记录核对。[完整版本选择](https://github.com/chrono-harness/chrono-harness-template/blob/cef05cba63b3d42ada337651dc3e7daec96ed479/.chrono-harness/template-answers.yml) · [双平台验收](https://github.com/chrono-harness/chrono-harness-main/issues/72#issuecomment-7263826564)
 
 ### 项目依赖与 GitHub Actions 的自动更新
 
-本组织的仓库将 Dependabot 设为 `daily`，每周一至周五检查 GitHub Actions 和已登记的项目依赖，更新 PR 默认在必需检查通过后自动合入 `dev`。从绿色模板新建的仓库默认检查 Actions。接入自己的项目时，在 Copier 的 `dependabot_updates` 中选择包管理器、目录和检查频率，并在 GitHub 开启 **Allow auto-merge**、为目标分支设置必需的 PR 检查。设置 `dependabot_auto_merge: false` 可保留更新 PR 并自行合并。harness 工具在安装时按上文选择的通道或固定版本解析。[模板配置与关闭方法](https://github.com/chrono-harness/chrono-harness-template/blob/dev/.chrono-harness/USAGE.md#依赖更新) · [组织各仓的实际运行记录](https://github.com/chrono-harness/chrono-harness-main/issues/50) · [GitHub 的检查频率说明](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#interval)
+使用 `daily` 的仓库由 Dependabot 在工作日检查更新。judge-ci 的 Cargo 依赖和 Copier 的 GitHub Actions 改用每天执行的 cron，因此周末也能发现更新。更新 PR 默认在必需检查通过后自动合入 `dev`。从绿色模板新建的仓库默认检查 Actions。接入自己的项目时，在 Copier 的 `dependabot_updates` 中选择包管理器、目录和检查频率，并在 GitHub 开启 **Allow auto-merge**、为目标分支设置必需的 PR 检查。设置 `dependabot_auto_merge: false` 可保留更新 PR 并自行合并。harness 工具在安装时按上文选择的通道或固定版本解析。[模板配置与关闭方法](https://github.com/chrono-harness/chrono-harness-template/blob/dev/.chrono-harness/USAGE.md#依赖更新) · [组织各仓的实际运行记录](https://github.com/chrono-harness/chrono-harness-main/issues/50) · [GitHub 的检查频率说明](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#interval)
 
 ## 开发组件
 
