@@ -18,6 +18,18 @@
 
 这个差别在工作树里发生过。目录已经建好，通知用的管道却断了。旧程序退出 101，调用方连新目录的报告都没收到。修复后，调用方能读到已建目录和原始报告。另一次调度验收让两个任务同时争用输出目录，再换成两个独立目录，直接观察哪个任务应该等。[管道断开的实际结果](https://github.com/chrono-harness/chrono-harness-worktree/issues/93#issuecomment-7212452241) · [九组并发调度](https://github.com/chrono-harness/chrono-harness-judge-projects/issues/79#issuecomment-7201831317)
 
+## 遇到问题，下一位维护者怎样重现并修好它？
+
+在负责仓的 Issue 里写清谁受影响、从哪个入口做了什么、预期和实际结果。附上能重现问题的最小输入、版本或提交，以及程序返回的原始错误和退出码。保留一个应当继续成功的相邻用例。例如同一提交上的两个已完成运行，旧版 `run-watch` 读 push 返回 0，读 workflow_run 返回 2。用同一对运行验证修复，就能同时检查新能力和既有行为。[原始对照与公开安装件的结果](https://github.com/chrono-harness/chrono-harness-pr/issues/110)
+
+沿失败的调用找到实际作判断的组件，在那里做最小修复。先用原输入验证，再走真实使用方平时采用的入口，记录它安装的版本和观察到的结果。首次安装使工作区变脏时，就从修复提交重新克隆，依次运行安装、查看 Git 状态、执行登记检查。这能区分本地已有状态与新用户每次都会遇到的问题。[全新检出的验收](https://github.com/chrono-harness/chrono-harness-test-git/issues/69#issuecomment-7260952471)
+
+如果预期事件还没出现，从产生事件的一端查起。以 Dependabot 为例，核对目标分支、受管目录和锁定版本，查看最近一次对应生态的更新日志，并比较上游发布时间与那次扫描的时间。扫描报错，就修日志指出的问题；有真实更新且尚待扫描，就记下待接收的事件。收到合并通知后，把 PR head、合并提交、第一父提交和 CodeQL run/attempt 对上，再验收该提交的落地检查。历史回放能验证固定输入；自动触发用部署后真实到达的事件验收。只让依赖该结果的事项等待。[历史回放与自然事件的验收边界](https://github.com/chrono-harness/chrono-harness-judge-ci/issues/89)
+
+如果上游已有兼容版本，可以在仓库的 Insights → Dependency graph → Dependabot 页面进入对应生态的更新记录，使用 GitHub 的 **Check for updates** 提前排入一次检查。扫描日志说明机器人识别了哪个版本、选择了哪个更新；后续验收沿实际生成的 PR、自动合并和落地运行继续。记录依赖修订号时，也比对配置原文、安装日志里的实际修订和上游标签。运行成功和机器人能识别版本是两项不同的观察。[GitHub 的原生操作说明](https://docs.github.com/en/code-security/reference/supply-chain-security/troubleshoot-dependabot/dependabot-errors#triggering-a-dependabot-pull-request-manually)
+
+收尾时，在 Issue 或 PR 里链接原始失败、修复提交和验收结果。把下次仍会用到的判断、操作和适用条件写进负责仓已有的使用说明；多个宿主会重复遇到的取舍写在项目原则中，并链接一份实际验收。下一位维护者应能照文档找到输入、判断结果并知道从哪里恢复。
+
 ## 一项工作结束，桌上该留下什么？
 
 Git 保存源码和项目约定。中断后可以从一次干净检出重来。任务的中间文件放在对应工作树，工作树结束时按业务目录回收。共用的安装包交给安装器的缓存。日志有滚动窗口，PR 的本地提醒也要过期。GitHub 缓存已有平台清理，直接用它。每多保留一份输出，写清谁要读、最晚何时读、谁来删。
