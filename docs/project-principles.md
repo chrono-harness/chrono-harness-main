@@ -24,9 +24,9 @@
 
 沿失败的调用找到实际作判断的组件，在那里做最小修复。先用原输入验证，再走真实使用方平时采用的入口，记录它安装的版本和观察到的结果。首次安装使工作区变脏时，就从修复提交重新克隆，依次运行安装、查看 Git 状态、执行登记检查。这能区分本地已有状态与新用户每次都会遇到的问题。[全新检出的验收](https://github.com/chrono-harness/chrono-harness-test-git/issues/69#issuecomment-7260952471)
 
-如果预期事件还没出现，从产生事件的一端查起。以 Dependabot 为例，核对目标分支、受管目录和锁定版本，查看最近一次对应生态的更新日志，并比较上游发布时间与那次扫描的时间。扫描报错，就修日志指出的问题；有真实更新且尚待扫描，就记下待接收的事件。收到合并通知后，把 PR head、合并提交、第一父提交和 CodeQL run/attempt 对上，再验收该提交的落地检查。历史回放能验证固定输入；自动触发用部署后真实到达的事件验收。只让依赖该结果的事项等待。[历史回放与自然事件的验收边界](https://github.com/chrono-harness/chrono-harness-judge-ci/issues/89)
+依赖更新没有产生 PR 时，先找产生事件的作业。核对目标分支、依赖生态、上游发布时间，再读机器人对该版本的选择结果。judge-ci 的 Cargo 更新来自周末发布，原来的 `daily` 只在工作日扫描。维护者把这个生态改为每天执行的原生 cron，并同步模板答案。合入后 8 秒，GitHub 就创建了新的扫描作业。Copier 对 mise-action v5.4.0 的扫描则明确报告了 3 天冷却期。后续应按扫描原件分别处理调度缺口、更新故障和供应链策略。具备网页权限的维护者也可以在对应生态的更新记录中使用 **Check for updates**。[judge-ci 配置与真实更新](https://github.com/chrono-harness/chrono-harness-judge-ci/pull/124) · [Copier 扫描原件](https://github.com/chrono-harness/chrono-harness-copier/actions/runs/46314924157)
 
-如果上游已有兼容版本，可以在仓库的 Insights → Dependency graph → Dependabot 页面进入对应生态的更新记录，使用 GitHub 的 **Check for updates** 提前排入一次检查。扫描日志说明机器人识别了哪个版本、选择了哪个更新；后续验收沿实际生成的 PR、自动合并和落地运行继续。记录依赖修订号时，也比对配置原文、安装日志里的实际修订和上游标签。运行成功和机器人能识别版本是两项不同的观察。[GitHub 的原生操作说明](https://docs.github.com/en/code-security/reference/supply-chain-security/troubleshoot-dependabot/dependabot-errors#triggering-a-dependabot-pull-request-manually)
+如果漏掉的是已合并 PR 的落地检查，维护者可以在 Copier 仓用 PR 编号恢复。命令从 GitHub 核实真实的自动合并、两个父提交和原 CodeQL run/attempt，再复用现有检查或调用宿主工作流。恢复发出后，打开实际作业，核对受检 SHA 和原始产物。judge-ci #88 的九项检查、Copier #108 的落地作业都通过了这条恢复路径。要验收自动触发本身，另取一份新合并的实际 `workflow_run` 记录。[维护命令](https://github.com/chrono-harness/chrono-harness-copier/pull/140) · [judge-ci 原件](https://github.com/chrono-harness/chrono-harness-judge-ci/issues/89#issuecomment-7263281318) · [Copier 落地作业](https://github.com/chrono-harness/chrono-harness-copier/actions/runs/46314931506)
 
 多个仓可以并行检查。遇到并发错误，先找出共同写入的位置。三个检出同时安装工具时，两个安装都在删除同一套 mise 缓存里的文件时报错。原进程退出后，依次执行这两个安装就成功了。另一次，`chrono-pr pr-open` 写入本地提醒时，两个仓的检查正在核对最终快照，均报告 `untracked nonartifact input: .chrono-harness/pr-reminders.sqlite3`。维护者可以先完成检查再开 PR。已经有待跟进的 PR 时，保留原检出里的提醒，从相同提交的独立干净检出运行原检查。两个仓都用这种方式通过了检查。[失败、相同输入与恢复结果](https://github.com/chrono-harness/chrono-harness-main/issues/76#issuecomment-7261801943)
 
