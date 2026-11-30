@@ -115,13 +115,20 @@ def catalog_at(repo, commit):
         if kind == "tree":
             tree = api(f"repos/{repo}/git/trees/{entry['sha']}")
     require(entry["mode"] == "100644", f"{repo}: expected a regular catalog file")
-    obj = api(f"repos/{repo}/git/blobs/{entry['sha']}")
+    return decode_catalog(repo, entry["sha"], blob_bytes(repo, entry["sha"]))
+
+
+def blob_bytes(repo, oid):
+    obj = api(f"repos/{repo}/git/blobs/{oid}")
     require(obj["encoding"] == "base64", f"{repo}: invalid catalog blob encoding")
     require(isinstance(obj.get("content"), str), f"{repo}: invalid catalog blob contents")
-    raw = base64.b64decode("".join(obj["content"].split()), validate=True)
+    return base64.b64decode("".join(obj["content"].split()), validate=True)
+
+
+def decode_catalog(repo, expected, raw):
     oid = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
-    require(oid == entry["sha"], f"{repo}: catalog blob identity mismatch")
-    catalog = parse_document(raw, f"{repo}@{commit}:spec/catalog.json")
+    require(oid == expected, f"{repo}: catalog blob identity mismatch")
+    catalog = parse_document(raw, f"{repo}:spec/catalog.json (blob {expected})")
     index_requirements(catalog, repo)
     validate_deliveries(catalog)
     return catalog
@@ -141,11 +148,20 @@ def declarations_for(catalog, tag):
 
 
 def release_report(current, tag):
-    parsed = valid_tag(tag)
+    valid_tag(tag)
     validate_deliveries(current)
     repo = current["repository"]
-    target = declarations_for(current, tag)
     release = api(f"repos/{repo}/releases/tags/{quote(tag, safe='')}", optional=True)
+    if release is None or release.get("draft") is True:
+        return evaluate_release(current, tag, release, None, None)
+    commit = tag_commit(repo, tag)
+    return evaluate_release(current, tag, release, commit, catalog_at(repo, commit))
+
+
+def evaluate_release(current, tag, release, commit, snapshot):
+    parsed = valid_tag(tag)
+    repo = current["repository"]
+    target = declarations_for(current, tag)
     report = {"repository": repo, "tag": tag, "changes": []}
     if release is None or release.get("draft") is True:
         report.update(publication="unknown" if release is None else "draft", declarations=target)
@@ -157,14 +173,12 @@ def release_report(current, tag):
             and bool(release["published_at"]), f"{repo}: unbound public Release for {tag}")
     preview = parsed["pre"] is not None
     require(release["prerelease"] is preview, f"{repo}: prerelease flag disagrees with {tag}")
-    commit = tag_commit(repo, tag)
     target_ref = release.get("target_commitish", "")
     require(isinstance(target_ref, str), f"{repo}: malformed release source for {tag}")
     if OID.fullmatch(target_ref):
         require(commit == target_ref, f"{repo}: Release source {target_ref} differs from tag {commit}")
 
     report.update(publication="preview" if preview else "stable", commit=commit, release=url)
-    snapshot = catalog_at(repo, commit)
     if snapshot is None:
         changes = [row for row in target if row["state"] == "historical"]
         for row in changes:
@@ -177,33 +191,115 @@ def release_report(current, tag):
     return report
 
 
-def matching_previews(repo, targets):
+def list_releases(repo):
     path = f"repos/{repo}/releases?per_page=100"
-    result = subprocess.run(["gh", "api", "--hostname", "github.com", "--paginate", path, "--jq",
-                             ".[] | select(.prerelease == true and .draft == false) | .tag_name"],
+    fields = ".[] | {tag_name, draft, prerelease, published_at, html_url, target_commitish} | @json"
+    result = subprocess.run(["gh", "api", "--hostname", "github.com", "--paginate", path, "--jq", fields],
                             text=True, capture_output=True)
     require(result.returncode == 0, f"gh api {path}: {result.stderr.strip()}")
-    return {tag for tag in result.stdout.splitlines() if TAG.fullmatch(tag) and tag.partition("-")[0] in targets}
+    releases = {}
+    for line in result.stdout.splitlines():
+        release = json.loads(line)
+        require(isinstance(release, dict) and isinstance(release.get("tag_name"), str)
+                and type(release.get("draft")) is bool, f"{repo}: malformed release listing")
+        tag = release["tag_name"]
+        if TAG.fullmatch(tag):
+            require(tag not in releases, f"{repo}: inconsistent duplicate Release {tag}")
+            releases[tag] = release
+    return releases
+
+
+def git_objects(repo, expressions, fields):
+    """Batch GitHub's repository.object lookups. Null is distinct from a query error."""
+    owner, name = repo.split("/")
+    values = {}
+    expressions = list(dict.fromkeys(expressions))
+    for start in range(0, len(expressions), 50):
+        batch = expressions[start:start+50]
+        selections = [f"q{i}:object(expression:{json.dumps(expr)}){{__typename oid {fields}}}"
+                      for i, expr in enumerate(batch)]
+        query = ('query($owner:String!,$name:String!){repository(owner:$owner,name:$name){'
+                 + " ".join(selections) + "}}")
+        response = subprocess.run(["gh", "api", "--hostname", "github.com", "graphql",
+                                   "-f", "query="+query, "-f", "owner="+owner, "-f", "name="+name],
+                                  text=True, capture_output=True)
+        require(response.returncode == 0, f"{repo}: GitHub object query failed: {response.stderr.strip()}")
+        doc = json.loads(response.stdout)
+        require(not doc.get("errors"), f"{repo}: GitHub object query errors: {doc.get('errors')}")
+        data = doc.get("data")
+        require(isinstance(data, dict), f"{repo}: missing GitHub object response")
+        objects = data.get("repository")
+        require(isinstance(objects, dict), f"{repo}: repository object query unavailable")
+        for i, expr in enumerate(batch):
+            values[expr] = objects[f"q{i}"]
+    return values
+
+
+def published_snapshots(repo, tags):
+    refs = {tag: f"refs/tags/{tag}^{{commit}}" for tag in tags}
+    objects = git_objects(repo, refs.values(), "")
+    commits = {}
+    for tag, ref in refs.items():
+        obj = objects[ref]
+        require(isinstance(obj, dict) and obj.get("__typename") == "Commit"
+                and isinstance(obj.get("oid"), str) and OID.fullmatch(obj["oid"]),
+                f"{repo}: {tag} does not resolve to a commit")
+        commits[tag] = obj["oid"]
+
+    directories = git_objects(repo, (f"{sha}:spec" for sha in commits.values()), "... on Tree{entries{name mode oid}}")
+    blobs = {}
+    for sha in set(commits.values()):
+        tree = directories[f"{sha}:spec"]
+        if tree is None:
+            continue
+        require(isinstance(tree, dict) and tree.get("__typename") == "Tree" and isinstance(tree.get("entries"), list),
+                f"{repo}@{sha}: invalid spec directory")
+        for entry in tree["entries"]:
+            require(isinstance(entry, dict) and isinstance(entry.get("name"), str),
+                    f"{repo}@{sha}: invalid spec directory entry")
+            if entry["name"] == "catalog.json":
+                require(entry["mode"] == 0o100644 and isinstance(entry.get("oid"), str) and OID.fullmatch(entry["oid"]),
+                        f"{repo}@{sha}: expected a regular catalog file")
+                blobs[sha] = entry["oid"]
+
+    objects = git_objects(repo, blobs.values(), "... on Blob{isTruncated text}")
+    catalogs = {}
+    for oid, obj in objects.items():
+        require(isinstance(obj, dict) and obj.get("__typename") == "Blob" and obj["oid"] == oid,
+                f"{repo}: missing catalog blob {oid}")
+        if obj["isTruncated"] is False and isinstance(obj["text"], str):
+            raw = obj["text"].encode()
+        else:
+            raw = blob_bytes(repo, oid)
+        catalogs[oid] = decode_catalog(repo, oid, raw)
+    return {tag: (sha, catalogs.get(blobs.get(sha))) for tag, sha in commits.items()}
 
 
 def version_report(catalog, feature):
     validate_deliveries(catalog)
-    require(any(row["id"] == feature for row in catalog["requirements"]), f"unknown requirement {feature}")
+    repo = catalog["repository"]
     declarations = [row for row in catalog["deliveries"] if row["requirement"] == feature]
-    tags = {row["tag"] for row in declarations}
-    targets = {row["tag"] for row in declarations if row["state"] != "historical" and not valid_tag(row["tag"])["pre"]}
-    if targets:
-        tags.update(matching_previews(catalog["repository"], targets))
+    targets = {row["tag"] for row in declarations}
+    releases = list_releases(repo)
+    snapshots = published_snapshots(repo, [tag for tag, release in releases.items() if not release["draft"]])
+    known = {row["id"] for row in catalog["requirements"]}
     versions = []
-    for tag in sorted(tags):
-        report = release_report(catalog, tag)
-        report["changes"] = [row for row in report["changes"] if row["requirement"] == feature]
-        for key in ("plans", "declarations"):
+    unindexed = 0
+    for tag in sorted(releases.keys() | targets):
+        commit, snapshot = snapshots.get(tag, (None, None))
+        report = evaluate_release(catalog, tag, releases.get(tag), commit, snapshot)
+        if snapshot is not None:
+            known.update(row["id"] for row in snapshot["requirements"])
+        elif commit:
+            unindexed += 1
+        for key in ("changes", "plans", "declarations"):
             if key in report:
                 report[key] = [row for row in report[key] if row["requirement"] == feature]
-        if report["changes"] or any(row["tag"] == tag for row in declarations):
+        if report["changes"] or report.get("plans") or tag in targets:
             versions.append(report)
-    return {"requirement": feature, "declarations": declarations, "versions": versions}
+    require(feature in known, f"unknown requirement in available catalogs: {feature}")
+    return {"requirement": feature, "declarations": declarations, "versions": versions,
+            "releases_without_catalog": unindexed}
 
 
 def register_commands(subparsers):

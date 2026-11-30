@@ -20,7 +20,7 @@
     "chrono-harness/chrono-harness-judge-routes": "890dcfb42d2c040eb0e42fe38ace7dcd1f4fc0d3",
     "chrono-harness/chrono-harness-judge-workflow": "35a81dfe8821cd28e5a395b11db7d23070116ef6",
     "chrono-harness/chrono-harness-pr": "79b99ec6c2bf9bdd05934f0718f264b2f71bf037",
-    "chrono-harness/chrono-harness-runner": "1c54f26d266c3eba827c225eee550187bebd0ee2",
+    "chrono-harness/chrono-harness-runner": "3c5fd3ea62eeab87e84583d64773a812d4edc587",
     "chrono-harness/chrono-harness-template": "4f038fb80f2f367785d87233f66f28cdfa768605",
     "chrono-harness/chrono-harness-test-git": "7407d2410091db19bec0aa56e30bdfa94572b2e4",
     "chrono-harness/chrono-harness-worktree": "2cb13d37cb200c650a7ac1fa5821279e3382f40a"
