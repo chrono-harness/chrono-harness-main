@@ -77,7 +77,7 @@ Issue --> 本仓版本里程碑 --> PR 合入 dev --> 本仓检查通过
 
 打开 Issue 或 PR，事件署名行显示发布者报告的 agent、完整会话 UUID 和模型。同一项工作可以有多个会话。可在本组织的真实记录里对照[根会话](https://github.com/chrono-harness/chrono-harness-instructions/issues/48#issuecomment-7159796617)和[子会话](https://github.com/chrono-harness/chrono-harness-instructions/issues/48#issuecomment-7159782902)。
 
-在采用模板的宿主中，可用已安装的命令从原始 PR 正文读取事件。
+普通事件 v6 的署名行还显示 **machine**，例如 `build-a`。它表示发起这次动作的机器。子 agent 在另一台机器上接手时，它的新事件显示自己的机器名。使用支持 v6 的读取器时，下面命令输出的 JSON 包含同一个 `machine` 值。v2–v4 历史记录的机器显示为 `unknown`。
 
 ```sh
 gh api "repos/$OWNER/$REPO/pulls/$NUMBER" |
@@ -91,7 +91,7 @@ gh api "repos/$OWNER/$REPO/pulls/$NUMBER" |
   mise exec -- chrono-instructions event-read --trust "$TRUSTED_BINDINGS"
 ```
 
-受保护操作只采用成功验签且符合预期的身份。v2–v4 记录仍可用于关联工作，其签发者身份为未知。原对象作者、组织关系和实际操作凭据的权限须分别核实。支持的命令可从 `chrono-instructions --help` 查看，本仓当前固定版本仅有普通事件读取入口。
+受保护操作只采用成功验签且符合预期的身份。v2–v4 记录仍可用于关联工作，其签发者身份为未知。原对象作者、组织关系和实际操作凭据的权限须分别核实。运行 `chrono-instructions event-regex` 可查看已安装工具支持写出的普通事件版本。本仓固定的 v0.1.9 使用 v4。
 
 事件写法、字段、正则和历史版本由[指令库的 GitHub 工作事件规范](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/README.md#github-工作事件)维护。宿主在 `.chrono-harness/rules.json` 选用规则，运行 `mise run harness-setup` 后可从根指南直接阅读所选正文。
 
