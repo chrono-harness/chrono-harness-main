@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "repository": "chrono-harness/chrono-harness-main",
+  "requirements": [
+    {
+      "id": "main/section-preface",
+      "title": "规格基线、术语和状态",
+      "requires": [],
+      "text": "# chrono-harness 规格 v0.1\n\n状态：**DRAFT / SPEC-FIRST**。本文是待实现合同，不是已运行的验收报告。\n当前已有 v1 外部判官传输、七个独立判官（registration／filemap／routes／projects／cost／mixed／workflow）、限定范围 CI 和宿主指令生成器。它们只实现了部分要求，实际范围见 §14、§16 和 docs/spec-coverage.md。\n本文中的“必须”“错误”“判官”描述目标行为，除明确标注已实现者外均未执行。\n\n为便于阅读，本文沿用几个代码术语：\n\n| 术语 | 本文含义 |\n| --- | --- |\n| 宿主 | 接入并配置本工具的仓库 |\n| 判官 | 按登记规则检查输入和结果的程序 |\n| DELTA | 固定基线到候选提交的变化，含登记关系变化 |\n| 影响闭包 | 从变化出发，沿明确登记的依赖到达的全部受影响项 |\n| 输入完整 | 适用输入及其直接、间接依赖均已登记、绑定并验证 |\n| full／scoped／initial | 完整治理检查／限定范围检查／无基线的首次清单检查 |\n| 同判（parity） | 有效输入、政策、工具和环境相同，且求值确定时，得到相同裁决 |\n| fixture | 用于测试的临时宿主、工具或输入材料 |\n\n字段名、命令、错误码及用于定位实现的名称保留原样。源码存在、测试通过、原生运行、实际落地是不同结果，各自需要证据。\n\n",
+      "origin": [
+        1,
+        21
+      ],
+      "scope": "本目录收录旧原仓固定文本。版本和实现结论按各产品的交付证据核对。",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/issues/15#issuecomment-7216802916"
+      ]
+    },
+    {
+      "id": "main/section-1",
+      "title": "1. 目标、权限与边界",
+      "requires": [],
+      "text": "## 1. 目标、权限与边界\n\n**当前规范优先，无需历史兼容。** 产品、宿主登记和现役消费者以当前规范为合同；\n版本、格式、接口或执行路径演进不承担向后兼容义务。同步迁移现役消费者与登记，\n移除仅为历史兼容保留的分支、适配器、双轨入口和测试，不为旧版本另造兼容平台。\n已有章节对旧格式、旧接口或兼容测试的描述只记录相应实现范围，不再形成历史支持义务。\n固定基线的 DELTA 事实、仍有用途的历史源码和原始失败证据按当前用途保留；\n读取这些数据不要求重启旧程序，也不授予旧合同当前运行时权威。\n\nHarness 要减少模块之间不必要的牵连。依赖明确、归属唯一后，理解局部改动只需看它自身的输入、接口和测试。共享定义由一个所有者维护，独立单元分别构建、检查和重试。\n\nHarness 的本质：每项受治理操作只提供一条当前已登记的规范路径，并用可执行判官检查其结果。定制在执行前通过登记选定这条路径；日常指令只呈现当前路径，不并列提供替代配方。AI 先把路径、归属、依赖、成本、操作及判定方式登记为白名单，再通过该方式处理任务。改进方法先更新登记并完成适用验证，仍保留一个正式入口；AI 自由实现产品逻辑并自主更新判官。默认指令按需求→审计→重构→开发组织；验证实际消费后再核 SPEC。\n\n全局考虑是先核需求、现有能力、所有权、显式依赖影响及验证／CI／存储成本，再收窄实现，不是每次全仓审计或全测。现有能力足够就复用；审计证实归属或耦合问题才先在负责该内容的位置重构，开发只补真实消费者尚未覆盖的需要。缺少登记、重复入口、执行结果与登记不符必须有明确错误，不能靠“智能推断”补全。系统信任 AI 非恶意，处理的是遗漏、漂移、错误和演进成本；AI 自主登记、修复和推进。AI 在现有授权与权限内构建、测试、更新约束和重建分支，不新增或申请额外权限，也不增加人工审批、签字或确认步骤。\n\n局部依赖失败保留真实失败及恢复条件，只阻断其显式依赖闭包，独立已授权工作继续；必需验收不旁路、不伪报通过。无必要真实消费者却依赖特殊权限的功能应删除，不增加替代远端激活机制；普通必要流程沿用已有权限范围。性能以最小充分的消费者、IO、进程和按 DELTA 影响比例的验证为依据，成本未知保持未知，不抬限额或删除必要行为测试。\n\n功能必须有真实消费者。新增功能、抽象、扩展点及结构优化先明确现存问题、具体调用者、实际入口、所需输入、产出被谁使用以及可观察验收，再实施最小充分改动；不能假想未来场景、消费者或潜在扩展需求来建立功能。消费者可在同仓，也可在明确的外部仓库或真实用户操作中；同一交付新增的消费者必须解决已存在的问题并实际接入，不能为证明新功能有用途而制造空调用。\n\n消费者、生产者及其依赖由宿主在 `.chrono-harness/` 显式登记，记录“现存需求／问题 → 生产功能 → 具体调用 → 输出用途”的因果关系及相应证据地址。仓库外消费者须有真实身份／仓库地址、固定版本或提交、调用位置与入口、所消费的接口／产物和实际接入证据；不因位于仓库外而豁免，也不能把发布包、README 使用示例、可选参数或测试 fixture 本身当作实际消费。专属测试验证功能，不为该功能凭空提供用途；服务现有测试流程的工具则以那个真实流程为消费者。证据不可取得或未接入时据实保持未验证，不伪造消费者或实现臆想功能。\n\n受影响消费者的缺失登记、悬空引用、身份／调用不符及缺必需证据由登记判官沿同一 check 检查，需求忠实性与使用价值由 AI 对具体事实负责，不宣称图可证明用途。内部调用沿现有 FILEMAP／项目／操作的唯一登记源，外部消费沿显式版本化扩展登记，不另造自动发现或重复账本。仅为测试或将来消费构造的功能不得作为独立交付；必需中间实现与真实调用一起验收。既有未受影响功能不因本次新增合同全仓判红；确认无实际用途的代码由 AI 核对真实消费者后按第 6 节退役，未知使用情况不冒充无人使用。\n\n",
+      "origin": [
+        22,
+        44
+      ]
+    },
+    {
+      "id": "main/section-2",
+      "title": "2. 仓库与自举边界",
+      "requires": [],
+      "text": "## 2. 仓库与自举边界\n\n```text\nSPEC.md                         产品合同\nREADME.md                       使用、目录导航和实现状态\ncrates/                         独立 Cargo 项目的目录分组\n  host-bootstrap/               本仓源码构建、共享启动与所有者升级工具\n  host-bootstrap-tests/         宿主启动工具专属测试\n  host-release/                 本仓发布配方的执行工具\n  host-release-tests/           宿主发布工具专属测试\n  diagnostics/                  标准日志和显式错误链，独立于 runner\n  diagnostics-tests/            诊断库专属测试\n  runner/                       运输、协议与统一 check 入口\n  runner-tests/                 runner 专属测试\n  identifiers/                  runner 等使用方共用的身份判断库\n  identifiers-tests/            身份判断库专属测试\n  inputs/                       显式输入快照与保留内容运输\n  inputs-tests/                 输入生产者专属测试\n  worktree/                     显式远端目标上的新工作树生产者\n  worktree-tests/                真实 Git 创建与失败保留测试\n  judge-registration/           v1 登记结构、快照与受影响引用判官\n  judge-registration-tests/     registration 专属测试\n  judge-filemap/                v1 完整声明图与 impact，复用注册数据\n  judge-filemap-tests/          FILEMAP 专属测试\n  judge-routes/                 唯一操作、工具绑定和回执核对\n  judge-routes-tests/           routes 专属测试\n  judge-projects/               项目配对、隔离和实际执行\n  judge-projects-tests/         projects 专属测试\n  judge-cost/                   显式四维成本与未知值告警\n  judge-cost-tests/             cost 专属测试\n  judge-mixed/                  显式规则分类与混合修改警告\n  judge-mixed-tests/            mixed 专属测试\n  judge-workflow/               新鲜度、演进与 integration 证据\n  judge-workflow-tests/          workflow 专属测试\n  judge-ci/                     CI 登记、快照、DELTA 与操作执行\n  judge-ci-tests/                CI 判官专属测试\n  ci/                           工作流生成与事件输入准备\n  ci-tests/                     CI 生成器专属测试\n  instructions/                 原子指令组合、CLI 与文件发布\n  instructions-tests/           指令生成器专属测试\nassets/instructions/            产品双语 catalog 与默认输出计划，编译输入\ndocs/                           合同说明、来源、许可与生成文档\nexamples/ci-host-job-gating/    当前可复制的宿主采用实例\nskills/                         本仓生成并采用的 skill\nAGENTS.md -> CLAUDE.md           根指南的相对链接与受管正文\n.chrono-harness/                本仓采用的独立宿主数据\n  instructions/                 宿主 catalog、上下文与输出计划\n  projects.json / FILEMAP.json   项目、操作、文件、依赖与成本登记\n  config.json / judges.json     proposed 的完整治理配置与判官白名单\n  workflow.json                 proposed 的分支、迁移与混合修改策略\n  ci/                           现役 CI 配置及自举绑定\n  bin/                          已安装指定二进制（不跟踪）\n  state/                        当前状态、输入与有界留存的报告／证据（不跟踪，见 §10.1）\n.github/workflows/              CI 配置的生成投影\n```\n\n`crates/` 仅组织目录，不承担项目发现或选测。每个子项目有自己的 Cargo.toml、Cargo.lock 和 target。\n没有根 Cargo workspace；不需要一起编译的项目不放进同一个编译单元。\n生产 crate 同时导出库与极薄二进制，因为二者共享同一 CLI 行为；不另拆无价值项目。\n测试 crate 通过显式 path dev-dependency 引用生产库，有独立 lockfile 和 target 目录。\n产品 crate 不定义单元测试或 doctest；所有当前行为测试归唯一配对测试项目。\n以后新增独立生产项目必须同时登记一个专属测试项目；不能以共享巨型测试项目替代。\n\n宿主的所有生效 harness 约束、脚本配置、安装绑定和指令 canonical 材料都在宿主 `.chrono-harness/` 内。根 CLAUDE.md 的受管块直接呈现所选方法，默认是短流程；AGENTS.md 是指向 CLAUDE.md 的字面相对符号链接；块外原有文字属于宿主；方法在 canonical 源编辑后生成，不独立维护副本。宿主可以使用其他仓库构建的二进制，但须在此显式绑定路径、版本与摘要。\n\n本仓的 Rust 实现、专属测试及 Cargo manifest／lock 统一放在 `crates/` 下的独立项目中，包括不公开分发的宿主启动和发布工具。`.chrono-harness/` 保留宿主政策、构建与发布配方、显式登记、必要的薄 shell 入口，以及已登记的安装产物、缓存和状态；不存放 Rust 源码项目。源码位置不改变职责：`host-bootstrap`／`host-release` 继续只执行本仓登记的操作，不把本仓政策写入通用产品。\n\n自举时 `crates/runner/src/*` 仍然是 **product**，不能因产品是判官引擎便改称宿主 policy。其稳定性需求由 workflow 的 `stability` 路径登记表达，不通过重新归类源码表达。产品构建不会自动启用宿主规则、安装 hook、修改全局配置或访问参考仓库。\n\n",
+      "origin": [
+        71,
+        139
+      ],
+      "scope": "旧原仓的单仓布局属于迁移来源。现役组件在各自产品仓独立构建、发布与采用。",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/issues/15#issuecomment-7216802916"
+      ]
+    },
+    {
+      "id": "main/section-implementation-language",
+      "title": "自身实现语言与分批重构",
+      "requires": [],
+      "text": "### 自身实现语言与分批重构\n\nharness 自身的产品逻辑和工程控制逻辑使用 Rust；首次取得或构建原生入口时，可以使用薄 sh。shell 只负责固定参数、平台选择、下载校验、临时目录和启动原生工具；JSON 解释、依赖规划、状态维护、回执判断、重试及生命周期逻辑由 Rust 的实际所有者维护。宿主政策和本仓构建、发布配方继续归宿主登记，不写死在通用产品中。\n\n普通宿主采用 harness 不应因此额外安装 Python。真实 Python 业务、外部 Python 接口和解释器自身配置探测，可以按实际使用方保留；不能仅为保留已迁移的 harness 实现而继续要求解释器。实现迁移时，同步迁移现役使用方、专属行为测试、工具绑定和输入登记，退役失去使用方的桥接、兼容路径及测试。\n\n该重构按可独立验收的范围分批提交 PR 至 dev。每批保留原成功、失败、边界和证据消费要求，核对实际落地与适用后验，再开展依赖后续批次。shell 安装器、artifact 下载复用、原生 CI 适配和 Rust 测试库存保持当前职责；本仓启动与共享产物消费统一登记到 Rust 前端，仍须分别验证真实原生生产和消费。发布编排、通用测试样本的语言迁移及无使用方的桥接／探测清理，均按实际使用方和交付证据验收；bootstrap 的 Python 实现、伴生测试和导入专属断言随旧入口退役，现役 Rust 行为测试继续独立验收。运行、构建及迁移总成本未测，不预先宣称性能收益；阶段完成不表示全部迁移完成。\n\n",
+      "origin": [
+        140,
+        147
+      ]
+    },
+    {
+      "id": "main/section-2-4",
+      "title": "2.4 项目目标、宪法与分层规则",
+      "requires": [],
+      "text": "### 2.4 项目目标、宪法与分层规则\n\n本仓目标和规则修改的上位约束由[项目宪法与成本治理](docs/project-constitution.md)负责，唯一编辑源是 `.chrono-harness/instructions/project-constitution.zh-CN.md`。它按用户结果、合同兑现和交付成本排列目标，并建立目标法、宪法、基本法、程序法、实施条例五层规则。层级按实际语义判定；运行事实是证据，不能通过修法改写。规则修改须在原授权内承担取证、阅读、迁移、验证和维护成本，预算与收益口径预先固定，失败不清账；未知只支持有界的最小实验，不能支持无依据的扩张。修法义务也约束宪法和修法规则自身。\n\n这是本宿主供维护者与 AI 使用的当前政策，不改变下游宿主的默认指令或产品 schema，复用指令生成、FILEMAP、canonical check 和现有交付入口。现有 `judge-cost` 仍只报告登记成本与未知坐标，不强制预算、收益或规则层级；生成和限定范围检查均不能证明完整经济治理已执行。\n\n",
+      "origin": [
+        215,
+        220
+      ],
+      "scope": "原宿主专属的分层规则。采用该政策的宿主维护自己的约束。",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/issues/15#issuecomment-7216802916"
+      ]
+    },
+    {
+      "id": "main/section-13",
+      "title": "13. 可执行验收矩阵（目标行为）",
+      "requires": [],
+      "text": "## 13. 可执行验收矩阵（目标行为）\n\n下表保持完整目标验收；逐行当前实现、直接测试与缺口在 docs/spec-coverage.md，不以一个增量的 cargo test 通过宣称整表完成。\n以下充分选测结论均以 §5 的实际输入完整性与局部性为前提；图闭合本身不提供这些保证。\n\n| 场景 | 预期裁决或可观察结果 |\n| --- | --- |\n",
+      "origin": [
+        1109,
+        1115
+      ]
+    },
+    {
+      "id": "main/section-14",
+      "title": "实现范围与限制",
+      "requires": [],
+      "text": "\n<a id=\"14-implementation-boundaries\"></a>\n## 14. 实现范围与限制\n\n第 2.1.1 节的全仓证明覆盖、源码根与真实生产调用完整绑定，以及 `E_VERUS_COVERAGE` 覆盖门仍未实现。现役局部证明与结果合同只覆盖明确登记的范围，不能据此启用完整治理或宣称全部 SPEC 已证明。\n\n§1.1 的全对象必要性审计，以及 §2.3、§7.4、§10.2 的完整迁移和行为验收尚未完成。本仓已退役没有现役调用方的主机盘点、额外安装及 CI 事实副本；scoped Git 身份改为运行内实际观察，Cargo 配置使用仓库内相对目录。已交付范围、实际入口采用与剩余缺口见[覆盖表](docs/spec-coverage.md#当前必要性与数据边界)，运行结果直接查对应 PR／线上原件。已有进程回执、受保护消费与 worktree 恢复仅证明各自已测试范围，不证明所有对象已有当前必要性终点、所有主机输入已迁移、任务级唯一完成通道、丢失通道恢复、全部自有任务加入或完整协作检出合同已实现。其余对象继续按 §1.1 和 §2.3 核对使用方、必要性、存储边界及实际验收；未验证项保持未完成，不能用规则文字或文档检查代替迁移和行为结果。\n\n§7.5 的所有工具本地状态及终态滚动清理仍是目标合同。现有进程回执、worktree intent／result 和原件保留只覆盖各自已采用的操作，不证明所有工具均可跨会话恢复、命令与对象终态已分离，或终态状态及其索引／摘要已统一有限保留。现有 `chrono-pr` 已提供 `pr-open`、`pr-status` 和 `pr-watch`，实现与验收范围见[PR 工具](docs/pr.md)；PR v2 已在现有输出保留所有者保存调用前意图与返回后原件，并分别记录命令结果和 PR 状态。已返回且封存的 PR 操作可显式接续一次只读状态查询，沿现有保留所有者释放被接续的旧恢复引用；当前 OPEN 及独立调用继续保护。实时启动句柄及部分流已接入同一 runner，启动原件只保留环境摘要；返回后直接核对并引用原流，结果封存后交接临时发布保护；接续先核实际原件，再补完封存后中断的明确输入交接，旧结果保持不变。真实外层中断的测试验证原件可读、原结果缺失及 unknown 继续保护。无完整结果的跨中断自动收取和全部活跃原件有界轮转仍有缺口。后续须在现有所有者实现并验证其余工具接入、中断恢复及滚动清理，不能以规范更新宣称运行时已实现。\n\n工作树的跨客户端登记、漏登核对与当前保管接管、无需记得 finish 的完整交接恢复，以及证据释放后的整树回收也尚未完成。现役维护只消费已声明项；缓存回收、保留理由或一次 finish 成功，不证明所有本地工作树已进入可恢复的清理流程。上述缺口须在原 worktree 和保留所有者处验收，不通过扩大删除范围、整目录丢弃证据或提前回收当前状态解决。\n\n本仓旧输入分支的原生初始盘点已退役：当前检查和发布没有消费其全工具安装及主机／SDK／Python／配置盘点输出。删除对应工作流、转发与探测脚本、宿主观察声明、专属动作及测试；普通 core／所有者 bootstrap 的实际 fetch、构建和安装保留。不将旧盘点列为待激活义务；仍有用途的历史原件按现有保管合同处理，退役不证明输入齐全或历史验收通过。\n\n§2.2 的语言声明与受影响配对检查由 projects schema v2 承载，v1 宿主不自动启用。本仓通用执行、历史转换和报告工具观察回归由 Rust 测试及子进程 helper 实现；Python 业务示例及其配对测试保留，真实跨语言接口 fixture 仍须按该节独立登记。本仓已采用 v2；示例的 v2 采用、helper 的完整语言登记及完整同语言约束验收仍未完成，声明检查不证明源码的实际语言。\n\n§4.2、§7.1 与 §7.2 是尚未完整验收的目标合同。当前实现已有 stdout 协议隔离、原始进程字节／退出和部分失败证据保留，结构化日志与跨层异常链尚未全面采用。缓存键与 provider 投影已有候选实现，主宿主显式登记实际检查／Rust 发布作业、需求、用途和项目编译产物，生成固定版本的 restore/save action；当前运行输入与编译源码分别取有界命令观察及 FILEMAP 显式闭包。\n\n",
+      "origin": [
+        1209,
+        1226
+      ],
+      "scope": "这是原仓固定时点的范围说明。后续各仓签收以负责事项的具体版本和原件为准。",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/issues/15#issuecomment-7216802916"
+      ]
+    },
+    {
+      "id": "main/section-15",
+      "title": "15. 实际参考经验",
+      "requires": [],
+      "text": "## 15. 实际参考经验\n\n只读参考 trureturing 提交 `fbac8071cc862c8a43a247db2d8101dc61f655ea`：\n\n- [Meta/FILEMAP.toml](https://github.com/the-omega-institute/trureturing/blob/fbac8071cc862c8a43a247db2d8101dc61f655ea/Meta/FILEMAP.toml)：已有 resources/materials/require 登记；本设计保留显式影响，进一步逐文件化、区分边类型。\n\n- [Meta/engineering-projects.json](https://github.com/the-omega-institute/trureturing/blob/fbac8071cc862c8a43a247db2d8101dc61f655ea/Meta/engineering-projects.json)：明确 production、专属测试、references/build_inputs/execution_inputs；本设计避免从源码推断测试。\n\n- [harness-gate.sh](https://github.com/the-omega-institute/trureturing/blob/fbac8071cc862c8a43a247db2d8101dc61f655ea/.github/scripts/harness-gate.sh) 与 [local-harness-gate.sh](https://github.com/the-omega-institute/trureturing/blob/fbac8071cc862c8a43a247db2d8101dc61f655ea/tools/scripts/local-harness-gate.sh)：实际入口传入 base、候选和报告；本设计进一步固定同一 argv，去除本地/CI 入口差异。\n\n- [judge-content-address.sh](https://github.com/the-omega-institute/trureturing/blob/fbac8071cc862c8a43a247db2d8101dc61f655ea/tools/scripts/workflow/judge-content-address.sh)：判官地址包含 source/runtime/architecture/sdk；本设计同样绑定执行物与工具证据，避免复用错报告。\n\n这些是经验来源而非兼容承诺，不复制已有复杂体系，不读取其运行时配置，不把它当依赖。\n上述参考材料不因引用而被本产品修改；需要演进的通用数学参考通过 trureturing 独立工作树与 PR 交付，本仓规格与实现按第 2.1.1 节使用 Verus 证明。本产品没有宿主全局 hook、权限门禁或人工流程。\n\n另只读核对 trureturing 固定提交 `1239bd2a0ed6e9d54aabb5a42af94234e9eb61ae`，补充采用范围如下；上述 `fbac8071cc862c8a43a247db2d8101dc61f655ea` 示例保持各自历史来源：\n\n- [CLAUDE.md §1.2、§2.10](https://github.com/the-omega-institute/trureturing/blob/1239bd2a0ed6e9d54aabb5a42af94234e9eb61ae/CLAUDE.md)：复用唯一对应所有者、保留结果与真实边界的原则；本产品的权威、记录与留存仍由 §1、§7.1／§7.2、§10.1 定义，不建立重复账本。\n\n- [CLAUDE.md §8.6–§8.8](https://github.com/the-omega-institute/trureturing/blob/1239bd2a0ed6e9d54aabb5a42af94234e9eb61ae/CLAUDE.md)：采用真实任务及自有子孙加入、宿主完成通知优先和唯一等待通道的经验，形成 §7.4；不以该参考的外部状态轮询例外、宿主命令或预算授予本仓权限，本仓授权内的长周期核实以 §7.4 为准。\n\n- [CLAUDE.md §6.1](https://github.com/the-omega-institute/trureturing/blob/1239bd2a0ed6e9d54aabb5a42af94234e9eb61ae/CLAUDE.md) 与 [golden-ledger-repo-spec.md A20](https://github.com/the-omega-institute/trureturing/blob/1239bd2a0ed6e9d54aabb5a42af94234e9eb61ae/docs/develop/spec/golden-ledger-repo-spec.md)：采用兼容既有检出复用、语义读写／index／ref／整树操作范围及保存、加入、检查、落地的区别，形成 §10.2；不复制主检出丢弃工作权限、额外 clone 禁令、CLI／路径、阈值、数学或语言体系。\n\n这些固定源码是设计参考数据，不是本仓执行权威或运行依赖，也不证明新增目标已实现、宿主已采用或实际交付完成。\n\n",
+      "origin": [
+        1314,
+        1338
+      ],
+      "scope": "以下外部材料是固定参考来源。",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/issues/15#issuecomment-7216802916"
+      ]
+    },
+    {
+      "id": "main/spec-tracking",
+      "title": "从固定产品规范查询依赖、影响范围与发行变化",
+      "text": "维护者可以从稳定条款 ID 找到负责仓、前置和依赖方。查询一个明确的产品版本时，以 GitHub 公开发行和标签提交核实交付记录。缺少证据时输出待核实的范围，错误的引用或依赖环得到非零退出。",
+      "requires": [
+        "host-release/version-policy"
+      ],
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/issues/88",
+        "https://github.com/chrono-harness/chrono-harness-main/pull/89"
+      ]
+    }
+  ],
+  "deliveries": [
+    {
+      "requirement": "main/spec-tracking",
+      "tag": "v1.1.0",
+      "change": "added",
+      "state": "ready",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/pull/89",
+        "https://github.com/chrono-harness/chrono-harness-main/issues/88#issuecomment-7283672892"
+      ]
+    }
+  ]
+}

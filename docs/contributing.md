@@ -10,6 +10,8 @@
 
 ## 开发与发行分支
 
+新增、修改或退役公开行为时，在实现 PR 中同步修改负责仓的 `spec/catalog.json`。沿用原条款 ID，登记发生变化的前置条件、可观察的验收和该产品的目标版本。实现进入发行后，以公开 Release 标签所指提交的登记为准。需要更新跨仓视图时，向入口仓提交对应产品的新固定引用，检查完整依赖图。[条款与索引](../spec/graph.md) · [版本选择、预览和正式交付](../spec/versions.md)
+
 各产品独立维护 `dev` 和 `main`。日常 PR 进入 `dev`。需要集成验收的变更先合入短期 `integration/` 分支，再向 `dev` 提 PR。已验收的正式版本按各仓发布流程晋升到 `main`。各仓分支保护决定必需检查和可用的合并方式。示例仓的长期配置分支各自承担登记的验收用途。
 
 手动晋升正式版前，先读产品仓的 `AGENTS.md`、发布登记和工作流，分别确认启动工作流的 ref、发布器选择预览源码的方式和真实下游的验收要求。chrono-harness-pr 和 chrono-harness-copier 的 `Release` 都从各自的 `dev` 派发，由发布器根据真实下游的验收选定预览标签和源码提交。其他仓（含 fixture）按各自登记选择派发 ref。[chrono-harness-pr 正式发布运行](https://github.com/chrono-harness/chrono-harness-pr/actions/runs/46131895417) · [chrono-harness-copier 正式发布运行](https://github.com/chrono-harness/chrono-harness-copier/actions/runs/46132228312)

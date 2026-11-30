@@ -12,6 +12,8 @@
 
 业务检查使用 `mise run harness-check`。
 
+改动 SPEC 目录、跨仓索引或查询程序时，运行 `mise run spec-check`。它使用 Python 3.9 或更新版本、GitHub CLI 及现有的公开仓读取权限，先执行查询的行为测试，再验证索引列出的固定目录和全部前置依赖。返回非零时按输出中的仓库、提交或条款定位错误。
+
 用 `mise exec -- chrono-pr pr-reminders` 查看本地提醒，再运行 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
 
 ## 本仓验证
