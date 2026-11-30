@@ -15,11 +15,11 @@ PIN = "a" * 40
 
 
 def node(name, *requires):
-    return {"id": name, "title": name, "text": "A requirement", "requires": list(requires)}
+    return {"id": name, "title": name, "behavior": "Return fixed jobs", "acceptance": ["Match the run ID"], "requires": list(requires)}
 
 
 def catalog(owner, *rows):
-    return {"schema": 1, "repository": PREFIX + owner, "requirements": list(rows), "deliveries": []}
+    return {"schema": 2, "repository": PREFIX + owner, "requirements": list(rows), "deliveries": []}
 
 
 class QueryTests(unittest.TestCase):
@@ -57,6 +57,28 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(set(json.loads(body)["related"]), {"pr/watch", "pr/check", "main/user"})
 
+    def test_product_discovery_and_readable_contract(self):
+        self.assertEqual(json.loads(self.call("list")[1])["products"], ["main", "pr"])
+        self.command.assert_not_called()
+        self.assertEqual([r["id"] for r in json.loads(self.call("list", "pr")[1])["requirements"]],
+                         ["pr/base", "pr/check", "pr/watch"])
+        self.assertEqual(self.command.call_count, 1)
+        self.assertIn("unknown product", self.call("list", "missing")[2])
+        code, text, _ = self.call("show", "main/user", "--format", "text")
+        self.assertEqual(code, 0)
+        for value in ("main/user", "Return fixed jobs", "Match the run ID", "pr/watch"):
+            self.assertIn(value, text)
+
+    def test_live_protocol_checks_behavior_acceptance_and_semantic_identity(self):
+        for field, value, message in [("acceptance", [], "acceptance"), ("acceptance", [False], "acceptance"),
+                                      ("behavior", "  ", "behavior"), ("id", "pr/scenario-001", "capability"),
+                                      ("origin", [12, 23], "unknown fields"), ("evidence", ["local.md"], "HTTPS")]:
+            with self.subTest(field=field):
+                self.product["requirements"] = [dict(node("pr/base"), **{field: value})]
+                self.assertIn(message, self.call("list", "pr")[2])
+        self.product["schema"] = 1
+        self.assertIn("schema", self.call("list", "pr")[2])
+
     def test_source_identity_and_git_revision(self):
         code, _, _ = self.call("--checkouts", str(self.folder), "show", "pr/base")
         self.assertEqual(code, 0)
@@ -67,6 +89,19 @@ class QueryTests(unittest.TestCase):
         self.put("sources", {"schema": 1, "repositories": {PREFIX + "pr": "dev"}})
         self.assertNotEqual(self.call("check")[0], 0)
         self.command.assert_not_called()
+
+    def test_unmerged_product_against_pinned_graph(self):
+        self.put("candidate", self.product)
+        path = str(self.folder / "candidate.json")
+        self.assertEqual(self.call("check", "--candidate", "pr", path)[0], 0)
+        self.command.assert_not_called()
+        self.assertIn("duplicate candidate", self.call("check", "--candidate", "pr", path,
+                                                       "--candidate", "pr", path)[2])
+        self.assertIn("unknown candidate", self.call("check", "--candidate", "absent", path)[2])
+        self.put("candidate", catalog("pr", node("pr/base")))
+        self.assertIn("main/user requires missing SPEC", self.call("check", "--candidate", "pr", path)[2])
+        self.put("candidate", catalog("runner", node("runner/base")))
+        self.assertIn("repository", self.call("check", "--candidate", "pr", path)[2])
 
     def test_graph_diagnoses_missing_duplicate_and_cycle(self):
         self.product["requirements"].append(node("pr/other", "pr/gone"))

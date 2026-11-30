@@ -1,14 +1,16 @@
-"""Shared decoding and identity rules for SPEC catalogs and revision pins."""
-
+"""Decode fixed repository documents and validate the SPEC protocol."""
 import json
 import re
+from urllib.parse import urlsplit
 
 
 PREFIX = "chrono-harness/chrono-harness-"
 SPEC_ID = re.compile(r"[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9._-]*")
+CAPABILITY = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
+POSITION = re.compile(r"(?:issue|section|scenario)-[0-9]+(?:[-.][0-9]+)*")
 
 
-def parse_document(raw, source):
+def parse_document(raw, source, schemas=(1,)):
     def unique_keys(pairs):
         obj = {}
         for key, value in pairs:
@@ -19,8 +21,8 @@ def parse_document(raw, source):
 
     try:
         obj = json.loads(raw, object_pairs_hook=unique_keys)
-        if not isinstance(obj, dict) or type(obj.get("schema")) is not int or obj["schema"] != 1:
-            raise ValueError("expected schema 1")
+        if not isinstance(obj, dict) or type(obj.get("schema")) is not int or obj["schema"] not in schemas:
+            raise ValueError(f"expected schema in {schemas}")
         return obj
     except ValueError as exc:
         raise ValueError(f"{source}: {exc}") from exc
@@ -32,8 +34,34 @@ def owner(identifier):
     return PREFIX + identifier.partition("/")[0]
 
 
+def nonempty(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def validate_contract(row):
+    name = row["id"]
+    slug = name.partition("/")[2]
+    if not CAPABILITY.fullmatch(slug) or POSITION.fullmatch(slug):
+        raise ValueError(f"{name}: expected a capability name")
+    fields = {"id", "title", "behavior", "acceptance", "requires", "details", "evidence"}
+    unexpected = row.keys() - fields
+    if unexpected:
+        raise ValueError(f"{name}: unknown fields {sorted(unexpected)}")
+    if not nonempty(row.get("behavior")) or ("details" in row and not nonempty(row["details"])):
+        raise ValueError(f"{name}: expected a nonempty behavior and nonempty details if present")
+    criteria = row.get("acceptance")
+    if not isinstance(criteria, list) or not criteria or not all(nonempty(c) for c in criteria):
+        raise ValueError(f"{name}: expected one or more observable acceptance criteria")
+    evidence = row.get("evidence", [])
+    if not isinstance(evidence, list) or not all(nonempty(url) and urlsplit(url).scheme == "https"
+            and urlsplit(url).hostname for url in evidence):
+        raise ValueError(f"{name}: expected HTTPS evidence URLs")
+
+
 def index_requirements(doc, repo):
-    if doc.get("repository") != repo or not isinstance(doc.get("requirements"), list):
+    if set(doc) != {"schema", "repository", "requirements", "deliveries"}:
+        raise ValueError(f"{repo}: expected schema, repository, requirements and deliveries")
+    if doc["repository"] != repo or not isinstance(doc["requirements"], list):
         raise ValueError(f"expected repository {repo!r} and a requirements array")
     index = {}
     for row in doc["requirements"]:
@@ -44,11 +72,17 @@ def index_requirements(doc, repo):
             raise ValueError(f"wrong owner for {name!r}")
         if name in index:
             raise ValueError(f"duplicate SPEC ID {name}")
-        title, text = row.get("title"), row.get("text")
-        if isinstance(text, list) and all(isinstance(line, str) for line in text):
-            text = "\n".join(text)
-        if not isinstance(title, str) or not title.strip() or not isinstance(text, str) or not text.strip():
-            raise ValueError(f"{name}: title and requirement text are required")
+        if not nonempty(row.get("title")):
+            raise ValueError(f"{name}: title is required")
+        if doc["schema"] == 2:
+            validate_contract(row)
+        else:
+            # Some immutable published releases already contain a v1 catalog.
+            text = row.get("text")
+            if isinstance(text, list) and all(isinstance(line, str) for line in text):
+                text = "\n".join(text)
+            if not nonempty(text):
+                raise ValueError(f"{name}: requirement text is required")
         depends = row.get("requires")
         if not isinstance(depends, list):
             raise ValueError(f"{name}: requires must be an array")

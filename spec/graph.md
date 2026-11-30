@@ -1,28 +1,59 @@
-# 查询 SPEC 依赖
+# SPEC 协议 v2
 
-在入口仓中运行以下命令。需要 Python 3.9 或更新版本，在线读取 GitHub 时需要能读取相关仓库的 `gh`。把入口仓检出到同一提交，即可取得这次发布的索引和本仓规范。
-
-```sh
-python3 spec/query.py show judge-filemap/scenario-001
-python3 spec/query.py needs judge-mixed/scenario-016
-python3 spec/query.py impact judge-filemap/issue-19
-python3 spec/query.py check
-```
-
-`show` 从负责仓读取完整条款及其来源。`needs` 列出该条款验收的直接和间接前置项。`impact` 反向列出依赖它的条款，供变更者逐项核对。两类查询的 `related` 都按前置项优先排列，`edges` 的每对 ID 依次是使用方和前置项。`check` 输出仓库、条款和边的数量。结构或依赖错误写到标准错误并退出 2，成功输出 JSON 并退出 0。
-
-## 登记条款和依赖
-
-每个负责仓在 `spec/catalog.json` 写入格式版本 `schema: 1`、GitHub 仓库全名、`requirements` 和 `deliveries`。条款的 `id` 由仓库简称和本仓稳定名称组成，用斜杠连接。开发者在原条款上维护标题、可观察的行为和前置 ID。一次依赖只登记在使用方的 `requires` 中。每个目标须在唯一的负责仓定义。环、重复 ID、重边和缺失目标会使整图检查失败。历史要求与现行验收范围可从条款的来源或证据追溯。
-
-产品仓合入后，在入口仓的 `spec/sources.json` 将该仓固定到包含新目录的完整 Git 提交。在同一索引变更中更新需要一起交付的仓库引用，运行 `check` 确认所有新增、移除或替换的边都能解析。入口仓自己的条款与索引来自同一检出。读取单项或前置链时只取涉及的仓库；计算全图和反向影响时读取索引中的所有仓库。
-
-若本地已有登记提交，可使用 `--checkouts DIR`。把各产品的 Git 检出放在 `DIR/<仓库简称>`，如 `DIR/judge-filemap`。查询从这些仓的固定 Git 对象读取，当前工作分支和未提交编辑不会改变结果。
+每项能力由一个产品仓维护，地址是 `产品/能力`。例如 `pr/run-watch` 属于 chrono-pr。产品维护者在实现 PR 中修改本仓的 `spec/catalog.json`。在组织入口仓可以浏览产品、阅读条款、查依赖和查交付版本。
 
 ```sh
-python3 spec/query.py --checkouts /path/to/checkouts check
+python3 spec/query.py list
+python3 spec/query.py list pr
+python3 spec/query.py show pr/run-watch --format text
+python3 spec/query.py needs main/spec-tracking
+python3 spec/query.py impact host-release/version-policy
+python3 spec/query.py release pr v0.1.22
+python3 spec/query.py versions pr/run-watch
 ```
 
-首次迁移将原 SPEC 分到负责仓。导入行的 `origin` 是固定原文的一对行号，首尾都计入。`text` 保留原条款，`scope` 说明已知的现行差异，`evidence` 指向原始验收；场景 ID 中的三位数字沿用原矩阵编号。例如 `python3 spec/query.py show judge-filemap/scenario-001 | jq -r '.requirement.text'` 可以直接读第一项的原文。[固定 SPEC](https://github.com/ChronoAIProject/chrono-harness/blob/f619e1c48f332429e53f30cddc5ab77dff048bdb/SPEC.md) · [93 项归属索引](https://github.com/chrono-harness/chrono-harness-main/issues/15#issuecomment-7216802916)
+## 写一项能力
 
-本查询功能也登记为 `main/spec-tracking`。运行 `python3 spec/query.py versions main/spec-tracking` 可核对它的目标版本和实际发布状态。[入口仓版本计划](https://github.com/chrono-harness/chrono-harness-main/milestone/4) · [版本查询](versions.md)
+目录的顶层对象有四个字段。`schema` 为整数 2，`repository` 为 GitHub 仓库全名，`requirements` 列出本仓能力，`deliveries` 记录这些能力的版本变化。下面的条款摘写自 chrono-pr。
+
+```json
+{
+  "id": "pr/run-watch",
+  "title": "读取指定运行的终态",
+  "behavior": "维护者提供运行 ID 和期望提交，工具核对并返回该运行的真实作业结果。",
+  "acceptance": [
+    "对匹配提交且所有作业成功的已完成运行，返回 passed 并退出 0。"
+  ],
+  "requires": []
+}
+```
+
+| 字段 | 编辑约定 |
+| --- | --- |
+| `id` | 产品简称加英文能力名，能力名用小写单词和连字符。标题、章节、工作项或目标版本变化时沿用同一 ID。 |
+| `title`、`behavior` | 用读者能理解的标题说明谁在什么条件下获得什么行为。 |
+| `acceptance` | 至少一项可观察结果。例如给出固定输入、预期输出或失败退出码。 |
+| `requires` | 列出验收这项能力所需的直接前置 ID。没有前置时写空数组。 |
+| `details`、`evidence` | 可选。保留必要的接口细节或证据的 HTTPS 地址。对变更范围或采用的主张须核对原件。 |
+
+Issue 和 PR 可以承载计划、讨论、实现与验收原件，milestone 表达目标版本。把需要长期兑现的行为写入产品条款。退役能力前，先核对真实消费者和所有反向依赖，迁移受影响方，并用该能力的 ID 登记 `removed` 交付。历史记录由固定发布标签和 Git 提交保管。[版本与发布协议](versions.md)
+
+## 连接不同产品
+
+只有 `requires` 形成依赖 DAG，方向从使用方指向前置能力。每条边在使用方登记一次。例如 `main/spec-tracking` 依赖 `host-release/version-policy`。变更后者时，`impact` 可找到入口仓受影响的查询合同。使用 `needs judge-mixed/mixed-change-warning` 可查看混合改动告警依赖的成本证据、工作流和其他产品能力。Issue 链接、验收证据和版本关联各有含义，其中的互相引用不会形成依赖环。
+
+提交产品 PR 前，可把工作树中的待审目录代入固定图验证。对需要配套修改的产品重复传入 `--candidate 产品 目录文件`。这样能在合入前发现删掉一项能力会影响哪个仓。
+
+```sh
+python3 spec/query.py check --candidate pr ../chrono-harness-pr/spec/catalog.json
+```
+
+产品 PR 合入后，将组织入口的 `spec/sources.json` 更新到该产品的落地提交；涉及多个负责仓时，在同一索引变更中更新所有相关提交。索引固定每个外部产品的完整 Git SHA，本仓目录来自入口仓同一检出。条款增删及依赖修改由 `mise run spec-check` 检查。重复 ID、错误归属、悬空依赖、环或不符合协议的条款会报错。
+
+查询需要 Python 3.9 或更新版本。在线使用 `gh` 读取现役产品仓。`list PRODUCT` 和 `show` 仅读该产品，`needs` 按需加载前置仓，`impact` 与 `check` 读取全图。成功退出 0，输入或校验失败退出 2。已有产品检出时，离线查询可通过固定 Git 对象重现同一张图。
+
+```sh
+python3 spec/query.py --checkouts /path/to/product-checkouts check
+```
+
+目录布局为 `/path/to/product-checkouts/<产品简称>`。版本查询另外核对负责仓的 GitHub Release 及标签提交。

@@ -22,4 +22,4 @@
 
 ## 更新组织路线图
 
-跨仓工作优先复用[置顶路线图](https://github.com/chrono-harness/chrono-harness-main/issues/15)中链接的负责事项。子事项开关由 GitHub 自动展示。某个 SPEC 场景取得验收、原有验收失效，或当前优先工作改变时，在同次交付中更新置顶 Issue 正文的进度、日期、当前工作和下一步，并链接负责仓的原始结果。验收数字取自 93 项逐行矩阵。
+跨仓工作优先复用[置顶路线图](https://github.com/chrono-harness/chrono-harness-main/issues/15)中链接的负责事项。子事项开关由 GitHub 自动展示。某项能力取得验收、原有验收失效或当前优先工作改变时，在同次交付中更新路线图，列出产品能力 ID、实际检查的范围、日期和负责仓的原始结果。维护者从[产品 SPEC 协议](../spec/graph.md)找到当前行为及验收条件，从产品发行记录核对交付版本。
