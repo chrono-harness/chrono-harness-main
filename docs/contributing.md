@@ -2,22 +2,6 @@
 
 各仓采用指令库的 Issue 分类、分支命名、PR 标题与关联约定。完整规则、分支正则和示例在[指令库的贡献指南](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md)。开始工作时，从负责仓的 `AGENTS.md` 读取该仓选用的规则与检查命令。
 
-## 本仓默认开发流程
-
-本节适用于修改 `chrono-harness-main` 的文档和配置。组件改动从对应仓库的根指南开始。[组件索引](../README.md#开发组件)
-
-1. **定目标。** 确认谁会使用成果、现在遇到什么问题、怎样观察到改动已生效。已有 SPEC 或 Issue 时先核对。需要开 Issue 时，写明现状及证据、实施方案和可观察的验收条件。涉及组件职责或交接变化时，用 ASCII 图标出变更前后的负责方和数据流。
-2. **实现并检查。** 从最新 `dev` 建立隔离工作分支。日常改动用 `feature/`，有本仓 Issue 时带编号。规则、门控和稳定性改动先在 `integration/` 分支验证。修改后运行本仓登记的 `mise run harness-check`。[本仓使用说明](../.chrono-harness/USAGE.md)
-3. **提交 PR。** 日常 PR 的目标是 `dev`。记录实际检查结果和待验收项，有 Issue 时用 `Refs #编号` 关联，直到落地验收完成。先接通完成事件，再等 GitHub 上本次 PR 的 `check`。收到运行完成事件后，核对它对应当前 PR head，并读取原结果。候选更新后，按新 head 核对。[接收 GitHub 完成事件](project-principles.md#进度怎样让人看明白)
-4. **核对落地。** PR 的 `check` 通过后按分支保护合入。用合并事件里的实际合并 SHA 找到 `dev` 的 push 运行，收到完成事件后核对分支、SHA 和原始结果。记录合并提交及检查链接，验收条件都满足后关闭 Issue。事件暂不可用时，保留 PR 的 head、已知的合并 SHA 或运行 ID，待取得原结果再完成验收。[本仓 GitHub Actions](../.github/workflows/harness-check.yml)
-
-```text
-Goal / Issue --> Branch --> Local harness-check --> PR to dev
-                                                      |
-                                                      v
-Close Issue <-- Verify dev push check <-- Merge SHA <-- PR check
-```
-
 ## 事项归属和排期
 
 产品事项在负责仓建立。跨仓目标在入口仓的路线图关联各产品的事项，由各仓交付和验收。网页表单带入所选类别的主标签，CLI 和 API 使用同一套标签。排期使用 GitHub Milestone。路线图用 P0 表示当前故障或交付阻塞，P1 表示缺少的能力，P2 表示依赖上游交付的验收。正文给出阻塞关系。
