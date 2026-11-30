@@ -4,6 +4,8 @@
 
 项目对需求、异常、工作树和验收的长期约定见[项目的长期取舍](docs/project-principles.md)。
 
+项目目标是构建支持多个 agent 协作开发的 Harness。参与同一事项时，让其他 agent 能从 Issue 中看出分工、已验收的结果和待接手的工作。
+
 ## 本仓开发
 
 [README.md](README.md) 提供项目接入步骤、组件开发入口和历史发行链接。运行 `mise run harness-check` 读取本仓接纳的上游规则。工具实现及发布在对应工具仓进行。
