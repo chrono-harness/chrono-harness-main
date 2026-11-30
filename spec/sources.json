@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "repositories": {
+    "chrono-harness/chrono-harness-cache": "295fd6dd0125442521adc2b966f5cafd53fa751e",
+    "chrono-harness/chrono-harness-ci": "f8acc45a59c649da97e4782484366148d9fca484",
+    "chrono-harness/chrono-harness-copier": "0146b851c82fdd25fa342f95404430f06d3b3acf",
+    "chrono-harness/chrono-harness-diagnostics": "1709de897d00dd4317bda28d13b35a64ed1e53d9",
+    "chrono-harness/chrono-harness-distribution": "06b48cf450b7dc2d5453c0e3f7788a98cb74de37",
+    "chrono-harness/chrono-harness-example": "d2ad2867664d16704d46948538f1b39dd867d32a",
+    "chrono-harness/chrono-harness-host-bootstrap": "4e1fe8429eee7971691f8f6f522904eb690a6e2c",
+    "chrono-harness/chrono-harness-host-release": "468ad9ee2cc91c327990f696fd607733ff93a8be",
+    "chrono-harness/chrono-harness-inputs": "280902fb58f6c107581251e02088971c8554428a",
+    "chrono-harness/chrono-harness-instructions": "bd05b042d617ec845a766342530e7ec36254e9fe",
+    "chrono-harness/chrono-harness-judge-ci": "08f3cb9596024c1a08675ef4841252da5323d17f",
+    "chrono-harness/chrono-harness-judge-cost": "243775c75dccea9f97584659938cc6b66ee0f8c2",
+    "chrono-harness/chrono-harness-judge-filemap": "52305c83dd5c7dc6a2508f2204cf8ea89e615387",
+    "chrono-harness/chrono-harness-judge-mixed": "0f6b9baad010ff65c7a3cd3025b6beb0927a9971",
+    "chrono-harness/chrono-harness-judge-projects": "f6111461bd93911aabf7ceb922fc6e4bcc9a5c45",
+    "chrono-harness/chrono-harness-judge-registration": "df1ba4247149a87980b41b6ef2eea7818ec71a0f",
+    "chrono-harness/chrono-harness-judge-routes": "82e562b1f36235304dd7ad59e11bb7e8a5c4474d",
+    "chrono-harness/chrono-harness-judge-workflow": "3f93d9e75248d21512f2f5415a65b0959c16ad16",
+    "chrono-harness/chrono-harness-pr": "7393d3adcb4a6c6265b237aff2fffa8ea29e1267",
+    "chrono-harness/chrono-harness-runner": "1c54f26d266c3eba827c225eee550187bebd0ee2",
+    "chrono-harness/chrono-harness-template": "23655516e4848f8911c208f23537977265560f96",
+    "chrono-harness/chrono-harness-test-git": "1e702e59c1fd93ea18a8fde2e46ba1c5f260a3d1",
+    "chrono-harness/chrono-harness-worktree": "2425538eb976e1d77fc91df30353d625c3a0a9f8"
+  }
+}

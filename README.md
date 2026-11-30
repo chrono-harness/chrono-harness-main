@@ -1,5 +1,7 @@
 # Chrono Harness
 
+产品规范随各负责仓的源码维护，在该仓的 `spec/catalog.json` 可按稳定 ID 找到条款、前置依赖和发行记录。在本入口仓运行 `python3 spec/query.py needs judge-mixed/scenario-016` 查看一个场景依赖哪些条款，或运行 `python3 spec/query.py release pr v0.1.22` 查看一个正式版交付了什么。[规范与依赖查询](spec/graph.md) · [版本管理与发布](spec/versions.md)
+
 **[项目路线图与进度](https://github.com/chrono-harness/chrono-harness-main/issues/15)** · 查看本轮目标、已验收场景、当前工作和下一步。
 
 从这里为项目接入 Chrono Harness，或找到负责某项功能的开发仓库。第一次参与开发，可以从一个小问题读起：一份报告写完，谁会打开它？[项目的长期取舍](docs/project-principles.md)
