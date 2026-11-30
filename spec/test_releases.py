@@ -38,6 +38,8 @@ class ReleaseQueryTests(unittest.TestCase):
         self.tag = self.enter_patch("tag_commit", return_value=SHA)
         self.at = self.enter_patch("catalog_at", return_value=None)
         self.gh.return_value = release()
+        self.listed = self.enter_patch("list_releases", return_value={TAG: release()})
+        self.snapshots = self.enter_patch("published_snapshots", return_value={TAG: (SHA, None)})
 
     def enter_patch(self, name, **kwargs):
         handle = patch.object(releases, name, **kwargs)
@@ -96,11 +98,35 @@ class ReleaseQueryTests(unittest.TestCase):
 
     def test_reverse_query_keeps_only_released_preview_coverage(self):
         preview = TAG + "-alpha.179"
-        self.enter_patch("matching_previews", return_value={preview})
-        self.gh.side_effect = lambda path, optional=False: release(path.rsplit("/", 1)[1])
-        self.at.return_value = catalog()
+        self.listed.return_value = {tag: release(tag) for tag in (TAG, preview)}
+        self.snapshots.return_value = {tag: (SHA, catalog()) for tag in (TAG, preview)}
         report = releases.version_report(catalog(), ID)
         self.assertEqual([v["publication"] for v in report["versions"]], ["stable", "preview"])
+
+    def test_reverse_discovers_feature_present_only_in_later_published_tag(self):
+        new = "v1.2.3"
+        pinned = catalog()
+        pinned.update(requirements=[], deliveries=[])
+        self.listed.return_value[new] = release(new)
+        self.snapshots.return_value[new] = (SHA, catalog(tag=new))
+        report = releases.version_report(pinned, ID)
+        self.assertEqual(report["releases_without_catalog"], 1)
+        self.assertEqual(report["declarations"], [])
+        [found] = report["versions"]
+        self.at.return_value = catalog(tag=new)
+        self.gh.return_value = release(new)
+        self.assertEqual(found, releases.release_report(pinned, new))
+
+    def test_plans_and_drafts_survive_absence_of_published_snapshots(self):
+        missing = "v1.2.0"
+        pinned = catalog("planned")
+        pinned["deliveries"].extend(catalog("planned", missing)["deliveries"])
+        self.listed.return_value = {TAG: dict(release(), draft=True)}
+        self.snapshots.return_value = {}
+        result = releases.version_report(pinned, ID)
+        self.assertEqual([(x["tag"], x["publication"]) for x in result["versions"]],
+                         [(TAG, "draft"), (missing, "unknown")])
+        self.snapshots.assert_called_once_with(REPO, [])
 
     def test_draft_missing_and_mismatched_release(self):
         doc = catalog()
@@ -127,6 +153,38 @@ class ReleaseQueryTests(unittest.TestCase):
 
 
 class GithubInputTests(unittest.TestCase):
+    @patch.object(subprocess, "run")
+    def test_batches_tag_sources_and_reads_shared_catalog_once(self, gh):
+        published_doc = catalog()
+        raw = json.dumps(published_doc)
+        oid = hashlib.sha1(f"blob {len(raw)}\0{raw}".encode()).hexdigest()
+        responses = [
+            {"q0": {"__typename": "Commit", "oid": SHA}, "q1": {"__typename": "Commit", "oid": SHA}},
+            {"q0": {"__typename": "Tree", "entries": [{"name":"catalog.json", "mode":0o100644, "oid":oid}]}},
+            {"q0": {"__typename":"Blob", "oid":oid, "isTruncated":False, "text":raw}},
+        ]
+        gh.side_effect = [subprocess.CompletedProcess([], 0, json.dumps({"data": {"repository": r}}), "")
+                          for r in responses]
+        preview = TAG + "-alpha.1"
+        self.assertEqual(releases.published_snapshots(REPO, [TAG, preview]),
+                         {tag: (SHA, published_doc) for tag in (TAG, preview)})
+        calls = [item.args[0] for item in gh.call_args_list]
+        self.assertEqual(len(calls), 3)
+        self.assertIn("refs/tags/"+preview+"^{commit}", calls[0][6])
+        self.assertIn(SHA+":spec", calls[1][6])
+        self.assertIn(oid, calls[2][6])
+
+    @patch.object(subprocess, "run")
+    def test_failed_page_is_not_empty_coverage(self, gh):
+        gh.return_value = subprocess.CompletedProcess([], 1, "", "HTTP 503")
+        with self.assertRaisesRegex(ValueError, "503"):
+            releases.list_releases(REPO)
+        self.assertIn("--paginate", gh.call_args.args[0])
+        gh.return_value = subprocess.CompletedProcess([], 0,
+            json.dumps({"data": {"repository": {"q0":None}}, "errors":[{"message":"denied"}]}), "")
+        with self.assertRaisesRegex(ValueError, "denied"):
+            releases.published_snapshots(REPO, [TAG])
+
     @patch.object(releases, "api")
     def test_annotated_tag_peels_to_expected_commit(self, api):
         annotated = "a" * 40
