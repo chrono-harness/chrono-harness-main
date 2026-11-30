@@ -1,6 +1,6 @@
 # chrono-harness/chrono-harness-main 工作说明
 
-本仓是 Chrono Harness 用户与开发者的入口，维护项目接入步骤、组件索引和历史发行链接。
+本仓是整个 Chrono Harness 项目的开发入口。从本仓接到开发需求时，除非用户限定范围，默认按整个项目处理。按 [组件归属](README.md#组件归属) 找到负责仓，读取其根指南，在该仓实现并验收。涉及多个仓库时，在本仓路线图关联各仓的交付与验收结果。
 
 项目对需求、异常、工作树和验收的长期约定见[项目的长期取舍](docs/project-principles.md)。
 

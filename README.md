@@ -1,10 +1,12 @@
 # Chrono Harness
 
+本仓是整个 Chrono Harness 项目的开发入口。在这里提出开发需求时，默认范围是整个项目。按组件归属到负责仓实现和验收，跨仓目标在本仓路线图跟踪。[组件归属](#组件归属) · [贡献指南](docs/contributing.md)
+
 在产品仓的 `spec/catalog.json` 维护每项能力的行为、验收和依赖。在本仓运行 `python3 spec/query.py list pr` 可浏览 chrono-pr 的能力；用 `python3 spec/query.py show pr/run-watch` 阅读其中一项。[SPEC 协议与使用示例](spec/graph.md) · [版本管理与发布](spec/versions.md)
 
 **[项目路线图与进度](https://github.com/chrono-harness/chrono-harness-main/issues/15)** · 查看本轮目标、已验收场景、当前工作和下一步。
 
-从这里为项目接入 Chrono Harness，或找到负责某项功能的开发仓库。第一次参与开发，可以从一个小问题读起：一份报告写完，谁会打开它？[项目的长期取舍](docs/project-principles.md)
+第一次参与开发，可以从一个小问题读起：一份报告写完，谁会打开它？[项目的长期取舍](docs/project-principles.md)
 
 ## 在自己的项目中使用
 
