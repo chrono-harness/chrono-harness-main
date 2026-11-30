@@ -53,6 +53,8 @@ sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template
 
 ## 从 Issue 到正式版
 
+修改本入口仓库时，按[本仓默认开发流程](docs/contributing.md#本仓默认开发流程)提交 `dev` 并验证落地结果。
+
 新事项怎样分类、分支和 PR 怎样命名，以及何时关闭 Issue，见[组织协作规范](docs/contributing.md)。
 
 在负责产品的仓库开 Issue。仓库的 **Issues → Milestones** 显示目标版本和仍开放的事项。跨仓目标可以将各产品自己的 Issue 登记为子事项，GitHub 会从它们的实际开关状态计算进度。[Copier 路线图](https://github.com/chrono-harness/chrono-harness-copier/issues/6) · [chrono-pr 发行试点](https://github.com/chrono-harness/chrono-harness-pr/issues/5)
