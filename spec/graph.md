@@ -23,4 +23,6 @@ python3 spec/query.py check
 python3 spec/query.py --checkouts /path/to/checkouts check
 ```
 
-功能与实际发布版本的核对方式见[版本查询](versions.md)。
+首次迁移将原 SPEC 分到负责仓。导入行的 `origin` 是固定原文的一对行号，首尾都计入。`text` 保留原条款，`scope` 说明已知的现行差异，`evidence` 指向原始验收；场景 ID 中的三位数字沿用原矩阵编号。例如 `python3 spec/query.py show judge-filemap/scenario-001 | jq -r '.requirement.text'` 可以直接读第一项的原文。[固定 SPEC](https://github.com/ChronoAIProject/chrono-harness/blob/f619e1c48f332429e53f30cddc5ab77dff048bdb/SPEC.md) · [93 项归属索引](https://github.com/chrono-harness/chrono-harness-main/issues/15#issuecomment-7216802916)
+
+本查询功能也登记为 `main/spec-tracking`。运行 `python3 spec/query.py versions main/spec-tracking` 可核对它的目标版本和实际发布状态。[入口仓版本计划](https://github.com/chrono-harness/chrono-harness-main/milestone/4) · [版本查询](versions.md)

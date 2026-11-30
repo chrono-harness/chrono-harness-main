@@ -101,7 +101,30 @@
       "evidence": [
         "https://github.com/chrono-harness/chrono-harness-main/issues/15#issuecomment-7216802916"
       ]
+    },
+    {
+      "id": "main/spec-tracking",
+      "title": "从固定产品规范查询依赖、影响范围与发行变化",
+      "text": "维护者可以从稳定条款 ID 找到负责仓、前置和依赖方。查询一个明确的产品版本时，以 GitHub 公开发行和标签提交核实交付记录。缺少证据时输出待核实的范围，错误的引用或依赖环得到非零退出。",
+      "requires": [
+        "host-release/version-policy"
+      ],
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/issues/88",
+        "https://github.com/chrono-harness/chrono-harness-main/pull/89"
+      ]
     }
   ],
-  "deliveries": []
+  "deliveries": [
+    {
+      "requirement": "main/spec-tracking",
+      "tag": "v1.1.0",
+      "change": "added",
+      "state": "ready",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/pull/89",
+        "https://github.com/chrono-harness/chrono-harness-main/issues/88#issuecomment-7283672892"
+      ]
+    }
+  ]
 }
