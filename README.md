@@ -1,5 +1,7 @@
 # Chrono Harness
 
+Chrono Harness 的目标是构建支持多个 agent 协作开发的 Harness。参与同一 Issue 的 agent 在讨论区说明各自接手的工作，按验收清单记录结果，接手者可以从 Issue 找到对应的 PR 和检查记录。
+
 本仓是整个 Chrono Harness 项目的开发入口。在这里提出开发需求时，默认范围是整个项目。按组件归属到负责仓实现和验收，跨仓目标在本仓路线图跟踪。[组件归属](#组件归属) · [贡献指南](docs/contributing.md)
 
 在产品仓的 `spec/catalog.json` 维护每项能力的行为、验收和依赖。在本仓运行 `python3 spec/query.py list pr` 可浏览 chrono-pr 的能力；用 `python3 spec/query.py show pr/run-watch` 阅读其中一项。[SPEC 协议与使用示例](spec/graph.md) · [版本管理与发布](spec/versions.md)
