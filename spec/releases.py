@@ -128,7 +128,7 @@ def blob_bytes(repo, oid):
 def decode_catalog(repo, expected, raw):
     oid = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
     require(oid == expected, f"{repo}: catalog blob identity mismatch")
-    catalog = parse_document(raw, f"{repo}:spec/catalog.json (blob {expected})")
+    catalog = parse_document(raw, f"{repo}:spec/catalog.json (blob {expected})", schemas=(1, 2))
     index_requirements(catalog, repo)
     validate_deliveries(catalog)
     return catalog

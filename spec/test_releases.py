@@ -219,6 +219,20 @@ class GithubInputTests(unittest.TestCase):
         self.assertEqual(api.call_args_list[0].args, (f"repos/{REPO}/git/trees/{SHA}",))
 
     @patch.object(releases, "api")
+    def test_reads_capability_protocol_at_published_commit(self, api):
+        doc = catalog()
+        doc["schema"] = 2
+        row = doc["requirements"][0]
+        row["behavior"] = row.pop("text")
+        row["acceptance"] = ["Return the jobs of the requested run"]
+        api.side_effect = self.blob_responses(json.dumps(doc).encode())
+        self.assertEqual(releases.catalog_at(REPO, SHA), doc)
+        del row["acceptance"]
+        api.side_effect = self.blob_responses(json.dumps(doc).encode())
+        with self.assertRaisesRegex(ValueError, "acceptance"):
+            releases.catalog_at(REPO, SHA)
+
+    @patch.object(releases, "api")
     def test_tag_catalog_uses_graph_validation(self, api):
         wrong_owner = catalog()
         wrong_owner["requirements"][0]["id"] = "ci/read"

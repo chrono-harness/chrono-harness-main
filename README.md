@@ -1,6 +1,6 @@
 # Chrono Harness
 
-产品规范随各负责仓的源码维护，在该仓的 `spec/catalog.json` 可按稳定 ID 找到条款、前置依赖和发行记录。在本入口仓运行 `python3 spec/query.py needs judge-mixed/scenario-016` 查看一个场景依赖哪些条款，或运行 `python3 spec/query.py release pr v0.1.22` 查看一个正式版交付了什么。[规范与依赖查询](spec/graph.md) · [版本管理与发布](spec/versions.md)
+在产品仓的 `spec/catalog.json` 维护每项能力的行为、验收和依赖。在本仓运行 `python3 spec/query.py list pr` 可浏览 chrono-pr 的能力；用 `python3 spec/query.py show pr/run-watch` 阅读其中一项。[SPEC 协议与使用示例](spec/graph.md) · [版本管理与发布](spec/versions.md)
 
 **[项目路线图与进度](https://github.com/chrono-harness/chrono-harness-main/issues/15)** · 查看本轮目标、已验收场景、当前工作和下一步。
 
@@ -188,7 +188,7 @@ PR
 
 `chrono-pr` 每次远端查询都读取 GitHub。它在本地记录本工作树中由自己打开的 PR。查到关闭或合并时移除提醒，每次使用命令也会清除创建满 30 天的提醒。[PR 工具](https://github.com/chrono-harness/chrono-harness-pr#readme)
 
-主仓的维护由业务事件唤醒。每个协调者只让一个进程执行维护，处理完队列就退出。到期只改变产物的删除资格。租约已释放、源码已保全的产物在下一次成功处理它的轮次回收。如果机器长期没有业务事件，也没有显式维护，实际占用可以超过保留窗口。[固定维护合同](https://github.com/ChronoAIProject/chrono-harness/blob/f619e1c48f332429e53f30cddc5ab77dff048bdb/SPEC.md#L1483)
+主仓的维护由业务事件唤醒。每个协调者只让一个进程执行维护，处理完队列就退出。到期只改变产物的删除资格。租约已释放、源码已保全的产物在下一次成功处理它的轮次回收。如果机器长期没有业务事件，也没有显式维护，实际占用可以超过保留窗口。[worktree 维护规范](https://github.com/chrono-harness/chrono-harness-worktree/blob/dev/spec/catalog.json)
 
 示例宿主的 dev 分支已采用正式发行的事件维护服务。macOS 用户可安装 launchd 套接字，Linux 用户可安装 systemd 用户套接字。在 macOS 和 Ubuntu 上，三个并行业务事件按同一把锁依次得到处理。工作树和 Python 缓存到期后，在下一次业务事件触发的维护中实际回收。已转存的副本仍可读回，有效的 PR 提醒也继续保留。[示例安装说明](https://github.com/chrono-harness/chrono-harness-example/blob/d2b64f871ed82740460cc6af66c950a9c9313be0/README.md) · [双平台验收](https://github.com/chrono-harness/chrono-harness-example/actions/runs/45703563177)
 
@@ -221,7 +221,7 @@ PR
 
 标识符的现役实现、测试和证明归 runner 维护。需要复现旧版本时，可以读取 identifiers 仓库保留的固定提交。[标识符迁移说明](https://github.com/chrono-harness/chrono-harness-identifiers)
 
-本次拆分固定在原仓提交 `5f6892d`。20 个生产组件各自维护源码、专属测试和适用的 Verus 检查。基线登记的 38 个生产证明入口和 40 个测试证明入口均可在对应仓库的 `check.sh` 中找到。跨组件测试按业务选择断言；旧宿主的集成流程、运行记录和外部示例继续由原地址保管。[原仓固定版本](https://github.com/ChronoAIProject/chrono-harness/tree/5f6892dfa2f73675a84e4ebdc3b06eb83b824d6e)
+各生产组件在自己的产品仓维护源码、专属测试和适用的 Verus 检查。当前入口见上方组件索引。
 
 ## 历史发行
 

@@ -22,7 +22,7 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
 class Catalogs(Mapping):
-    def __init__(self, folder, checkouts=None):
+    def __init__(self, folder, checkouts=None, candidates=()):
         self.folder = folder
         self.checkouts = checkouts
         path = folder / "sources.json"
@@ -33,6 +33,14 @@ class Catalogs(Mapping):
             if not REPO.fullmatch(repo) or not isinstance(sha, str) or not COMMIT.fullmatch(sha):
                 raise ValueError(f"{path}: invalid repository or full Git commit {repo!r} = {sha!r}")
         self.pins = pins
+        self.candidates = {}
+        for product, path in candidates:
+            repo = PREFIX + product
+            if repo != MAIN and repo not in pins:
+                raise ValueError(f"unknown candidate product {product}")
+            if repo in self.candidates:
+                raise ValueError(f"duplicate candidate for {product}")
+            self.candidates[repo] = Path(path)
         self.loaded = {}
         self.nodes = {}
 
@@ -46,8 +54,8 @@ class Catalogs(Mapping):
     def __getitem__(self, repo):
         if repo in self.loaded:
             return self.loaded[repo]
-        if repo == MAIN:
-            path = self.folder / "catalog.json"
+        if repo == MAIN or repo in self.candidates:
+            path = self.candidates.get(repo, self.folder / "catalog.json")
             source = str(path)
             raw = path.read_bytes()
         else:
@@ -65,7 +73,7 @@ class Catalogs(Mapping):
                 raise ValueError(f"{source}: process exited {result.returncode}: "
                                  f"{result.stderr.decode(errors='replace').strip()}")
             raw = result.stdout
-        doc = parse_document(raw, source)
+        doc = parse_document(raw, source, schemas=(2,))
         try:
             self.nodes[repo] = index_requirements(doc, repo)
             releases.validate_deliveries(doc)
@@ -115,6 +123,16 @@ def related_nodes(root, neighbors):
 
 
 def graph_query(args, catalogs):
+    if args.command == "list":
+        if args.product is None:
+            return {"products": sorted(repo[len(PREFIX):] for repo in catalogs)}
+        repo = PREFIX + args.product
+        if repo != MAIN and repo not in catalogs.pins:
+            raise ValueError(f"unknown product {args.product!r}")
+        rows = catalogs[repo]["requirements"]
+        return {"product": args.product,
+                "requirements": [{"id": row["id"], "title": row["title"]}
+                                 for row in sorted(rows, key=lambda row: row["id"])]}
     if args.command == "show":
         node = catalogs.lookup(args.id)
         repo = owner(args.id)
@@ -165,19 +183,38 @@ def main(argv=None, folder=None):
     parser.add_argument("--checkouts", type=Path,
                         help="read each external catalog from the pinned Git object in DIR/<shortname>")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("check", help="verify catalog identities and the complete dependency DAG")
-    for name, message in [("show", "show the owning repository's requirement"),
-                          ("needs", "list all prerequisites"), ("impact", "list all dependent requirements")]:
+    check = commands.add_parser("check", help="verify catalog identities and the complete dependency DAG")
+    check.add_argument("--candidate", action="append", nargs=2, default=[],
+                       metavar=("PRODUCT", "CATALOG"), help="verify a local catalog against the pinned graph")
+    commands.add_parser("list", help="list products or a product's capabilities").add_argument("product", nargs="?")
+    show = commands.add_parser("show", help="read an owning repository's capability contract")
+    show.add_argument("id")
+    show.add_argument("--format", choices=["json", "text"], default="json")
+    for name, message in [("needs", "list all prerequisites"), ("impact", "list all dependent requirements")]:
         commands.add_parser(name, help=message).add_argument("id")
     releases.register_commands(commands)
     args = parser.parse_args(argv)
     try:
-        catalogs = Catalogs(folder or Path(__file__).resolve().parent, args.checkouts)
+        catalogs = Catalogs(folder or Path(__file__).resolve().parent, args.checkouts,
+                            candidates=getattr(args, "candidate", ()))
         if args.command in {"release", "versions"}:
             result = releases.dispatch(args, catalogs)
         else:
             result = graph_query(args, catalogs)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        if args.command == "show" and args.format == "text":
+            row = result["requirement"]
+            print(f"{row['title']} ({row['id']})", row["behavior"], sep="\n\n")
+            print("\n验收条件")
+            for criterion in row["acceptance"]:
+                print(f"- {criterion}")
+            if "details" in row:
+                print("\n" + row["details"])
+            if row["requires"]:
+                print("\n前置能力  " + ", ".join(row["requires"]))
+            if row.get("evidence"):
+                print("\n证据", *row["evidence"], sep="\n")
+        else:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (ValueError, OSError, KeyError) as exc:
         print(f"spec: {exc}", file=sys.stderr)
