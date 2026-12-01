@@ -5,6 +5,9 @@ updates:
       chrono-host-release:
         patterns:
         - chrono-harness/chrono-harness-host-release
+      chrono-instructions:
+        patterns:
+        - chrono-harness/chrono-harness-instructions
       github-actions:
         patterns:
         - '*'

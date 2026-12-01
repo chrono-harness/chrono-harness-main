@@ -18,6 +18,17 @@ jobs:
           version: 2026.11.12
           cache: false
           install: false
+      - uses: chrono-harness/chrono-harness-instructions@c7b0fa59d80c87d01e0b7ef41134d7775531d987
+        with:
+          add-to-path: 'true'
+      - name: Exclude Action-installed tools from mise
+        env:
+          ACTION_TOOLS: '["http:chrono-instructions"]'
+        shell: bash
+        run: |
+          disabled=$(mise settings get disable_tools)
+          disabled=$(jq -er --argjson selected "$ACTION_TOOLS" '. + $selected | unique | join(",")' <<< "$disabled")
+          printf 'MISE_DISABLE_TOOLS=%s\n' "$disabled" >> "$GITHUB_ENV"
       - run: sh .chrono-harness/install-tools.sh
         env:
           GITHUB_TOKEN: ${{ github.token }}
