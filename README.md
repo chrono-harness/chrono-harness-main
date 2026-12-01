@@ -55,7 +55,9 @@ sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template
 
 绿色模板仓和 example 的宿主检查通过完整提交 SHA 使用正式版 `chrono-pr`。组件的发布作业在自己的仓库更新安装 Action，固定 Linux x86_64 和 macOS arm64 资产的 SHA-256。各使用仓的 Dependabot 扫描自己的工作流，并在本仓提交升级 PR。CI 使用该提交记录的配方，重跑同一提交仍安装相同文件。[模板自己的升级 PR](https://github.com/chrono-harness/chrono-harness-template/pull/126) · [示例仓自己的升级 PR](https://github.com/chrono-harness/chrono-harness-example/pull/683)
 
-通过 GitHub 模板新建仓库时，GitHub 会复制当时的工作流和 Dependabot 配置。已有仓库要接入时，先采用能被 Dependabot 更新的依赖声明，再由本仓的机器人维护。mise 的固定 HTTP 配方由宿主安装器读取，目前需要把实际消费的 CI 入口接到 GitHub Actions 生态。[组织接入和逐仓清单](https://github.com/chrono-harness/chrono-harness-main/issues/102)
+通过 GitHub 模板新建仓库时，GitHub 会复制当时的工作流和 Dependabot 配置。已有仓库可以使用 Copier 更新生成文件，或把固定安装 Action 接到自己的 CI 入口。Copier v0.1.61 起，生成常规检查时可以通过 `check_component_actions` 选出该检查实际执行的 Chrono 命令。生成的工作流以完整 SHA 引用每个安装 Action，并给每个组件登记独立的 Dependabot 更新组。当地开发继续由 mise 读取宿主的安装选择。[Copier v0.1.61](https://github.com/chrono-harness/chrono-harness-copier/releases/tag/v0.1.61) · [入口仓的生成配置](https://github.com/chrono-harness/chrono-harness-main/pull/109)
+
+发布新组件后，Dependabot 依照使用仓的扫描频率和冷却期提出升级。启用 GitHub 工作流锁文件的仓库还需要锁定本仓复合 Action 引用的间接依赖。Inputs 已在现役快照检查中验证固定 Action 安装和锁文件。[Inputs 的落地检查](https://github.com/chrono-harness/chrono-harness-inputs/actions/runs/46637399648) · [GitHub 工作流锁文件](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies) · [组织接入和逐仓清单](https://github.com/chrono-harness/chrono-harness-main/issues/102)
 
 ## 开发组件
 
