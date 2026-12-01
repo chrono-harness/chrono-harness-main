@@ -15,11 +15,12 @@
     {
       "id": "main/component-ownership",
       "title": "产品与宿主分别维护自己的输入和实现",
-      "behavior": "各产品仓维护可独立构建的源码、配对测试和相应规范。宿主在 .chrono-harness/ 选择工具、政策及操作。",
+      "behavior": "各产品仓维护可独立构建的源码、配对测试和相应规范。宿主在 .chrono-harness/ 选择工具、政策及操作。 本仓是整个项目的开发入口。未限定范围的开发需求按整个项目处理，跨仓目标在入口跟踪，每项实现和验收由负责仓交付。",
       "acceptance": [
         "每个独立 Rust 项目可从自己的 manifest 构建和测试，专属测试以声明的依赖调用真实生产库。",
         "工具绑定可追到可执行文件、版本与摘要。受管指南可由登记的指令源重建，块外的宿主文字保留。",
-        "产品的构建只读已声明输入，宿主的稳定性要求在宿主工作流登记，产物和临时状态在各自登记的位置管理。"
+        "产品的构建只读已声明输入，宿主的稳定性要求在宿主工作流登记，产物和临时状态在各自登记的位置管理。",
+        "参与同一开发事项的 agent 可从入口找到负责仓，在 Issue 说明各自的分工，并按验收清单记录结果。"
       ],
       "requires": []
     },
@@ -117,6 +118,17 @@
         "https://github.com/chrono-harness/chrono-harness-main/issues/88#issuecomment-7283672892",
         "https://github.com/chrono-harness/chrono-harness-main/issues/90#issuecomment-7284460974",
         "https://github.com/chrono-harness/chrono-harness-main/issues/91#issuecomment-7284655668"
+      ]
+    },
+    {
+      "requirement": "main/component-ownership",
+      "tag": "v1.1.0",
+      "change": "changed",
+      "state": "ready",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/pull/95",
+        "https://github.com/chrono-harness/chrono-harness-main/pull/97",
+        "https://github.com/chrono-harness/chrono-harness-main/pull/98"
       ]
     }
   ]

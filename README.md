@@ -53,6 +53,8 @@ sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template
 
 使用 `daily` 的仓库由 Dependabot 在工作日检查更新。judge-ci 的 Cargo 依赖和 Copier 的 GitHub Actions 改用每天执行的 cron，因此周末也能发现更新。更新 PR 默认在必需检查通过后自动合入 `dev`。从绿色模板新建的仓库默认检查 Actions。接入自己的项目时，在 Copier 的 `dependabot_updates` 中选择包管理器、目录和检查频率，并在 GitHub 开启 **Allow auto-merge**、为目标分支设置必需的 PR 检查。设置 `dependabot_auto_merge: false` 可保留更新 PR 并自行合并。harness 工具在安装时按上文选择的通道或固定版本解析。[模板配置与关闭方法](https://github.com/chrono-harness/chrono-harness-template/blob/dev/.chrono-harness/USAGE.md#依赖更新) · [组织各仓的实际运行记录](https://github.com/chrono-harness/chrono-harness-main/issues/50) · [GitHub 的检查频率说明](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#interval)
 
+示例仓通过安装 Action 的固定提交使用稳定版 `chrono-pr`。上游在自己的仓库发布固定平台摘要的 Action，下游的 Dependabot 读取新版本并提交升级 PR。每个接入仓在自己的工作流中验收升级。[机器人提交的升级 PR](https://github.com/chrono-harness/chrono-harness-example/pull/675) · [上游发布接线](https://github.com/chrono-harness/chrono-harness-pr/pull/137)
+
 ## 开发组件
 
 按下表找到负责该功能的仓库，从其默认分支 `dev` 单独检出。根指南给出本仓的安装和验证命令，修改也向该仓的 `dev` 提 PR。各工具仓单独发布发行包，`main` 分支用于正式版。要查看业务项目怎样接入并运行 CI，可以从 Python 示例的工作流开始。[业务示例](https://github.com/chrono-harness/chrono-harness-example)
