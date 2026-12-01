@@ -9,11 +9,10 @@ from graphlib import CycleError, TopologicalSorter
 import json
 from pathlib import Path
 import re
-import subprocess
 import sys
 
 import releases
-from catalog import PREFIX, index_requirements, owner, parse_document
+from catalog import PREFIX, index_requirements, owner, parse_document, read_fixed_catalog
 
 
 MAIN = PREFIX + "main"
@@ -51,9 +50,15 @@ class Catalogs(Mapping):
         yield MAIN
         yield from sorted(self.pins)
 
+    def checkout(self, repo):
+        if self.checkouts is not None:
+            return self.folder.parent if repo == MAIN else self.checkouts / repo[len(PREFIX):]
+        return None
+
     def __getitem__(self, repo):
         if repo in self.loaded:
             return self.loaded[repo]
+        checkout = self.checkout(repo)
         if repo == MAIN or repo in self.candidates:
             path = self.candidates.get(repo, self.folder / "catalog.json")
             source = str(path)
@@ -61,22 +66,11 @@ class Catalogs(Mapping):
         else:
             sha = self.pins[repo]
             source = f"{repo}@{sha}:spec/catalog.json"
-            if self.checkouts is None:
-                command = ["gh", "api", "--hostname", "github.com", "-H",
-                           "Accept: application/vnd.github.raw+json",
-                           f"repos/{repo}/contents/spec/catalog.json?ref={sha}"]
-            else:
-                path = self.checkouts / repo[len(PREFIX):]
-                command = ["git", "-C", str(path), "show", f"{sha}:spec/catalog.json"]
-            result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            if result.returncode:
-                raise ValueError(f"{source}: process exited {result.returncode}: "
-                                 f"{result.stderr.decode(errors='replace').strip()}")
-            raw = result.stdout
+            raw = read_fixed_catalog(repo, sha, checkout)
         doc = parse_document(raw, source, schemas=(2,))
         try:
             self.nodes[repo] = index_requirements(doc, repo)
-            releases.validate_deliveries(doc)
+            releases.validate_deliveries(doc, checkout)
         except ValueError as exc:
             raise ValueError(f"{source}: {exc}") from exc
         self.loaded[repo] = doc

@@ -20,6 +20,8 @@ python3 spec/query.py versions pr/run-watch
 3. 发布按负责仓已有流程执行。读取指定的正式版或预览版时，命令先核对 GitHub Release 的标签、预发行标记和公开状态，再沿标签解析具体 Git 提交，读取该提交的规格目录。只有已发布提交里的 `ready` 行进入 `changes`。计划目标 `v1.2.0` 可以出现在同版本核心的自动预览中，每一个预览都需要实际发布，且自身提交中存在该就绪记录。
 4. 发行后可从负责 Issue 追加采用证据，写明下游仓、实际提交、平台和行为。原件的 URL 随交付行返回，读者可从原运行核对适用范围。发布者保留原标签和历史证据，修复或移除功能沿用同一需求 ID 登记新版本。
 
+移除现役条款时，从 `requirements` 删除该项，在 `ready` 的 `removed` 行填写 `definition_commit`。其值是本产品曾在 `spec/catalog.json` 的 `requirements` 中定义该 ID 的完整 Git 提交。查询器读取那个提交，核对仓库和 ID，再接纳该能力保留的交付行。迁移前的 `historical` 移除行也可填写这个字段；其原有的 `source_commit` 仍指向发生移除的发行提交。开发者可用 `check` 检出遗留的依赖，用 `versions 产品/能力` 查找已移除能力的交付和证据。
+
 例如，下面是原产品 v0.1.22 的历史交付行。目标仓由同一目录的 `repository` 指定。
 
 ```json

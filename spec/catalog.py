@@ -1,6 +1,7 @@
 """Decode fixed repository documents and validate the SPEC protocol."""
 import json
 import re
+import subprocess
 from urllib.parse import urlsplit
 
 
@@ -8,6 +9,25 @@ PREFIX = "chrono-harness/chrono-harness-"
 SPEC_ID = re.compile(r"[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9._-]*")
 CAPABILITY = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 POSITION = re.compile(r"(?:issue|section|scenario)-[0-9]+(?:[-.][0-9]+)*")
+
+
+class CatalogReadError(ValueError):
+    """The fixed source could not be read."""
+
+
+def read_fixed_catalog(repo, sha, checkout=None):
+    source = f"{repo}@{sha}:spec/catalog.json"
+    if checkout is None:
+        command = ["gh", "api", "--hostname", "github.com", "-H",
+                   "Accept: application/vnd.github.raw+json",
+                   f"repos/{repo}/contents/spec/catalog.json?ref={sha}"]
+    else:
+        command = ["git", "-C", str(checkout), "show", f"{sha}:spec/catalog.json"]
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if result.returncode:
+        raise CatalogReadError(f"{source}: process exited {result.returncode}: "
+                               f"{result.stderr.decode(errors='replace').strip()}")
+    return result.stdout
 
 
 def parse_document(raw, source, schemas=(1,)):

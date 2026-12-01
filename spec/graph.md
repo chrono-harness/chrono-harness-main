@@ -36,7 +36,7 @@ python3 spec/query.py versions pr/run-watch
 | `requires` | 列出验收这项能力所需的直接前置 ID。没有前置时写空数组。 |
 | `details`、`evidence` | 可选。保留必要的接口细节或证据的 HTTPS 地址。对变更范围或采用的主张须核对原件。 |
 
-Issue 和 PR 可以承载计划、讨论、实现与验收原件，milestone 表达目标版本。把需要长期兑现的行为写入产品条款。退役能力前，先核对真实消费者和所有反向依赖，迁移受影响方，并用该能力的 ID 登记 `removed` 交付。历史记录由固定发布标签和 Git 提交保管。[版本与发布协议](versions.md)
+Issue 和 PR 可以承载计划、讨论、实现与验收原件，milestone 表达目标版本。把需要长期兑现的行为写入产品条款。退役能力前，先核对真实消费者和所有反向依赖，迁移受影响方，从现役目录移除条款，并用该能力的 ID 登记 `removed` 交付及曾定义它的 `definition_commit`。历史记录由固定发布标签和 Git 提交保管。[版本与发布协议](versions.md)
 
 ## 连接不同产品
 
