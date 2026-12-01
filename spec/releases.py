@@ -125,12 +125,19 @@ def blob_bytes(repo, oid):
     return base64.b64decode("".join(obj["content"].split()), validate=True)
 
 
+class InvalidCatalog(ValueError):
+    """The verified blob contains a document that fails the catalog protocol."""
+
+
 def decode_catalog(repo, expected, raw):
     oid = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
     require(oid == expected, f"{repo}: catalog blob identity mismatch")
-    catalog = parse_document(raw, f"{repo}:spec/catalog.json (blob {expected})", schemas=(1, 2))
-    index_requirements(catalog, repo)
-    validate_deliveries(catalog)
+    try:
+        catalog = parse_document(raw, f"{repo}:spec/catalog.json (blob {expected})", schemas=(1, 2))
+        index_requirements(catalog, repo)
+        validate_deliveries(catalog)
+    except ValueError as exc:
+        raise InvalidCatalog(str(exc)) from exc
     return catalog
 
 
@@ -179,7 +186,9 @@ def evaluate_release(current, tag, release, commit, snapshot):
         require(commit == target_ref, f"{repo}: Release source {target_ref} differs from tag {commit}")
 
     report.update(publication="preview" if preview else "stable", commit=commit, release=url)
-    if snapshot is None:
+    if isinstance(snapshot, InvalidCatalog):
+        report.update(coverage="unknown", error=str(snapshot))
+    elif snapshot is None:
         changes = [row for row in target if row["state"] == "historical"]
         for row in changes:
             require(row["source_commit"] == commit, f"{repo}: historical commit differs from tag {tag}")
@@ -271,7 +280,10 @@ def published_snapshots(repo, tags):
             raw = obj["text"].encode()
         else:
             raw = blob_bytes(repo, oid)
-        catalogs[oid] = decode_catalog(repo, oid, raw)
+        try:
+            catalogs[oid] = decode_catalog(repo, oid, raw)
+        except InvalidCatalog as exc:
+            catalogs[oid] = exc
     return {tag: (sha, catalogs.get(blobs.get(sha))) for tag, sha in commits.items()}
 
 
@@ -284,10 +296,14 @@ def version_report(catalog, feature):
     snapshots = published_snapshots(repo, [tag for tag, release in releases.items() if not release["draft"]])
     known = {row["id"] for row in catalog["requirements"]}
     versions = []
+    unverified = []
     unindexed = 0
     for tag in sorted(releases.keys() | targets):
         commit, snapshot = snapshots.get(tag, (None, None))
         report = evaluate_release(catalog, tag, releases.get(tag), commit, snapshot)
+        if "error" in report:
+            unverified.append(report)
+            continue
         if snapshot is not None:
             known.update(row["id"] for row in snapshot["requirements"])
         elif commit:
@@ -299,7 +315,7 @@ def version_report(catalog, feature):
             versions.append(report)
     require(feature in known, f"unknown requirement in available catalogs: {feature}")
     return {"requirement": feature, "declarations": declarations, "versions": versions,
-            "releases_without_catalog": unindexed}
+            "releases_without_catalog": unindexed, "unverified_releases": unverified}
 
 
 def register_commands(subparsers):

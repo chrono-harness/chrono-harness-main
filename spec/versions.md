@@ -9,7 +9,7 @@ python3 spec/query.py versions pr/run-watch
 
 第一条返回该版本登记的变化、实际提交与证据链接。第二条查找某条规格的新增、修订、修复及移除记录，分别列出计划和已经发布的变化。结果中的标签是发生变化的点，后继版本的适用范围还需核对后续修订、退役和下游使用情况。输入使用完整的 `vMAJOR.MINOR.PATCH` 标签，可附 SemVer 预发行或构建标识。
 
-反查以产品仓在 GitHub 公开的全部 SemVer Release 为范围。命令按页读取发行清单，按批解析标签提交，再读取各提交的 `spec/catalog.json`。多个标签指向同一提交或目录内容时复用读取结果。这样产品独立发布的新版本、新需求 ID 都可以在入口仓下次更新索引前查到。入口仓固定的目录补充尚在计划中的版本与迁移前的历史凭证。`releases_without_catalog` 表示有多少个公开版本的源码提交缺少目录，这些版本的覆盖情况仅能从具名补录核实。
+反查以产品仓在 GitHub 公开的全部 SemVer Release 为范围。命令按页读取发行清单，按批解析标签提交，再读取各提交的 `spec/catalog.json`。多个标签指向同一提交或目录内容时复用读取结果。这样产品独立发布的新版本、新需求 ID 都可以在入口仓下次更新索引前查到。入口仓固定的目录补充尚在计划中的版本与迁移前的历史凭证。`releases_without_catalog` 表示有多少个公开版本的源码提交缺少目录，这些版本的覆盖情况仅能从具名补录核实。若历史目录违反规格协议，`unverified_releases` 逐条列出受影响的公开标签、源码提交及原始错误，`changes` 为空。其他版本和当前目录中的声明仍可查询。单独查询该无效版本时返回原始错误并退出 2。
 
 例如，`pr/run-watch` 的修复落在 v0.1.22，源码提交为 `71714ad17d32301e0ca1f5cb3f59acbf5258fad2`。原 `workflow_run` 在 macOS arm64 用 v0.1.21 读取时返回 unknown、退出 2，同输入用 v0.1.22 读取时返回 passed、退出 0。example 的两平台作业另有对 push 和 pull_request 的验收记录。[版本及采用证据](https://github.com/chrono-harness/chrono-harness-main/issues/85#issuecomment-7282234294)
 
