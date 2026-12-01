@@ -38,7 +38,7 @@ class QueryTests(unittest.TestCase):
         def read(command, **kwargs):
             return subprocess.CompletedProcess(command, 0, json.dumps(self.product).encode(), b"")
         stdout, stderr = io.StringIO(), io.StringIO()
-        with patch.object(query.subprocess, "run", side_effect=read) as command:
+        with patch.object(subprocess, "run", side_effect=read) as command:
             with redirect_stdout(stdout), redirect_stderr(stderr):
                 result = query.main(args, self.folder)
         self.command = command
@@ -103,6 +103,28 @@ class QueryTests(unittest.TestCase):
         self.put("candidate", catalog("runner", node("runner/base")))
         self.assertIn("repository", self.call("check", "--candidate", "pr", path)[2])
 
+    def test_retired_id_uses_its_fixed_definition_outside_the_live_graph(self):
+        prior = self.product
+        self.product = catalog("pr", node("pr/watch"), node("pr/check"))
+        self.product["deliveries"] = [
+            dict(requirement="pr/base", tag="v2.0.0", state="ready", change="removed",
+                 definition_commit=PIN, evidence=["https://example.org/retirement"]),
+            dict(requirement="pr/base", tag="v1.0.0", state="ready", change="added",
+                 evidence=["https://example.org/adoption"]),
+        ]
+        with patch.object(query.releases, "read_fixed_catalog", return_value=json.dumps(prior).encode()) as read:
+            self.assertEqual(self.call("check")[0], 0)
+            read.assert_called_with(PREFIX + "pr", PIN, None)
+            code, listing, _ = self.call("list", "pr")
+            self.assertEqual(code, 0)
+            self.assertNotIn("pr/base", listing)
+            self.assertEqual(self.call("--checkouts", str(self.folder), "list", "pr")[0], 0)
+            read.assert_called_with(PREFIX + "pr", PIN, self.folder / "pr")
+            self.product["requirements"][0]["requires"] = ["pr/base"]
+            self.assertIn("pr/watch requires missing SPEC pr/base", self.call("check")[2])
+            self.product["deliveries"][0]["requirement"] = "pr/bsae"
+            self.assertIn("pr/bsae", self.call("check")[2])
+
     def test_graph_diagnoses_missing_duplicate_and_cycle(self):
         self.product["requirements"].append(node("pr/other", "pr/gone"))
         code, _, err = self.call("check")
@@ -129,7 +151,7 @@ class QueryTests(unittest.TestCase):
 
     def test_source_load_preserves_original_error(self):
         result = subprocess.CompletedProcess([], 1, b"", b"missing fixed commit")
-        with patch.object(query.subprocess, "run", return_value=result):
+        with patch.object(subprocess, "run", return_value=result):
             with self.assertRaisesRegex(ValueError, "missing fixed commit"):
                 query.Catalogs(self.folder, self.folder)[PREFIX + "pr"]
 

@@ -117,6 +117,15 @@ class ReleaseQueryTests(unittest.TestCase):
         self.gh.return_value = release(new)
         self.assertEqual(found, releases.release_report(pinned, new))
 
+    def test_reverse_finds_removed_id_when_no_published_tag_contains_its_live_definition(self):
+        current = catalog()
+        current.update(schema=2, requirements=[])
+        current["deliveries"][0].update(change="removed", definition_commit=SHA)
+        self.snapshots.return_value = {TAG: (SHA, current)}
+        with patch.object(releases, "read_fixed_catalog", return_value=json.dumps(catalog()).encode()):
+            report = releases.version_report(current, ID)
+        self.assertEqual(report["versions"][0]["changes"], current["deliveries"])
+
     def test_plans_and_drafts_survive_absence_of_published_snapshots(self):
         missing = "v1.2.0"
         pinned = catalog("planned")

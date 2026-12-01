@@ -8,9 +8,9 @@ import subprocess
 from urllib.parse import quote, unquote, urlsplit
 
 if __package__:
-    from .catalog import index_requirements, parse_document
+    from .catalog import CatalogReadError, index_requirements, parse_document, read_fixed_catalog
 else:
-    from catalog import index_requirements, parse_document
+    from catalog import CatalogReadError, index_requirements, parse_document, read_fixed_catalog
 
 
 NUM = r"(?:0|[1-9][0-9]*)"
@@ -31,7 +31,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def validate_deliveries(catalog):
+def validate_deliveries(catalog, checkout=None):
     repo = catalog["repository"]
     requirements = catalog["requirements"]
     require(isinstance(requirements, list), f"{repo}: expected requirements array")
@@ -44,16 +44,20 @@ def validate_deliveries(catalog):
     rows = catalog.get("deliveries")
     require(isinstance(rows, list), f"{repo}: deliveries must be an array")
     seen = set()
+    definitions = {}
     for row in rows:
         fields = {"requirement", "tag", "state", "change", "evidence"}
         require(isinstance(row, dict), f"{repo}: expected a delivery object")
         historical = row.get("state") == "historical"
         if historical:
             fields.add("source_commit")
+        if (catalog["schema"] == 2 and row.get("change") == "removed"
+                and row.get("state") in ("ready", "historical") and "definition_commit" in row):
+            fields.add("definition_commit")
         require(set(row) == fields, f"{repo}: unexpected or missing delivery fields: {set(row) ^ fields}")
         tag, feature, state = row["tag"], row["requirement"], row["state"]
         valid_tag(tag)
-        require(isinstance(feature, str) and feature in ids, f"{repo}: unknown requirement {feature!r}")
+        require(isinstance(feature, str), f"{repo}: unknown requirement {feature!r}")
         require((tag, feature) not in seen, f"{repo}: duplicate delivery {feature}@{tag}")
         seen.add((tag, feature))
         require(state in ("planned", "ready", "historical"), f"{repo}: invalid state {state!r}")
@@ -67,6 +71,21 @@ def validate_deliveries(catalog):
         if historical:
             require(isinstance(row["source_commit"], str) and OID.fullmatch(row["source_commit"]),
                     f"{repo}: historical delivery needs a full source commit")
+
+        if "definition_commit" in row:
+            sha = row["definition_commit"]
+            require(isinstance(sha, str) and OID.fullmatch(sha),
+                    f"{repo}: removal needs a full definition commit")
+            if sha not in definitions:
+                source = f"{repo}@{sha}:spec/catalog.json"
+                document = parse_document(read_fixed_catalog(repo, sha, checkout), source, schemas=(1, 2))
+                definitions[sha] = index_requirements(document, repo)
+            require(feature in definitions[sha], f"{repo}@{sha}: unknown removed requirement {feature!r}")
+            ids.add(feature)
+
+    for row in rows:
+        feature = row["requirement"]
+        require(feature in ids, f"{repo}: unknown requirement {feature!r}")
 
 
 def api(path, optional=False):
@@ -136,6 +155,8 @@ def decode_catalog(repo, expected, raw):
         catalog = parse_document(raw, f"{repo}:spec/catalog.json (blob {expected})", schemas=(1, 2))
         index_requirements(catalog, repo)
         validate_deliveries(catalog)
+    except CatalogReadError:
+        raise
     except ValueError as exc:
         raise InvalidCatalog(str(exc)) from exc
     return catalog
@@ -154,9 +175,9 @@ def declarations_for(catalog, tag):
     return list(declared.values())
 
 
-def release_report(current, tag):
+def release_report(current, tag, checkout=None):
     valid_tag(tag)
-    validate_deliveries(current)
+    validate_deliveries(current, checkout)
     repo = current["repository"]
     release = api(f"repos/{repo}/releases/tags/{quote(tag, safe='')}", optional=True)
     if release is None or release.get("draft") is True:
@@ -287,14 +308,15 @@ def published_snapshots(repo, tags):
     return {tag: (sha, catalogs.get(blobs.get(sha))) for tag, sha in commits.items()}
 
 
-def version_report(catalog, feature):
-    validate_deliveries(catalog)
+def version_report(catalog, feature, checkout=None):
+    validate_deliveries(catalog, checkout)
     repo = catalog["repository"]
     declarations = [row for row in catalog["deliveries"] if row["requirement"] == feature]
     targets = {row["tag"] for row in declarations}
     releases = list_releases(repo)
     snapshots = published_snapshots(repo, [tag for tag, release in releases.items() if not release["draft"]])
     known = {row["id"] for row in catalog["requirements"]}
+    known.update(row["requirement"] for row in catalog["deliveries"])
     versions = []
     unverified = []
     unindexed = 0
@@ -306,6 +328,7 @@ def version_report(catalog, feature):
             continue
         if snapshot is not None:
             known.update(row["id"] for row in snapshot["requirements"])
+            known.update(row["requirement"] for row in snapshot["deliveries"])
         elif commit:
             unindexed += 1
         for key in ("changes", "plans", "declarations"):
@@ -331,5 +354,5 @@ def dispatch(args, catalogs):
     repo = "chrono-harness/chrono-harness-" + short
     require(repo in catalogs, f"unknown product {short}")
     if args.command == "release":
-        return release_report(catalogs[repo], args.tag)
-    return version_report(catalogs[repo], args.requirement)
+        return release_report(catalogs[repo], args.tag, catalogs.checkout(repo))
+    return version_report(catalogs[repo], args.requirement, catalogs.checkout(repo))
