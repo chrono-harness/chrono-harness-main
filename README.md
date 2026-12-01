@@ -44,7 +44,7 @@ git checkout --detach 250397e7b66ceb7366aba1589a68eb78c80a189c
 mise trust
 mise run harness-setup
 mise current
-sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template dev "$(mise which chrono-pr)"
+sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template main "$(mise which chrono-pr)"
 ```
 
 固定模板中的 `tool_versions` 列出所有命令和精确版本。已有项目可在 Copier 的同名选项中为已选工具填写这些标签。公开安装件的 SHA-256、Ubuntu 和 macOS 的实际安装与宿主检查可从验收记录核对。[完整版本选择](https://github.com/chrono-harness/chrono-harness-template/blob/250397e7b66ceb7366aba1589a68eb78c80a189c/.chrono-harness/template-answers.yml) · [Ubuntu 和 macOS 安装验收](https://github.com/chrono-harness/chrono-harness-template/actions/runs/46675160558) · [v1.1.0 的历史组合](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0)
