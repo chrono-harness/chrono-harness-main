@@ -174,6 +174,44 @@ class GithubInputTests(unittest.TestCase):
         self.assertIn(SHA+":spec", calls[1][6])
         self.assertIn(oid, calls[2][6])
 
+    @patch.object(releases, "git_objects")
+    @patch.object(releases, "list_releases")
+    def test_reverse_reports_each_invalid_catalog_and_keeps_valid_changes(self, listed, objects):
+        new_tag = "v0.1.23"
+        new_sha = "2" * 40
+        preview = TAG + "-alpha.1"
+        tags = {TAG: SHA, preview: SHA, new_tag: new_sha}
+        listed.return_value = {tag: dict(release(tag), target_commitish=sha) for tag, sha in tags.items()}
+        invalid = catalog()
+        invalid["schema"] = 2  # The published v2 row mistakenly uses the v1 text field.
+        docs = {SHA: invalid, new_sha: catalog(tag=new_tag)}
+        blobs, trees = {}, {}
+        for sha, doc in docs.items():
+            raw = json.dumps(doc)
+            oid = hashlib.sha1(f"blob {len(raw)}\0{raw}".encode()).hexdigest()
+            blobs[oid] = {"__typename": "Blob", "oid": oid, "isTruncated": False, "text": raw}
+            trees[sha + ":spec"] = {"__typename": "Tree", "entries": [
+                {"name": "catalog.json", "mode": 0o100644, "oid": oid}]}
+        refs = {f"refs/tags/{tag}^{{commit}}": {"__typename": "Commit", "oid": sha} for tag, sha in tags.items()}
+        objects.side_effect = lambda repo, exprs, fields: {expr: (refs | trees | blobs)[expr] for expr in exprs}
+        current = catalog("historical")
+        result = releases.version_report(current, ID)
+        self.assertEqual(result["declarations"], current["deliveries"])
+        self.assertEqual([r["tag"] for r in result["versions"]], [new_tag])
+        self.assertEqual(result["versions"][0]["changes"], docs[new_sha]["deliveries"])
+        errors = result["unverified_releases"]
+        self.assertEqual([(row["tag"], row["commit"]) for row in errors], [(TAG, SHA), (preview, SHA)])
+        for row in errors:
+            self.assertIn("unknown fields ['text']", row["error"])
+        self.assertEqual(result["releases_without_catalog"], 0)
+        listed.return_value[TAG]["target_commitish"] = new_sha
+        with self.assertRaisesRegex(ValueError, "differs from tag"):
+            releases.version_report(current, ID)
+        listed.return_value[TAG]["target_commitish"] = SHA
+        next(iter(blobs.values()))["text"] = "{}"
+        with self.assertRaisesRegex(ValueError, "catalog blob identity mismatch"):
+            releases.version_report(current, ID)
+
     @patch.object(subprocess, "run")
     def test_failed_page_is_not_empty_coverage(self, gh):
         gh.return_value = subprocess.CompletedProcess([], 1, "", "HTTP 503")
