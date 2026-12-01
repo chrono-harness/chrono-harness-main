@@ -1,6 +1,6 @@
 # 在 chrono-harness 组织贡献
 
-各仓采用指令库的 Issue 分类、分支命名、PR 标题与关联约定。完整规则、分支正则和示例在[指令库的贡献指南](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md)。开始工作时，从负责仓的 `AGENTS.md` 读取该仓选用的规则与检查命令。
+开始工作时，从负责仓的 `AGENTS.md` 读取该仓选用的规则与检查命令。Issue 分类、工作分支正则、提交与 PR 标题的写法由指令库维护。[共用贡献约定](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md)
 
 ## 事项归属和排期
 
@@ -14,13 +14,43 @@
 
 新增、修改或退役公开行为时，在实现 PR 中同步修改负责仓的 `spec/catalog.json`。沿用原条款 ID，登记发生变化的前置条件、可观察的验收和该产品的目标版本。实现进入发行后，以公开 Release 标签所指提交的登记为准。需要更新跨仓视图时，向入口仓提交对应产品的新固定引用，检查完整依赖图。[条款与索引](../spec/graph.md) · [版本选择、预览和正式交付](../spec/versions.md)
 
-各产品独立维护 `dev` 和 `main`。日常 PR 进入 `dev`。需要集成验收的变更先合入短期 `integration/` 分支，再向 `dev` 提 PR。已验收的正式版本按各仓发布流程晋升到 `main`。各仓分支保护决定必需检查和可用的合并方式。示例仓的长期配置分支各自承担登记的验收用途。
+各产品沿用 Gitflow 的两个长期分支，开发分支名为 `dev`，正式发行分支名为 `main`。各仓独立选版，组合版另有版本号，发行附件 `selection.json` 固定本次组合使用的组件版本。[Gitflow 原始分支模型](https://nvie.com/posts/a-successful-git-branching-model/) · [产品版本政策](https://github.com/chrono-harness/chrono-harness-host-release/blob/dev/spec/catalog.json)
+
+| 来源 | 何时发布 | Git 标签 | GitHub Release |
+| --- | --- | --- | --- |
+| `dev` | 合入开发分支并通过负责仓登记的检查，选定该提交做测试版 | `vX.Y.Z-alpha.N`，N 由发布流程分配，同一目标版本的后续预览递增 | 公开预发行，勾选 **Pre-release** |
+| `main` | 预览通过登记的下游验收，将同一固定提交晋升到正式分支 | `vX.Y.Z`，沿用已验收预览的版本核心 | 公开正式发行，清除 **Pre-release** |
+
+**怎样选 X.Y.Z。** 按 SemVer 2.0.0，以该产品上一个正式版的公共接口为基准。例如从 `1.4.2` 出发，兼容修复用 `1.4.3`，兼容新增或弃用公开功能用 `1.5.0`，不兼容变更用 `2.0.0`。多项变更一起发时取影响最大的一项。`0.x` 产品按本仓计划选版，并为接口变化说明受影响的用户、替代方案和迁移步骤。[语义化版本 2.0.0](https://semver.org/lang/zh-CN/) · [产品版本与规格记录](../spec/versions.md)
+
+**从 Issue 到发布。** 从最新 `dev` 开短期分支。单项功能、修复和文档用 `feature/`，规则、门控及稳定性验证用 `integration/`。例如 Issue #42 的修复可以用 `feature/42-report-pr-conflicts`，提交与 PR 标题写 `fix(pr): 冲突时立即结束等待`。在 PR 正文关联 Issue，运行负责仓的登记检查（本入口仓为 `mise run harness-check`），向 `dev` 提 PR。收到完成事件后核对落地 SHA 和 push 检查，再按上表发布。紧急修复同样要核对候选内的变更范围。下游验收失败时，修复进入 `dev`，使用新的预发行号重新验收。已公开版本的标签和资产保留原样，正式版出错时用新版本交付修复。[提交和 PR 的完整命名约定](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md#pr-和交付)
 
 手动晋升正式版前，先读产品仓的 `AGENTS.md`、发布登记和工作流，分别确认启动工作流的 ref、发布器选择预览源码的方式和真实下游的验收要求。chrono-harness-pr 和 chrono-harness-copier 的 `Release` 都从各自的 `dev` 派发，由发布器根据真实下游的验收选定预览标签和源码提交。其他仓（含 fixture）按各自登记选择派发 ref。[chrono-harness-pr 正式发布运行](https://github.com/chrono-harness/chrono-harness-pr/actions/runs/46131895417) · [chrono-harness-copier 正式发布运行](https://github.com/chrono-harness/chrono-harness-copier/actions/runs/46132228312)
 
 派发前先查目标版本和预览源码是否已有发布运行。来源相同就接续原运行。若运行因派发 ref 错误而失败，按产品仓登记的 ref 重新派发。
 
+使用标签触发发布的组件（例如 instructions）在工作流中检出标签提交，调用 `chrono-host-release check-pushed-tag`。公开组合版前，在入口仓的发布检出中也可用同一判官。先取回当前 `origin/dev`、`origin/main` 和本次标签，检出该标签，再运行 `mise exec -- chrono-host-release check-pushed-tag "$tag"`。测试版提交必须在开发分支历史中，正式版提交必须等于此时的 `origin/main`。拒绝时按诊断修正发布来源，再继续该仓的发布步骤。[组件的标签发布入口](https://github.com/chrono-harness/chrono-harness-instructions/blob/v0.1.14/.github/workflows/release.yml) · [判官实现](https://github.com/chrono-harness/chrono-harness-host-release/blob/v0.1.0-alpha.24/crates/host-release/src/identity.rs)
+
 下游用独立工作流验收时，在产品 Issue 里同时链接采用 PR 和验收运行。核对 PR 的实际合并提交、工作流检出的业务提交，以及各平台作业的结果。例如，example 采用 judge-projects v0.1.14 后，工作流从 `92332673fe1b` 读取验收程序，从 `cfcec15163fd` 检出已合入的业务代码，macOS 和 Ubuntu 各执行了正常、两种错误及恢复四组输入。[采用 PR](https://github.com/chrono-harness/chrono-harness-example/pull/653) · [工作流的两个检出](https://github.com/chrono-harness/chrono-harness-example/blob/92332673fe1bf5d101d257fc3d424f0ea50f2001/.github/workflows/portable-full.yml) · [双平台结果](https://github.com/chrono-harness/chrono-harness-example/actions/runs/46219477862)
+
+### 核对一次组合版晋升
+
+在本仓检出中，用 Git 和已登录的 GitHub CLI 核对组合版 `v1.1.0`。将下面两个标签换成另一对已发布标签，也可复核相应的组合版。
+
+```sh
+preview=v1.1.0-alpha.1
+stable=v1.1.0
+git fetch origin refs/heads/dev:refs/remotes/origin/dev refs/heads/main:refs/remotes/origin/main tag "$preview" tag "$stable"
+git rev-parse "$preview^{commit}" "$stable^{commit}"
+git merge-base --is-ancestor "$preview^{commit}" origin/dev
+git merge-base --is-ancestor "$stable^{commit}" origin/main
+for tag in "$preview" "$stable"; do
+  gh release view "$tag" --json tagName,isDraft,isPrerelease,assets \
+    --jq '{tagName,isDraft,isPrerelease,selection:[.assets[]|select(.name=="selection.json")|.digest]}'
+done
+```
+
+两个标签都应解析为同一提交，两条祖先检查应分别退出 0。两个 Release 的 `isDraft` 均为 `false`，`isPrerelease` 依次为 `true` 和 `false`，各含一份摘要相同的安装清单。组合版 `v1.1.0` 两次解析均为 `27daacdae4ec41a0afcc1645979f848fc619036c`。[组合预览](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0-alpha.1) · [组合正式版和双平台验收](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0)
 
 ## 更新组织路线图
 

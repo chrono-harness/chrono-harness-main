@@ -65,7 +65,7 @@ sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template
 
 ## 从 Issue 到正式版
 
-新事项怎样分类、分支和 PR 怎样命名，以及何时关闭 Issue，见[组织协作规范](docs/contributing.md)。
+各产品从 `dev` 发布 `vX.Y.Z-alpha.N` 测试版，将验收通过的同一提交晋升到 `main` 后发布 `vX.Y.Z` 正式版。开发者按 SemVer 选版，用 Conventional Commits 命名提交与 PR。工作分支示例、晋升步骤及真实组合版的核验命令见[项目开发与发行约定](docs/contributing.md#开发与发行分支)。
 
 在负责产品的仓库开 Issue。仓库的 **Issues → Milestones** 显示目标版本和仍开放的事项。跨仓目标可以将各产品自己的 Issue 登记为子事项，GitHub 会从它们的实际开关状态计算进度。[Copier 路线图](https://github.com/chrono-harness/chrono-harness-copier/issues/6) · [chrono-pr 发行试点](https://github.com/chrono-harness/chrono-harness-pr/issues/5)
 
