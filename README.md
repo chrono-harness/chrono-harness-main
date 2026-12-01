@@ -35,19 +35,19 @@ mise run harness-setup
 
 ### 复现已经过双平台检查的一组正式版
 
-需要和同事使用相同版本时，可以检出下面的固定模板。它选定 20 个产品的 21 个命令，包括 `chrono-harness v0.1.29`、`chrono-pr v0.1.22` 和 `chrono-worktree v0.1.21`。在新目录中运行以下命令，可在 macOS arm64 或 Linux x86_64 安装这组工具，查看实际版本，再运行模板自身的检查。
+需要和同事使用相同版本时，可以检出下面的固定模板。它选定 20 个产品的 21 个命令，包括 `chrono-harness v0.1.30`、`chrono-pr v0.1.24` 和 `chrono-worktree v0.1.22`。在新目录中运行以下命令，可在 macOS arm64 或 Linux x86_64 安装这组工具，查看实际版本，再运行模板自身的检查。
 
 ```sh
 git clone https://github.com/chrono-harness/chrono-harness-template.git
 cd chrono-harness-template
-git checkout --detach cef05cba63b3d42ada337651dc3e7daec96ed479
+git checkout --detach cc7996322155cb4c38f99f29381e3a8fd07f2792
 mise trust
 mise run harness-setup
 mise current
 sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template dev
 ```
 
-固定模板中的 `tool_versions` 列出所有命令和精确版本。已有项目可在 Copier 的同名选项中为已选工具填写这些标签。公开安装件的 SHA-256、Ubuntu 和 macOS 的实际安装与宿主检查可从验收记录核对。[完整版本选择](https://github.com/chrono-harness/chrono-harness-template/blob/cef05cba63b3d42ada337651dc3e7daec96ed479/.chrono-harness/template-answers.yml) · [双平台验收](https://github.com/chrono-harness/chrono-harness-main/issues/72#issuecomment-7263826564)
+固定模板中的 `tool_versions` 列出所有命令和精确版本。已有项目可在 Copier 的同名选项中为已选工具填写这些标签。公开安装件的 SHA-256、Ubuntu 和 macOS 的实际安装与宿主检查可从验收记录核对。[完整版本选择](https://github.com/chrono-harness/chrono-harness-template/blob/cc7996322155cb4c38f99f29381e3a8fd07f2792/.chrono-harness/template-answers.yml) · [Ubuntu 安装与宿主检查](https://github.com/chrono-harness/chrono-harness-template/actions/runs/46551943416) · [v1.0.0 的历史组合](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.0.0)
 
 ### 项目依赖与 GitHub Actions 的自动更新
 
