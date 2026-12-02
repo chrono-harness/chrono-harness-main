@@ -21,7 +21,9 @@ mise run harness-setup
 
 本次安装需要体验测试版时，将第二条命令换成 `CHRONO_TOOL_CHANNEL=preview mise run harness-setup`。下次运行普通安装命令会重新采用仓库保存的选择。绿色模板已在 macOS arm64 和 Linux x86_64 验收全部 20 个产品的首装和重装，也已在 macOS 实测跨发行原地升级。[最新正式模板](https://github.com/chrono-harness/chrono-harness-template/releases/latest) · [双平台安装](https://github.com/chrono-harness/chrono-harness-template/issues/97#issuecomment-7177407911) · [原地升级](https://github.com/chrono-harness/chrono-harness-template/issues/97#issuecomment-7178130764)
 
-模板在 `.chrono-harness/config.json` 的 `registries.filemap` 中指定机器读取的 `.chrono-harness/FILEMAP.json`。维护者在 JSON 中登记文件、负责方、依赖和检查。部分下游另用 `FILEMAP.md` 说明业务职责。要核对本仓启用了哪些检查，请查看登记路径和 PR 或推送产生的检查结果。[绿色模板的登记入口](https://github.com/chrono-harness/chrono-harness-template/blob/main/.chrono-harness/config.json) · [逐文件登记](https://github.com/chrono-harness/chrono-harness-template/blob/main/.chrono-harness/FILEMAP.json)
+模板在 `.chrono-harness/config.json` 的 `registries.filemap` 中指定机器读取的 `.chrono-harness/FILEMAP.json`。维护者可以在根表旁放入 `filemap.project.json` 等匹配 `filemap.*.json` 的文件。每份 JSON 含一个 `files` 数组，按文件名顺序接到根表的文件行之后。用 `chrono-judge-registration filemap .chrono-harness/FILEMAP.json` 可直接查看当前目录的结果。部分下游另用 `FILEMAP.md` 说明业务职责。要核对本仓启用了哪些检查，请查看登记路径和 PR 或推送产生的检查结果。[绿色模板的登记入口](https://github.com/chrono-harness/chrono-harness-template/blob/main/.chrono-harness/config.json) · [逐文件登记](https://github.com/chrono-harness/chrono-harness-template/blob/main/.chrono-harness/FILEMAP.json)
+
+Place `filemap.project.json` beside `FILEMAP.json` to register project files. Each sibling matching `filemap.*.json` contributes its `files` array in filename order. [Reader and examples](https://github.com/chrono-harness/chrono-harness-judge-registration/releases/tag/v0.1.22)
 
 已有项目可以直接使用 Copier。准备好 Git、uv 和 mise，在项目根目录执行以下命令。Copier 会询问 GitHub 仓库名并记录所选模板版本。默认安装各工具的已发布命令、Rust 和 Verus。按空格可以取消本项目用不到的选项，也可以全部取消。
 
@@ -199,6 +201,8 @@ PR
 ```
 
 `chrono-pr` 每次远端查询都读取 GitHub。它在本地记录本工作树中由自己打开的 PR。查到关闭或合并时移除提醒，每次使用命令也会清除创建满 30 天的提醒。[PR 工具](https://github.com/chrono-harness/chrono-harness-pr#readme)
+
+本仓的 `pr-open`、`pr-status` 和 `pr-watch` 在 GitHub 确认当前提交有合并冲突时立即退出，退出码为 1。需要继续查看必需检查时，在本次命令加 `--allow-conflict`。例如 `mise exec -- chrono-pr pr-status --pr "$pr" --head-sha "$head_sha" --allow-conflict` 会保留冲突状态，并按 CI 结果返回。
 
 主仓的维护由业务事件唤醒。每个协调者只让一个进程执行维护，处理完队列就退出。到期只改变产物的删除资格。租约已释放、源码已保全的产物在下一次成功处理它的轮次回收。如果机器长期没有业务事件，也没有显式维护，实际占用可以超过保留窗口。[worktree 维护规范](https://github.com/chrono-harness/chrono-harness-worktree/blob/dev/spec/catalog.json)
 
