@@ -72,6 +72,29 @@ pub extern "C" fn spec_graph_edge(known: u8, source: u64, target: u64) -> (statu
     else { 0 }
 }
 
+/// The live query accepts only schema 2. Immutable release catalogs may
+/// explicitly select schema 1 or both versions. Other JSON values encode as 0.
+#[no_mangle]
+pub extern "C" fn spec_catalog_schema(version: u8, accepted: u8) -> (ok: u8)
+    ensures ok <= 1,
+        (ok == 1) <==> (version == 1 && (accepted == 1 || accepted == 3)
+            || version == 2 && (accepted == 2 || accepted == 3)),
+{
+    if (version == 1 && (accepted == 1 || accepted == 3))
+        || (version == 2 && (accepted == 2 || accepted == 3)) { 1 } else { 0 }
+}
+
+/// Validate the decoded top-level fields before indexing any requirement.
+#[no_mangle]
+pub extern "C" fn spec_catalog_header(fields: u8, repository: u8, rows: u8) -> (error: u8)
+    ensures
+        error == 0 <==> fields == 1 && repository == 1 && rows == 1,
+        error == 1 <==> fields != 1,
+        error == 2 <==> fields == 1 && (repository != 1 || rows != 1),
+{
+    if fields != 1 { 1 } else if repository != 1 || rows != 1 { 2 } else { 0 }
+}
+
 /// In the reported dependency direction, ranks fall strictly along every
 /// accepted edge. A nonempty path of accepted edges cannot return to its start.
 pub proof fn accepted_path_has_distinct_ends(ranks: Seq<u64>)

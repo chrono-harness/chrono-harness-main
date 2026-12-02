@@ -30,7 +30,7 @@ def read_fixed_catalog(repo, sha, checkout=None):
     return result.stdout
 
 
-def parse_document(raw, source, schemas=(1,)):
+def parse_document(raw, source, schemas=(1,), schema_policy=None):
     def unique_keys(pairs):
         obj = {}
         for key, value in pairs:
@@ -41,7 +41,13 @@ def parse_document(raw, source, schemas=(1,)):
 
     try:
         obj = json.loads(raw, object_pairs_hook=unique_keys)
-        if not isinstance(obj, dict) or type(obj.get("schema")) is not int or obj["schema"] not in schemas:
+        version = obj.get("schema") if isinstance(obj, dict) else None
+        if schema_policy is None:
+            accepted = type(version) is int and version in schemas
+        else:
+            wire_version = version if type(version) is int and version in (1, 2) else 0
+            accepted = schema_policy(wire_version, (1 in schemas) + 2 * (2 in schemas)) == 1
+        if not accepted:
             raise ValueError(f"expected schema in {schemas}")
         return obj
     except ValueError as exc:
@@ -88,10 +94,22 @@ def validate_contract(row):
         raise ValueError(f"{name}: expected HTTPS evidence URLs")
 
 
-def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch):
-    if set(doc) != {"schema", "repository", "requirements", "deliveries"}:
+def catalog_header(fields, repository, rows):
+    if not fields:
+        return 1
+    if not repository or not rows:
+        return 2
+    return 0
+
+
+def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch, header_policy=catalog_header):
+    fields = set(doc) == {"schema", "repository", "requirements", "deliveries"}
+    correct_repo = doc.get("repository") == repo
+    rows = isinstance(doc.get("requirements"), list)
+    header = header_policy(fields, correct_repo, rows)
+    if header == 1:
         raise ValueError(f"{repo}: expected schema, repository, requirements and deliveries")
-    if doc["repository"] != repo or not isinstance(doc["requirements"], list):
+    if header != 0:
         raise ValueError(f"expected repository {repo!r} and a requirements array")
     index = {}
     for row in doc["requirements"]:

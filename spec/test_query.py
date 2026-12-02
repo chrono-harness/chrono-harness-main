@@ -76,16 +76,20 @@ def catalog(owner, *rows):
 def observe_graph_query(folder, artifact_sha256):
     """Run the graph CLI against staged JSON and record the actual ranked edges."""
     calls = []
+    schema_results = []
+    header_results = []
     original = ctypes.CDLL.__getitem__
 
     def observe(library, symbol):
         function = original(library, symbol)
-        if symbol == "spec_graph_edge":
+        observed = {"spec_graph_edge": calls, "spec_catalog_schema": schema_results,
+                    "spec_catalog_header": header_results}.get(symbol)
+        if observed is not None:
             if hashlib.sha256(Path(library._name).read_bytes()).hexdigest() != artifact_sha256:
                 raise ValueError("graph query loaded a different compiler product")
 
             def record(result, function, args):
-                calls.append(result)
+                observed.append(result)
                 return result
 
             function.errcheck = record
@@ -117,7 +121,27 @@ def observe_graph_query(folder, artifact_sha256):
                     raise ValueError(f"{argv} lost its graph diagnostic")
             elif not json.loads(stdout.getvalue()) or stderr.getvalue():
                 raise ValueError(f"{argv} did not return a graph result")
-    return {"cases": len(cases), "edge_results": calls, "artifact_sha256": artifact_sha256}
+
+        valid = catalog("main", leaf)
+        malformed = [
+            (dict(valid, schema=True), [0], [], "expected schema"),
+            (dict(valid, schema=258), [0], [], "expected schema"),
+            (dict(valid, unexpected=True), [1], [1], "expected schema, repository"),
+            (dict(valid, repository=PREFIX + "other"), [1], [2], "expected repository"),
+            (dict(valid, requirements={}), [1], [2], "requirements array"),
+        ]
+        for document, schemas, headers, message in malformed:
+            (folder / "catalog.json").write_text(json.dumps(document))
+            s, h = len(schema_results), len(header_results)
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                status = query.main(["list", "main"], folder)
+            if status != 2 or stdout.getvalue() or message not in stderr.getvalue():
+                raise ValueError(f"invalid catalog did not report {message}")
+            if schema_results[s:] != schemas or header_results[h:] != headers:
+                raise ValueError(f"catalog {message} did not consume the verified decisions")
+    return {"cases": len(cases), "edge_results": calls, "schema_results": schema_results,
+            "header_results": header_results, "artifact_sha256": artifact_sha256}
 
 
 class QueryTests(unittest.TestCase):
