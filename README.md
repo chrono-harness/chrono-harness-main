@@ -202,6 +202,8 @@ PR
 
 `chrono-pr` 每次远端查询都读取 GitHub。它在本地记录本工作树中由自己打开的 PR。查到关闭或合并时移除提醒，每次使用命令也会清除创建满 30 天的提醒。[PR 工具](https://github.com/chrono-harness/chrono-harness-pr#readme)
 
+本仓的 `pr-open`、`pr-status` 和 `pr-watch` 在 GitHub 确认当前提交有合并冲突时立即退出，退出码为 1。需要继续查看必需检查时，在本次命令加 `--allow-conflict`。例如 `mise exec -- chrono-pr pr-status --pr "$pr" --head-sha "$head_sha" --allow-conflict` 会保留冲突状态，并按 CI 结果返回。
+
 主仓的维护由业务事件唤醒。每个协调者只让一个进程执行维护，处理完队列就退出。到期只改变产物的删除资格。租约已释放、源码已保全的产物在下一次成功处理它的轮次回收。如果机器长期没有业务事件，也没有显式维护，实际占用可以超过保留窗口。[worktree 维护规范](https://github.com/chrono-harness/chrono-harness-worktree/blob/dev/spec/catalog.json)
 
 示例宿主的 dev 分支已采用正式发行的事件维护服务。macOS 用户可安装 launchd 套接字，Linux 用户可安装 systemd 用户套接字。在 macOS 和 Ubuntu 上，三个并行业务事件按同一把锁依次得到处理。工作树和 Python 缓存到期后，在下一次业务事件触发的维护中实际回收。已转存的副本仍可读回，有效的 PR 提醒也继续保留。[示例安装说明](https://github.com/chrono-harness/chrono-harness-example/blob/d2b64f871ed82740460cc6af66c950a9c9313be0/README.md) · [双平台验收](https://github.com/chrono-harness/chrono-harness-example/actions/runs/45703563177)
