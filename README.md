@@ -73,6 +73,8 @@ sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template
 
 在负责产品的仓库开 Issue。仓库的 **Issues → Milestones** 显示目标版本和仍开放的事项。跨仓目标可以将各产品自己的 Issue 登记为子事项，GitHub 会从它们的实际开关状态计算进度。[Copier 路线图](https://github.com/chrono-harness/chrono-harness-copier/issues/6) · [chrono-pr 发行试点](https://github.com/chrono-harness/chrono-harness-pr/issues/5)
 
+要为产品接入自动发布，先核对本仓的发布工作流。chrono-pr 和 Copier 已能在 `dev` 检查成功后发布预览。以标签启动发布的工具可从 instructions 试点查看接入步骤。Copier 与 example 跟踪下一步：收到预览后提出采用 PR，实际渲染通过后，用该次运行的提交和结果触发正式晋升。[版本自动发布路线图与各仓验收](https://github.com/chrono-harness/chrono-harness-main/issues/128)
+
 ```text
 产品仓 Issue（使用方、验收项、目标版本）
   |
