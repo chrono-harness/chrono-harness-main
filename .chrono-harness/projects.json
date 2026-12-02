@@ -102,10 +102,10 @@
             "2",
             "--output-json",
             "--compile",
-            "--emit=link=.chrono-harness/state/libspec_release.so,dep-info=.chrono-harness/state/libspec_release.so.d",
+            "--emit=link={operation_state}/verify.spec-release-destination.so,dep-info={operation_state}/verify.spec-release-destination.so.d",
             "spec/release_destination.rs",
             "-o",
-            ".chrono-harness/state/libspec_release.so",
+            "{operation_state}/verify.spec-release-destination.so",
             "-Zchecksum-hash-algorithm=sha256"
           ],
           "output_contract": {
@@ -116,7 +116,7 @@
         "observe-release-destination": {
           "operation": "observe.spec-release-destination",
           "tool": "mise",
-          "argv": ["run", "spec-release-native-check"]
+          "argv": ["run", "spec-release-native-check", "--producer-directory", "{operation_state}"]
         },
         "verify-entrypoints": {
           "operation": "verify.spec-entrypoints",

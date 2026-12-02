@@ -62,7 +62,7 @@
   ],
   "execution_plans": {
     "test:spec-tests": {
-      "operations": ["verify.spec-entrypoints", "test.spec", "verify.spec-release-destination"],
+      "operations": ["verify.spec-entrypoints", "verify.spec-release-destination", "observe.spec-release-destination", "test.spec"],
       "timeout_seconds": 300,
       "output_limit_bytes": 2097152
     },
