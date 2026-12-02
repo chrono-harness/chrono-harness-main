@@ -218,7 +218,7 @@ chrono-cache chrono-harness/chrono-harness-cache stable
 chrono-ci chrono-harness/chrono-harness-ci stable
 chrono-diagnostics chrono-harness/chrono-harness-diagnostics stable
 chrono-distribution chrono-harness/chrono-harness-distribution stable
-chrono-harness chrono-harness/chrono-harness-runner stable
+chrono-harness chrono-harness/chrono-harness-runner v0.1.33-alpha.1
 chrono-host-bootstrap chrono-harness/chrono-harness-host-bootstrap stable
 chrono-host-release chrono-harness/chrono-harness-host-release stable
 chrono-inputs chrono-harness/chrono-harness-inputs stable
@@ -227,9 +227,9 @@ chrono-judge-ci chrono-harness/chrono-harness-judge-ci v0.1.19
 chrono-judge-cost chrono-harness/chrono-harness-judge-cost stable
 chrono-judge-filemap chrono-harness/chrono-harness-judge-filemap stable
 chrono-judge-mixed chrono-harness/chrono-harness-judge-mixed stable
-chrono-judge-projects chrono-harness/chrono-harness-judge-projects stable
+chrono-judge-projects chrono-harness/chrono-harness-judge-projects v0.1.18-alpha.1
 chrono-judge-registration chrono-harness/chrono-harness-judge-registration stable
-chrono-judge-routes chrono-harness/chrono-harness-judge-routes stable
+chrono-judge-routes chrono-harness/chrono-harness-judge-routes v0.1.13-alpha.1
 chrono-judge-workflow chrono-harness/chrono-harness-judge-workflow stable
 chrono-pr chrono-harness/chrono-harness-pr stable
 chrono-test-git chrono-harness/chrono-harness-test-git stable

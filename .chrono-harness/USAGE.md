@@ -6,7 +6,7 @@
 
 [组织协作规范](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md)
 
-首次检出运行 `mise trust` 和 `mise run harness-setup`。本仓默认从 `stable` 安装组织工具，本次首次接入用 `tool_versions` 固定 `chrono-judge-ci` 为 `v0.1.19`。固定配方读取 [.config/mise/conf.d/chrono-harness.toml](../.config/mise/conf.d/chrono-harness.toml)。模板答案 `tool_versions` 可以为每个工具选择 stable、preview 或精确标签。临时运行 `CHRONO_TOOL_CHANNEL=preview mise run harness-setup` 会为已选组织工具安装各自最新测试版，也可以把 `preview` 换成 `stable` 或精确的 `v` 标签。再次运行普通安装即可恢复本仓选择。CI 通过 `.chrono-harness/ci/bootstrap.sh` 调用同一安装器。各分支、标签和 detached HEAD 使用相同规则。动态选版的版本和两平台 SHA-256 保存在 `.chrono-harness/state/tool-selection/versions.toml`，mise 从检出中的 `.config/mise/conf.d/selected-chrono-harness.toml` 读取下载配置。
+首次检出运行 `mise trust` 和 `mise run harness-setup`。本仓默认从 `stable` 安装组织工具，本次首次接入用 `tool_versions` 固定 `chrono-judge-ci` 为 `v0.1.19`。SPEC 的编译与消费使用 Runner `v0.1.33-alpha.1`、Judge Projects `v0.1.18-alpha.1` 和 Judge Routes `v0.1.13-alpha.1`。固定配方读取 [.config/mise/conf.d/chrono-harness.toml](../.config/mise/conf.d/chrono-harness.toml)。模板答案 `tool_versions` 可以为每个工具选择 stable、preview 或精确标签。临时运行 `CHRONO_TOOL_CHANNEL=preview mise run harness-setup` 会为已选组织工具安装各自最新测试版，也可以把 `preview` 换成 `stable` 或精确的 `v` 标签。再次运行普通安装即可恢复本仓选择。CI 通过 `.chrono-harness/ci/bootstrap.sh` 调用同一安装器。各分支、标签和 detached HEAD 使用相同规则。动态选版的版本和两平台 SHA-256 保存在 `.chrono-harness/state/tool-selection/versions.toml`，mise 从检出中的 `.config/mise/conf.d/selected-chrono-harness.toml` 读取下载配置。
 
 刷新根指南使用 `mise run harness-setup`。`.chrono-harness/rules.json` 可用 `all` 配合 `exclude`，或 `only` 配合 `include` 逐项选择规则 ID，`off` 关闭继承。
 
@@ -28,7 +28,7 @@ Product SPEC 工作流使用已登记的 Verus 命令和 runner 的 `retained-ar
 
 安装后的 `list PRODUCT`、`show`、`needs`、`impact` 和 `check` 调用同一个库，逐字节检查能力 ID 的产品和能力名。一次图查询只加载一次库。Product SPEC 对五类前缀的每种输入字节核对 1,280 个原生返回值，再用普通 `show` 查询一个有效 ID 和一个无效 ID，记录实际调用与库摘要。裸检出继续使用原有 Python 正则语法。
 
-上述验收覆盖公开标签已解码目录中的行去向，以及现役图查询中的 ID 语法。目录解码、GitHub 读取、依赖图和发行查询的其他判断、Python 调用及测试文件仍各有验证义务。原生 Harness 收集已登记 Verus 操作与 Product SPEC 的原件来自同一生产方法。当前 Judge Projects 的托管路径要求 `.rlib` 且会在生产操作返回时清理文件。Product SPEC 使用宿主拥有的独立执行目录。原生 Harness 的 Python 验证分类仍待解决。
+上述验收覆盖公开标签已解码目录中的行去向，以及现役图查询中的 ID 语法。原生图检查核对每个前置节点的输出次序，要求每条边从较高的位置指向较低的位置。缺失节点和受环阻塞的节点各返回独立状态。目录解码、GitHub 读取、发行查询、Python 调用及测试文件仍各有验证义务。原生 Harness 收集已登记 Verus 操作与 Product SPEC 的原件来自同一生产方法。Judge Routes 将同一计划目录传给编译器和观察操作。Judge Projects 保留编译出的共享库与依赖文件，等该计划的消费操作结束后按结果回收。Product SPEC 的独立运行使用宿主自己的执行目录。原生 Harness 的 Python 验证分类仍待解决。
 
 用 `mise exec -- chrono-pr pr-reminders` 查看本地提醒，再运行 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
 
