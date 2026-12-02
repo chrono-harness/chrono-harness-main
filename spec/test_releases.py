@@ -154,7 +154,7 @@ def observe_release(state, catalog_bytes, spec_dir, proof, library_path):
                      and "producer.json" in error, "registered host silently lost its installation")
     installed.mkdir()
     save_json(receipt, proof)
-    for name in ("release_destination.rs", "releases.py"):
+    for name in ("release_destination.rs", "prepare_release.py", "releases.py"):
         path = spec_dir / name
         original = path.read_bytes()
         path.write_bytes(original + b"\n")

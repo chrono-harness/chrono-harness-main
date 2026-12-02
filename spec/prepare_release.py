@@ -128,7 +128,7 @@ def main():
     sources = releases.destination_sources(ROOT / "spec")
     state = ROOT / ".chrono-harness/state/spec-release" / f"native-{uuid4().hex}"
 
-    inputs = [PROJECTS, *(f"spec/{name}" for name in sources), "spec/prepare_release.py"]
+    inputs = [PROJECTS, *(f"spec/{name}" for name in sources)]
     if not args.install_only:
         from test_releases import REPLAY_COMMIT, observe_release, replay_release
 

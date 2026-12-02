@@ -25,7 +25,7 @@ DESTINATION_OPERATION = "verify.spec-release-destination"
 DESTINATION_INSTALLATION = Path(".chrono-harness/state/spec-release/installed")
 DESTINATION_PROJECTS = ".chrono-harness/projects.json"
 DESTINATION_RECORD_LIMIT = 8 * 1024 * 1024
-DESTINATION_SOURCES = ("release_destination.rs", "releases.py", "query.py", "catalog.py")
+DESTINATION_SOURCES = ("release_destination.rs", "prepare_release.py", "releases.py", "query.py", "catalog.py")
 
 
 def destination_sources(spec_dir):
