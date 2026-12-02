@@ -74,20 +74,30 @@ sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template
 在负责产品的仓库开 Issue。仓库的 **Issues → Milestones** 显示目标版本和仍开放的事项。跨仓目标可以将各产品自己的 Issue 登记为子事项，GitHub 会从它们的实际开关状态计算进度。[Copier 路线图](https://github.com/chrono-harness/chrono-harness-copier/issues/6) · [chrono-pr 发行试点](https://github.com/chrono-harness/chrono-harness-pr/issues/5)
 
 ```text
-Issue --> 本仓版本里程碑 --> PR 合入 dev --> 本仓检查通过
-                                                |
-                                                v
-                                       本产品的测试版 Release
-                                                |
-                              两平台安装和校验 + 真实下游使用
-                                                |
-                                                v
-                                同一候选晋升 main --> 正式版
-                                                |
-                              正式版已公开且事项完成 --> 关闭里程碑
+产品仓 Issue（使用方、验收项、目标版本）
+  |
+  v
+贡献者从 dev 开分支 --> PR 检查通过 --> 合入 dev
+                                         |
+                                         v
+                            核对合并 SHA 对应的 push 检查
+                                         |
+                                         v
+发布者选取通过检查的提交，打 vX.Y.Z-alpha.N 标签并公开预发行
+  |
+  v
+下游安装这次预览，按产品登记的平台和业务入口验收
+  |
+  +-- 失败 --> 在产品 Issue 留下输入与原结果
+  |              +--> 修复合入 dev --> 发布下一个预览，重新验收
+  |
+  +-- 通过 --> 将同一提交晋升 main --> 打 vX.Y.Z，公开正式版
+                                         |
+                                         v
+                          里程碑中的事项均已完成时关闭里程碑
 ```
 
-模板的路线图工作流从本仓版本计划和 GitHub Releases 更新里程碑。每个产品单独采用发布自动化；chrono-pr 试点跟踪从 dev 自动创建预览、验证真实下游和晋升 main 的实施情况。
+例如，组合版 `v1.1.0-alpha.1` 和 `v1.1.0` 的标签都指向 `27daacd`。打开两个 Release，可以核对预发行标记、正式版附带的双平台安装记录，以及两份 `selection.json` 的 SHA-256。模板的路线图工作流用本仓版本计划和 GitHub Releases 更新里程碑。[组合预览](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0-alpha.1) · [正式版与安装记录](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0) · [复核命令](docs/contributing.md#核对一次组合版晋升)
 
 ### 在 GitHub 上识别参与工作的 agent
 
@@ -113,23 +123,32 @@ gh api "repos/$OWNER/$REPO/pulls/$NUMBER" |
 
 ## 仓库如何配合
 
-图中仓库名省略了 `chrono-harness-` 前缀。业务仓和工具仓都可以独立采用模板。
+新项目和已有项目从两条路径取得同一套接入文件。业务仓和工具仓都可以成为宿主。图中仓库名省略了 `chrono-harness-` 前缀。
 
 ```text
-main
-  +-- 新项目 ----> template (Use this template) --+
-  +-- 已有项目 --> copier (选择工具、更新) --------+--> 宿主仓库
-  |                                      +-- AGENTS.md -> CLAUDE.md
-  |                                      |                ^ 本仓选择的上游规则
-  |                                      +-- mise 工具版本和 SHA-256
-  |                                      |       |
-  |                                      |       +--> 从各工具的 Release 安装
-  |                                      +-- 项目源码、登记和本仓检查
+copier 仓维护 copier.yml 和模板文件
   |
-  +-- 开发组件 --> 工具仓 dev --> 本仓 PR、测试和证明 --> 本仓 Release
+  +-- 生成接入文件 --> template 仓的 main 分支
+  |                     +-- 新项目点 Use this template --> GitHub 复制到新宿主
+  |
+  +-- 已有项目运行 copier copy / update --> 按所选工具渲染到该宿主
+
+宿主仓运行 mise run harness-setup
+  |
+  +-- 安装工具
+  |     宿主的安装配方 --> 选定各工具的发行版本和当前平台的 SHA-256
+  |     各工具仓的 Release --> mise 安装对应平台的命令 --> 校验可执行文件
+  |
+  +-- 同步指南 (选用 chrono-instructions 时)
+        instructions 仓发布的规则正文 --------------+
+                                                    +--> sync-rules
+        .chrono-harness/rules.json 选择的规则 ID ---+        |
+                                                             v
+                                                  写入 CLAUDE.md 的生成块
+        宿主开发者打开 AGENTS.md --> 链接到 CLAUDE.md，阅读规则和本地说明
 ```
 
-模板的根指南和使用说明都链接回本入口。默认选装全部工具，宿主可以关闭某些工具、按 ID 选择基础规则并追加本地指令。`instructions` 在宿主执行 `harness-setup` 时同步被选中的上游规则。
+模板的根指南和使用说明都链接回本入口。以绿色模板为例，可以从它提交的答案查到 Copier 来源和所选工具，再从宿主的安装任务核对下载与规则同步的顺序。[绿色模板的选项](https://github.com/chrono-harness/chrono-harness-template/blob/250397e7b66ceb7366aba1589a68eb78c80a189c/.chrono-harness/template-answers.yml) · [本仓安装任务](.config/mise/conf.d/chrono-harness.toml)
 
 ### 工具和证明的依赖在哪里改
 
@@ -137,33 +156,55 @@ Copier 的 `copier.yml` 按选装项登记需要安装的命令。更新上游�
 
 产品仓负责本仓的包依赖和验证。runner 的六个包共用仓库根的 `Cargo.toml` 和 `Cargo.lock`。修改共用依赖时在 `[workspace.dependencies]` 改一次，原生构建、原生测试和 cargo-verus 使用同一解析结果。登记证明的包和目标后，bootstrap 收取各目标的原始报告、编译器依赖记录及库。其他仓经公开发行和协议调用 runner 与 bootstrap。[runner 的 Cargo workspace](https://github.com/chrono-harness/chrono-harness-runner/blob/98cbe243227e8cabb958d1dbebb207241972ea21/Cargo.toml) · [共享证明包验收](https://github.com/chrono-harness/chrono-harness-host-bootstrap/issues/20#issuecomment-7133353314) · [组织形式化覆盖](https://github.com/chrono-harness/chrono-harness-judge-projects/issues/23)
 
-在 Python 示例仓，`chrono-ci detect` 根据固定 Git 提交和宿主登记选择执行单元。单元调用 runner 的 `chrono-harness check`。CI 判官从各工具的公开命令读取所需数据。下图中的连线表示一次 PR 的实际调用或产物交接。[示例工作流](https://github.com/chrono-harness/chrono-harness-example/blob/1c5f98e72f964b9fd2a19bad18de55ecaadc6a74/.github/workflows/chrono-ci.yml) · [CI 判官的已安装工具接口](https://github.com/chrono-harness/chrono-harness-judge-ci/blob/2611c5f34b261b783c56d837a6d2d7a1a335136f/README.md)
+### 一次 PR 的检查结果从哪里来
+
+在 Python 示例仓打开 PR 后，可以沿 GitHub Actions 的 `detect`、单元作业、`Example / aggregate` 三处记录核对结果。两个单元各有一个选择开关，可以同时运行。[示例工作流](https://github.com/chrono-harness/chrono-harness-example/blob/1c5f98e72f964b9fd2a19bad18de55ecaadc6a74/.github/workflows/chrono-ci.yml) · [单元与产物目录登记](https://github.com/chrono-harness/chrono-harness-example/blob/1c5f98e72f964b9fd2a19bad18de55ecaadc6a74/.chrono-harness/ci/units.json)
 
 ```text
-PR
- +--> chrono-ci detect --> 选中 example 或 harness 单元，也可同时选中
-                              |
-                              v
-                     chrono-harness check --unit
-                              |
-                              v
-                           judge-ci
-                              +--> judge-filemap        根据登记计算影响范围
-                              +--> judge-registration   读取两端的测试绑定
-                              +--> judge-routes         准备执行计划
-                              +--> judge-projects       核对配对、执行、返回回执
-                                                        |
-      GitHub 汇总作业 <--- 单元原件（保留 1 天） <---------+
-             |
-             +--> chrono-harness check --collect --> PR 检查结果
+PR 合并候选 + 基线提交 + 宿主的单元登记
+  |
+  v
+chrono-ci detect
+  |
+  +-- unit_example 为 true --> chrono-harness check --unit example
+  |                             产物目录 .chrono-harness/state/example/
+  +-- unit_harness 为 true --> chrono-harness check --unit harness
+  |                             产物目录 .chrono-harness/state/harness/
+  +-- 开关为 false ---------> 对应作业跳过
+  |
+  |   每个选中的作业上传本次运行和尝试的原件。目录没有文件时上传报错。
+  |
+  v
+Example / aggregate（即使上游失败也运行）
+  +-- 读 detect 的选取结果和两个单元作业的状态
+  +-- 取本次选中单元上传的原件
+  |
+  v
+chrono-harness check --collect
+  +-- 所需原件与回执核验通过，单元检查成功 --> PR 汇总通过
+  +-- 所需原件缺失、校验失败或单元检查失败 --> PR 汇总失败
 ```
 
-需要核对变更成本和规则变更的宿主还可以采用下列命令。FILEMAP 的影响报告和 cost 的成本报告都绑定固定的 Git 端点。mixed 在求值前检查两个报告的来源，任一缺失或绑定不匹配时报告错误。示例已逐项安装、升级和回退这些工具。[成本消费](https://github.com/chrono-harness/chrono-harness-example/pull/41) · [mixed 消费](https://github.com/chrono-harness/chrono-harness-example/pull/42)
+要追查某个单元的失败，可在一天保留期内打开该次运行上传的单元原件。单元内的 CI 判官从 FILEMAP 读取影响范围，从 registration 读取两个提交各自的测试绑定，再向 routes 取得执行计划，由 projects 执行并返回逐项回执。[CI 判官的已安装工具接口](https://github.com/chrono-harness/chrono-harness-judge-ci/blob/2611c5f34b261b783c56d837a6d2d7a1a335136f/README.md)
+
+### 文件变更与判官报告
+
+示例仓用一次 `message.txt` 变更验收 FILEMAP、cost 和 mixed。下面沿这次变更读取影响报告和成本报告。两份报告都绑定同一对 Git 提交。[原始变更与三种拒绝结果](https://github.com/chrono-harness/chrono-harness-example/pull/41) · [mixed 升级与回退验收](https://github.com/chrono-harness/chrono-harness-example/pull/42)
 
 ```text
-宿主变更 --> FILEMAP --> 影响报告 --+--> cost --> 成本报告 --+
-                                    |                       |
-                                    +-----------------------+--> mixed
+固定输入：基线提交与候选提交，两者相差一次 message.txt 修改
+  |
+  v
+FILEMAP 读取两端登记与变更路径
+  |
+  v
+影响报告（message.txt 选中 test:example）
+  +-- 供 cost 读取 --> 成本报告（本例成本未测，保留 Git 观察记录）
+  |                      |
+  |                      v
+  +-------------------> mixed 核对两份报告的来源与变更路径
+                          +-- 两份报告与本次变更相符 --> 接受本例产品变更
+                          +-- 缺成本报告、绑定过期或漏掉变更路径 --> 报错
 ```
 
 在执行计划中，routes 负责校验并发上限、优先顺序及计划身份。projects 从已安装的 routes 查询计划，按上限并行运行操作，避开共享资源与重叠的输出路径。宿主分别固定这两个工具的发行。[示例执行与回退](https://github.com/chrono-harness/chrono-harness-example/pull/43)
@@ -173,31 +214,48 @@ PR
 组织上轮审计核对了 25 个仓库、41 份 Cargo 清单，跨仓生产源码依赖从 50 条减至 0 条。工具通过各自的发行包、公开命令和版本化输入输出协作。[固定版本源码审计](https://github.com/chrono-harness/chrono-harness-runner/issues/1#issuecomment-7122055493) · [下游采用验收](https://github.com/chrono-harness/chrono-harness-runner/issues/1#issuecomment-7122569983)
 
 ```text
-工具 A 单独检出 + 第三方依赖
-    --> 构建、原生测试和适用证明
-    --> A 的版本及各平台校验值
-    --> 宿主仅升级 A --> 真实业务调用 --> 单独回退 A
+runner 仓 PR #52 (JSON 读取行为)
+  |
+  +-- 本仓 Cargo.lock --> 构建 chrono-harness，运行原生测试和 Verus 证明
+  |
+  v
+runner Release v0.1.0-alpha.24
+  |  Linux x86_64 与 macOS arm64 可执行文件、SHA256SUMS
+  |
+  +-- 版本切换验收 (其他工具固定)
+  |     alpha.23 -- 升级 --> alpha.24 -- 回退 --> alpha.23 -- 再升级 --> alpha.24
+  |     每轮把原件和篡改件交给七个判官 --> 接受原件，拒绝篡改件
+  |
+  +-- example 仓 PR #91
+        宿主安装配方 --> 仅更新 runner 版本和两平台摘要
+        安装 alpha.24 --> judge-evidence-v1 收到重复 Unicode 键 --> 返回诊断
+        PR 合入 dev --> 该提交的宿主 CI 通过
 ```
 
-每条迁移以实际下游验收。固定其他工具版本且 main 缺席时，维护者仍须能交付 A，用户仍须能安装、使用及回退 A。
+迁移验收要求产品在入口仓缺席时仍可独立交付，宿主能固定其他工具，单独安装、使用和回退该产品。示例仓采用 runner alpha.24 时，Copier 的默认版本仍为 alpha.23。[runner 的双平台资产](https://github.com/chrono-harness/chrono-harness-runner/releases/tag/v0.1.0-alpha.24) · [示例的安装配方变更](https://github.com/chrono-harness/chrono-harness-example/pull/91/files) · [示例落地检查](https://github.com/chrono-harness/chrono-harness-example/actions/runs/45330355630)
 
 ## 产物放在哪里
 
-工具通过 mise 安装在工作树外。项目的源码、工具选择和规则选择提交至 Git。任务中断后，从 Git 重新检出即可开始新任务。下图是各宿主迁移临时产物时的目标布局。
+源码、工具选择和规则选择保存在 Git，mise 的工具安装目录在工作树外。下面沿示例宿主的一份检查报告追踪它由谁读取、何时可以回收。图中的 24 小时是该宿主给失败原件登记的诊断窗口。[示例宿主的保留与维护配置](https://github.com/chrono-harness/chrono-harness-example/blob/d2b64f871ed82740460cc6af66c950a9c9313be0/README.md#本地任务工作树)
 
 ```text
-发布作业 --> 工具仓 Release --> 校验下载 --> 工作树外的工具安装目录
+任务工作树内的检查程序写入失败原件
+  |
+  +-- 维护者在诊断窗口内读取
+  |     +-- 仍需长期使用 --> 转存到 Git 或宿主指定的持久存储，核对副本
+  |
+  +-- 原件留在登记目录，受宿主保留策略保护
 
-业务仓 Git --> 任务 worktree
-                 +-- 构建目录 --> 测试或发布作业 --> 到期随 worktree 回收
-                 +-- 检查报告 --> CI 汇总    --> 到期随 worktree 回收
-                 |                |
-                 |                +-- 需要长期查阅 --> 窗口内转存到指定存储
-                 +-- PR 提醒 --> agent 查看 --> 终态、过期或 worktree 回收
-
-运行日志 --> 宿主选择的日志目录
-               ^
-               +-- 业务事件 --> worktree 独占维护 --> diagnostics 回收过期日志并报告结果
+业务操作结束 --> 套接字事件 --+
+chrono-worktree maintain -----+--> 主检出的维护进程取得独占租约
+                                    |
+                                    v
+                        核对目标、窗口、使用租约与源码保全
+                                    |
+                   +----------------+----------------+
+                   v                                 v
+           窗口内或仍受保护                  到期且满足其余回收条件
+           保留，报告当前阻碍                回收登记对象，记录处置结果
 ```
 
 `chrono-pr` 每次远端查询都读取 GitHub。它在本地记录本工作树中由自己打开的 PR。查到关闭或合并时移除提醒，每次使用命令也会清除创建满 30 天的提醒。[PR 工具](https://github.com/chrono-harness/chrono-harness-pr#readme)
