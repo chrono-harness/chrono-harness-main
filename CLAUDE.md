@@ -14,7 +14,7 @@
 
 
 
-修改后执行 `mise run harness-check`。本仓登记的实际命令为 `chrono-instructions rules --host-root .`。GitHub Actions 在 `ubuntu-24.04` 运行同一入口。
+修改后执行 `mise run harness-check`。本仓在 `.chrono-harness/FILEMAP.json` 登记文件，检查从 `.chrono-harness/projects.json` 读取业务命令 `chrono-instructions rules --host-root .`。GitHub Actions 在 `ubuntu-24.04` 使用同一原生检查。
 
 
 ## 基础指令

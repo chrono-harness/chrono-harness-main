@@ -1,8 +1,6 @@
-_commit: v0.1.62
+_commit: v0.1.66-3-gb9b47a8
 _src_path: gh:chrono-harness/chrono-harness-copier
-check_command: chrono-instructions rules --host-root .
-check_component_actions:
-- chrono-instructions
+check_command: chrono-harness check
 check_landed_dependencies: false
 check_os: ubuntu-24.04
 dependabot_auto_merge: true
@@ -56,5 +54,6 @@ repository: chrono-harness/chrono-harness-main
 required_check: check
 roadmap_actions_lock: false
 strict_host_adapters: {}
-tool_install_channels: pinned
-tool_versions: {}
+tool_install_channels: stable
+tool_versions:
+    chrono-judge-ci: v0.1.19
