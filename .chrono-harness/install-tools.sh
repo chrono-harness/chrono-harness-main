@@ -205,6 +205,7 @@ while read -r command repository default_selector; do
 done <<'TOOLS'
 chrono-cache chrono-harness/chrono-harness-cache pinned
 chrono-ci chrono-harness/chrono-harness-ci pinned
+chrono-diagnostics chrono-harness/chrono-harness-diagnostics pinned
 chrono-distribution chrono-harness/chrono-harness-distribution pinned
 chrono-harness chrono-harness/chrono-harness-runner pinned
 chrono-host-bootstrap chrono-harness/chrono-harness-host-bootstrap pinned
