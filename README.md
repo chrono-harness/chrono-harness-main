@@ -12,14 +12,16 @@ Chrono Harness 的目标是构建支持多个 agent 协作开发的 Harness。�
 
 ## 在自己的项目中使用
 
-在 GitHub 点击 **Use this template → Create a new repository** 创建新仓库。克隆新仓库并安装 mise 后，在仓库根目录运行以下命令。默认安装各工具最新的公开测试版（`preview`）。[从绿色模板创建仓库](https://github.com/chrono-harness/chrono-harness-template/generate)
+在 GitHub 点击 **Use this template → Create a new repository** 创建新仓库。克隆新仓库并安装 mise 后，在仓库根目录运行以下命令。绿色模板的默认分支 `main` 已选中全部 21 个组件，默认从正式版通道安装组织工具。[从绿色模板创建仓库](https://github.com/chrono-harness/chrono-harness-template/generate)
 
 ```sh
 mise trust
 mise run harness-setup
 ```
 
-本次安装要使用最新正式版，将第二条命令换成 `CHRONO_TOOL_CHANNEL=stable mise run harness-setup`。以后在同一检出再次运行这条命令，就会重新解析所选工具的最新正式版。绿色模板已在 macOS arm64 和 Linux x86_64 验收全部 20 个产品的首装和重装，也已在 macOS 实测跨发行原地升级。[最新正式模板](https://github.com/chrono-harness/chrono-harness-template/releases/latest) · [双平台安装](https://github.com/chrono-harness/chrono-harness-template/issues/97#issuecomment-7177407911) · [原地升级](https://github.com/chrono-harness/chrono-harness-template/issues/97#issuecomment-7178130764)
+本次安装需要体验测试版时，将第二条命令换成 `CHRONO_TOOL_CHANNEL=preview mise run harness-setup`。下次运行普通安装命令会重新采用仓库保存的选择。绿色模板已在 macOS arm64 和 Linux x86_64 验收全部 20 个产品的首装和重装，也已在 macOS 实测跨发行原地升级。[最新正式模板](https://github.com/chrono-harness/chrono-harness-template/releases/latest) · [双平台安装](https://github.com/chrono-harness/chrono-harness-template/issues/97#issuecomment-7177407911) · [原地升级](https://github.com/chrono-harness/chrono-harness-template/issues/97#issuecomment-7178130764)
+
+模板在 `.chrono-harness/config.json` 的 `registries.filemap` 中指定机器读取的 `.chrono-harness/FILEMAP.json`。维护者在 JSON 中登记文件、负责方、依赖和检查。部分下游另用 `FILEMAP.md` 说明业务职责。要核对本仓启用了哪些检查，请查看登记路径和 PR 或推送产生的检查结果。[绿色模板的登记入口](https://github.com/chrono-harness/chrono-harness-template/blob/main/.chrono-harness/config.json) · [逐文件登记](https://github.com/chrono-harness/chrono-harness-template/blob/main/.chrono-harness/FILEMAP.json)
 
 已有项目可以直接使用 Copier。准备好 Git、uv 和 mise，在项目根目录执行以下命令。Copier 会询问 GitHub 仓库名并记录所选模板版本。默认安装各工具的已发布命令、Rust 和 Verus。按空格可以取消本项目用不到的选项，也可以全部取消。
 
