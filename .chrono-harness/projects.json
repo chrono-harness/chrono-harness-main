@@ -5,7 +5,8 @@
     "host",
     "installer",
     "host-installation",
-    "spec"
+    "spec",
+    "spec-tests"
   ],
   "projects": [],
   "scripts": [
@@ -64,6 +65,39 @@
             "version": "0.2026.04.24.f8e1704",
             "commit": "f8e17045c4ac17a02e566b8997070f2eecc255be"
           }
+        }
+      }
+    },
+    {
+      "id": "spec",
+      "language": "python",
+      "path": "spec/query.py",
+      "test_script": "spec-tests",
+      "actions": {
+        "validate": {
+          "operation": "check.spec-catalog",
+          "tool": "python3",
+          "argv": [
+            "-B",
+            "spec/query.py",
+            "check"
+          ]
+        }
+      }
+    },
+    {
+      "id": "spec-tests",
+      "language": "python",
+      "path": "spec/test_query.py",
+      "tests_for": "spec",
+      "actions": {
+        "execute": {
+          "operation": "test.spec",
+          "tool": "mise",
+          "argv": [
+            "run",
+            "spec-check"
+          ]
         }
       }
     }

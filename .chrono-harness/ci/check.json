@@ -35,6 +35,12 @@
           "test:host-installation"
         ],
         "report_path": ".chrono-harness/state/setup/check.json"
+      },
+      "spec": {
+        "tests": [
+          "test:spec-tests"
+        ],
+        "report_path": ".chrono-harness/state/spec/check.json"
       }
     },
     "shared_operations": {}
