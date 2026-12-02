@@ -2,10 +2,10 @@ name: Product SPEC
 on:
   pull_request:
     branches: [dev, main]
-    paths: ['spec/**', '.config/mise/conf.d/spec.toml', '.github/workflows/spec.yml']
+    paths: ['spec/**', '.chrono-harness/projects.json', '.config/mise/conf.d/spec.toml', '.github/workflows/spec.yml']
   push:
     branches: [dev, main]
-    paths: ['spec/**', '.config/mise/conf.d/spec.toml', '.github/workflows/spec.yml']
+    paths: ['spec/**', '.chrono-harness/projects.json', '.config/mise/conf.d/spec.toml', '.github/workflows/spec.yml']
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4
         with:
@@ -23,3 +24,13 @@ jobs:
       - run: mise run spec-check
         env:
           GH_TOKEN: ${{ github.token }}
+      - run: mise install rust http:verus
+      - run: mise run spec-release-native-check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ always() }}
+        with:
+          name: spec-release-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .chrono-harness/state/spec-release/
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7

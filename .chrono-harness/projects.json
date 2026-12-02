@@ -91,6 +91,33 @@
       "path": "spec/test_query.py",
       "tests_for": "spec",
       "actions": {
+        "verify-release-destination": {
+          "operation": "verify.spec-release-destination",
+          "tool": "verus",
+          "argv": [
+            "--crate-type=cdylib",
+            "--no-cheating",
+            "--no-external-by-default",
+            "--num-threads",
+            "2",
+            "--output-json",
+            "--compile",
+            "--emit=link={operation_state}/libspec_release.so,dep-info={operation_state}/libspec_release.so.d",
+            "spec/release_destination.rs",
+            "-o",
+            "{operation_state}/libspec_release.so",
+            "-Zchecksum-hash-algorithm=sha256"
+          ],
+          "output_contract": {
+            "version": "0.2026.04.24.f8e1704",
+            "commit": "f8e17045c4ac17a02e566b8997070f2eecc255be"
+          }
+        },
+        "observe-release-destination": {
+          "operation": "observe.spec-release-destination",
+          "tool": "mise",
+          "argv": ["run", "spec-release-native-check"]
+        },
         "verify-entrypoints": {
           "operation": "verify.spec-entrypoints",
           "tool": "verus",

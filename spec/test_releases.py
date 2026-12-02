@@ -1,7 +1,15 @@
 import base64
+from contextlib import redirect_stderr, redirect_stdout
+import ctypes
 import hashlib
+import io
 import json
+import os
+from pathlib import Path
+import shutil
 import subprocess
+import sys
+from tempfile import mkdtemp
 import unittest
 from unittest.mock import patch
 
@@ -30,6 +38,206 @@ def release(tag=TAG):
     return dict(tag_name=tag, html_url=f"https://github.com/{REPO}/releases/tag/{tag}",
                 draft=False, prerelease="-" in tag, published_at="2026-11-29T18:19:54Z",
                 target_commitish=SHA)
+
+
+REPLAY_REPO = "chrono-harness/chrono-harness-main"
+REPLAY_TAG = "v1.2.0"
+REPLAY_COMMIT = "47ef0f9466fc32464520920180ea1386375d510b"
+REPLAY_TREE = "7e65a2985e6a177a0a9c622f1f52aff597dbe156"
+REPLAY_BLOB = "d5ba99d9f56a9ee5c3f60b94e553abee8cee1800"
+REPLAY_STDOUT = "4eb22371678051ae79510d9337f7bbb16f03fc717bf1c900c465cb8b15a862f7"
+DESTINATION_SYMBOL = "tag_catalog_destination"
+
+
+def sha256(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def save_json(path, value):
+    path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+
+
+def build_native_fixture(root, state, method, source):
+    """Run the registered production compiler. The replay mocks command calls separately."""
+    state.mkdir(exist_ok=True)
+    executable = Path(shutil.which(method["tool"]) or method["tool"]).resolve(strict=True)
+    output = state / releases.DESTINATION_LIBRARY
+    source_arg = str(source.relative_to(root))
+    output_dir = str(state.relative_to(root))
+    argv = [str(executable)]
+    for arg in method["argv"]:
+        if arg == "spec/release_destination.rs":
+            arg = source_arg
+        argv.append(arg.replace("{operation_state}", output_dir))
+    process = subprocess.run(argv, cwd=root, capture_output=True, timeout=120)
+    (state / "verus.stdout").write_bytes(process.stdout)
+    (state / "verus.stderr").write_bytes(process.stderr)
+    save_json(state / "compiler.json", {"argv": argv, "exit": process.returncode,
+                                       "executable_sha256": sha256(executable.read_bytes())})
+    releases.require(process.returncode == 0, f"Verus exited {process.returncode}. See {state / 'verus.stderr'}")
+    report = json.loads(process.stdout)
+    results = report["verification-results"]
+    version = method["output_contract"]
+    releases.require(results["success"] is True and results["errors"] == 0
+                     and results["is-verifying-entire-crate"] is True
+                     and DESTINATION_SYMBOL in {name.split("::")[-1] for name in report["func-details"]}
+                     and {key: report["verus"][key] for key in version} == version,
+                     "wrong verifier output for the release destination")
+    dependency = output.with_suffix(".so.d").read_bytes()
+    source_bytes = source.read_bytes()
+    expected = f"# checksum:sha256={sha256(source_bytes)} file_len:{len(source_bytes)} {source_arg}".encode()
+    releases.require(expected in dependency.splitlines(), "compiler dep-info lacks the source identity")
+    return {"operation": method["operation"], "artifact_sha256": sha256(output.read_bytes()),
+            "dependency_sha256": sha256(dependency), "verifier_stdout_sha256": sha256(process.stdout)}
+
+
+def replay_release(root, state, catalog_bytes, receipt):
+    """Replay the regular CLI with fixed GitHub replies and genuine ctypes calls."""
+    import query
+
+    ref = f"refs/tags/{REPLAY_TAG}"
+    responses = {
+        f"/releases/tags/{REPLAY_TAG}": dict(tag_name=REPLAY_TAG, target_commitish=REPLAY_COMMIT,
+                                            html_url=f"https://github.com/{REPLAY_REPO}/releases/tag/{REPLAY_TAG}",
+                                            published_at="2026-12-01T18:01:11Z", draft=False, prerelease=False),
+        f"/git/ref/tags/{REPLAY_TAG}": dict(ref=ref, object=dict(type="commit", sha=REPLAY_COMMIT)),
+        f"/git/trees/{REPLAY_COMMIT}": dict(truncated=False, tree=[dict(path="spec", type="tree", sha=REPLAY_TREE)]),
+        f"/git/trees/{REPLAY_TREE}": dict(truncated=False, tree=[dict(path="catalog.json", type="blob",
+                                                                    mode="100644", sha=REPLAY_BLOB)]),
+        f"/git/blobs/{REPLAY_BLOB}": dict(encoding="base64", content=base64.b64encode(catalog_bytes).decode()),
+    }
+    replies = {f"repos/{REPLAY_REPO}{path}": body for path, body in responses.items()}
+    requested = []
+
+    def gh(argv, *, text, capture_output):
+        releases.require(text and capture_output and argv[:4] == ["gh", "api", "--hostname", "github.com"],
+                         f"unexpected GitHub command {argv!r}")
+        requested.append(argv[4])
+        return subprocess.CompletedProcess(argv, 0, json.dumps(replies[argv[4]]), "")
+
+    calls = []
+    lookup = ctypes.CDLL.__getitem__
+
+    def observe(library, symbol):
+        function = lookup(library, symbol)
+        if symbol == DESTINATION_SYMBOL:
+            def after(value, function, args):
+                product = Path(library._name).read_bytes()
+                calls.append({"symbol": symbol, "arg": args[0], "result": value,
+                              "artifact_sha256": sha256(product)})
+                return value
+            function.errcheck = after
+        return function
+
+    stdout, stderr = io.StringIO(), io.StringIO()
+    with patch.dict(os.environ):
+        os.environ.pop(releases.DESTINATION_RECEIPT, None)
+        if receipt is not None:
+            os.environ[releases.DESTINATION_RECEIPT] = str(receipt)
+        with patch.object(subprocess, "run", side_effect=gh), patch.object(ctypes.CDLL, "__getitem__", observe), \
+                redirect_stdout(stdout), redirect_stderr(stderr):
+            status = query.main(["release", "main", REPLAY_TAG], folder=root / "spec")
+    releases.require(requested == list(replies), "release fixture did not read the fixed GitHub inputs")
+    stdout_bytes = stdout.getvalue().encode("utf-8")
+    state.with_suffix(".stdout").write_bytes(stdout_bytes)
+    state.with_suffix(".stderr").write_text(stderr.getvalue(), encoding="utf-8")
+    result = {"exit": status, "calls": calls, "stdout_bytes": len(stdout_bytes), "stdout_sha256": sha256(stdout_bytes)}
+    save_json(state.with_suffix(".json"), result)
+    return result, stderr.getvalue()
+
+
+def native_release_check():
+    root = Path(__file__).resolve().parent.parent
+    parent = root / ".chrono-harness/state/spec-release"
+    parent.mkdir(parents=True, exist_ok=True)
+    state = Path(mkdtemp(prefix="attempt-", dir=parent))
+    print(f"SPEC native originals: {state}", flush=True)
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, timeout=30)
+
+    candidate = git("rev-parse", "HEAD").decode().strip()
+    projects = ".chrono-harness/projects.json"
+    raw = (root / projects).read_bytes()
+    sources = releases.destination_sources(root / "spec")
+    fixed = [projects, *(f"spec/{name}" for name in (*sources, "test_releases.py", "catalog.py", "catalog.json", "sources.json"))]
+    fixed_inputs = {name: sha256(git("show", f"{candidate}:{name}")) for name in fixed}
+    releases.require(all(sha256((root / name).read_bytes()) == digest for name, digest in fixed_inputs.items()),
+                     "native replay requires the committed compiler registration and SPEC inputs")
+    catalog_bytes = git("show", f"{REPLAY_COMMIT}:spec/catalog.json")
+    (state / "tag-catalog.json").write_bytes(catalog_bytes)
+    script = next(script for script in json.loads(raw)["scripts"] if script["id"] == "spec-tests")
+    method = script["actions"]["verify-release-destination"]
+    source = root / "spec/release_destination.rs"
+    proof = build_native_fixture(root, state, method, source)
+    proof.update(candidate=candidate, sources=sources, inputs=fixed_inputs, release_commit=REPLAY_COMMIT,
+                 release_blob=REPLAY_BLOB, observer=script["actions"]["observe-release-destination"]["operation"])
+    receipt = state / "producer.json"
+    save_json(receipt, proof)
+
+    matches = {"symbol": DESTINATION_SYMBOL, "arg": 1, "result": 1, "artifact_sha256": proof["artifact_sha256"]}
+    positive, error = replay_release(root, state / "positive", catalog_bytes, receipt)
+    releases.require(positive == {"exit": 0, "calls": [matches], "stdout_bytes": 631, "stdout_sha256": REPLAY_STDOUT}
+                     and not error, "the fixed release did not observe the verified native return")
+    skipped, error = replay_release(root, state / "skip", catalog_bytes, None)
+    releases.require(skipped == dict(positive, calls=[]) and not error,
+                     "the unconfigured release must preserve the bytes with no native call")
+
+    # A separately compiled library preserves the classifier and exports an extra proved symbol.
+    alternate = state / "alternate"
+    alternate.mkdir()
+    alternate_source = alternate / source.name
+    original = source.read_bytes()
+    marker = b'#[no_mangle]\npub extern "C" fn alternate_marker() -> (value: u8) ensures value == 42 { 42 }\n'
+    alternate_source.write_bytes(original.rstrip()[:-1] + marker + b'}\n')
+    alternate_proof = build_native_fixture(root, alternate, method, alternate_source)
+    releases.require(alternate_proof["artifact_sha256"] != proof["artifact_sha256"], "alternate compiler product is identical")
+    wrong = alternate / receipt.name
+    save_json(wrong, proof)
+
+    missing_product = state / "missing-product"
+    missing_product.mkdir()
+    save_json(missing_product / receipt.name, proof)
+    for case, config, expected in (
+        ("wrong-library", wrong, "unexpected release destination library"),
+        ("missing-product", missing_product / receipt.name, releases.DESTINATION_LIBRARY),
+        ("missing-receipt", state / "absent.json", "absent.json"),
+    ):
+        rejected, error = replay_release(root, state / case, catalog_bytes, config)
+        releases.require(rejected["exit"] == 2 and not rejected["calls"] and not rejected["stdout_bytes"]
+                         and expected in error, f"{case} was not rejected before invocation")
+
+    changed = state / "changed"
+    changed.mkdir()
+    for name in sources:
+        shutil.copyfile(root / "spec" / name, changed / name)
+    for name in (source.name, "releases.py"):
+        path = changed / name
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        with patch.object(releases, "__file__", str(changed / "releases.py")):
+            rejected, error = replay_release(root, state / f"stale-{path.stem}", catalog_bytes, receipt)
+        path.write_bytes(original)
+        releases.require(rejected["exit"] == 2 and not rejected["calls"] and not rejected["stdout_bytes"]
+                         and "stale release destination producer or caller" in error, f"changed {name} was not rejected")
+
+    # Exercise all ABI values separately from the observed CLI call.
+    library_path = state / releases.DESTINATION_LIBRARY
+    releases.require(sha256(library_path.read_bytes()) == proof["artifact_sha256"], "classifier bytes changed after replay")
+    function = ctypes.CDLL(str(library_path)).tag_catalog_destination
+    function.argtypes = [ctypes.c_uint8]
+    function.restype = ctypes.c_uint8
+    values = [function(value) for value in range(256)]
+    (state / "abi-returns.bin").write_bytes(bytes(values))
+    releases.require(values == [value if value in (1, 2) else 0 for value in range(256)], "ABI classifier mismatch")
+    observation = {"candidate": candidate, "operation": proof["observer"],
+                   "producer_sha256": sha256(receipt.read_bytes()),
+                   "release_invocation_sha256": sha256((state / "positive.json").read_bytes()),
+                   "abi_returns_sha256": sha256(bytes(values)), "abi_inputs": len(values),
+                   "calls": positive["calls"], "stdout_bytes": positive["stdout_bytes"],
+                   "originals": str(state.relative_to(root))}
+    save_json(state / "observation.json", observation)
+    print(json.dumps(observation))
 
 
 class ReleaseQueryTests(unittest.TestCase):
@@ -301,4 +509,7 @@ class GithubInputTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:] == ["--native-check"]:
+        native_release_check()
+    else:
+        unittest.main()

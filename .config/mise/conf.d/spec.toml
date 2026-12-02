@@ -1,3 +1,7 @@
 [tasks.spec-check]
 description = "Verify the versioned SPEC catalogs, dependency graph and release queries"
 run = ["python3 -B -m unittest discover -s spec", "python3 -B spec/query.py check"]
+
+[tasks.spec-release-native-check]
+description = "Build the verified SPEC classifier and observe the release CLI against fixed inputs"
+run = "python3 -B spec/test_releases.py --native-check"

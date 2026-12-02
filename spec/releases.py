@@ -3,6 +3,8 @@
 import base64
 import hashlib
 import json
+import os
+from pathlib import Path
 import re
 import subprocess
 from urllib.parse import quote, unquote, urlsplit
@@ -18,6 +20,57 @@ PRE = rf"(?:{NUM}|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
 TAG = re.compile(rf"v{NUM}\.{NUM}\.{NUM}(?:-(?P<pre>{PRE}(?:\.{PRE})*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
 OID = re.compile(r"[0-9a-f]{40}")
 CHANGES = {"added", "changed", "fixed", "removed"}
+DESTINATION_RECEIPT = "CHRONO_SPEC_RELEASE_RECEIPT"
+DESTINATION_LIBRARY = "libspec_release.so"
+DESTINATION_SOURCES = ("release_destination.rs", "releases.py", "query.py")
+
+
+def destination_sources(spec_dir):
+    return {name: hashlib.sha256((spec_dir / name).read_bytes()).hexdigest()
+            for name in DESTINATION_SOURCES}
+
+
+def classify_tag_catalog(declarations, receipt_path):
+    import ctypes
+    from tempfile import TemporaryDirectory
+
+    receipt = json.loads(receipt_path.read_bytes())
+    require(isinstance(receipt, dict) and receipt.get("operation") == "verify.spec-release-destination",
+            "invalid release destination receipt")
+    require(receipt.get("sources") == destination_sources(Path(__file__).resolve().parent),
+            "stale release destination producer or caller")
+    artifact = receipt_path.with_name(DESTINATION_LIBRARY).read_bytes()
+    digest = hashlib.sha256(artifact).hexdigest()
+    require(digest == receipt.get("artifact_sha256"), "unexpected release destination library")
+
+    # Load a private read-only snapshot. The unique name avoids dlopen path reuse.
+    # Keep a descriptor on the snapshot throughout the calls.
+    with TemporaryDirectory(prefix="chrono-spec-release-") as directory:
+        path = Path(directory) / DESTINATION_LIBRARY
+        path.write_bytes(artifact)
+        path.chmod(0o400)
+        with path.open("rb") as opened:
+            identity = os.fstat(opened.fileno())
+            library = ctypes.CDLL(str(path))
+            try:
+                decide = library.tag_catalog_destination
+            except AttributeError as exc:
+                raise ValueError("release destination library is missing tag_catalog_destination") from exc
+            decide.argtypes = [ctypes.c_uint8]
+            decide.restype = ctypes.c_uint8
+            states = {"ready": 1, "planned": 2, "historical": 3}
+            changes, plans = [], []
+            for row in declarations:
+                destination = decide(states[row["state"]])
+                if destination == 1:
+                    changes.append(row)
+                elif destination == 2:
+                    plans.append(row)
+                else:
+                    require(destination == 0, f"invalid release destination {destination}")
+            require(os.path.samestat(identity, path.stat()) and hashlib.sha256(opened.read()).hexdigest() == digest,
+                    "release destination library changed during invocation")
+    return changes, plans
 
 
 def valid_tag(tag):
@@ -216,8 +269,13 @@ def evaluate_release(current, tag, release, commit, snapshot):
         report.update(coverage="historical-records" if changes else "unknown", changes=changes)
     else:
         declarations = declarations_for(snapshot, tag)
-        report.update(coverage="tag-catalog", changes=[row for row in declarations if row["state"] == "ready"],
-                      plans=[row for row in declarations if row["state"] == "planned"])
+        receipt = os.environ.get(DESTINATION_RECEIPT) if declarations else None
+        if receipt is None:
+            changes = [row for row in declarations if row["state"] == "ready"]
+            plans = [row for row in declarations if row["state"] == "planned"]
+        else:
+            changes, plans = classify_tag_catalog(declarations, Path(receipt))
+        report.update(coverage="tag-catalog", changes=changes, plans=plans)
     return report
 
 
