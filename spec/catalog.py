@@ -48,10 +48,20 @@ def parse_document(raw, source, schemas=(1,)):
         raise ValueError(f"{source}: {exc}") from exc
 
 
-def owner(identifier):
-    if not isinstance(identifier, str) or not SPEC_ID.fullmatch(identifier):
+def owner(identifier, accepts_id=SPEC_ID.fullmatch):
+    if not isinstance(identifier, str) or not accepts_id(identifier):
         raise ValueError(f"invalid SPEC ID {identifier!r}")
     return PREFIX + identifier.partition("/")[0]
+
+
+def verified_id_validator(step):
+    """Bind the byte transition from the installed Verus compiler product."""
+    def accepts(identifier):
+        prefix = 0
+        for byte in identifier.encode("utf-8", errors="surrogatepass"):
+            prefix = step(prefix, byte)
+        return prefix == 3
+    return accepts
 
 
 def nonempty(value):
@@ -78,7 +88,7 @@ def validate_contract(row):
         raise ValueError(f"{name}: expected HTTPS evidence URLs")
 
 
-def index_requirements(doc, repo):
+def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch):
     if set(doc) != {"schema", "repository", "requirements", "deliveries"}:
         raise ValueError(f"{repo}: expected schema, repository, requirements and deliveries")
     if doc["repository"] != repo or not isinstance(doc["requirements"], list):
@@ -88,7 +98,7 @@ def index_requirements(doc, repo):
         if not isinstance(row, dict):
             raise ValueError("requirement must be an object")
         name = row.get("id")
-        if owner(name) != repo:
+        if owner(name, accepts_id) != repo:
             raise ValueError(f"wrong owner for {name!r}")
         if name in index:
             raise ValueError(f"duplicate SPEC ID {name}")
@@ -107,7 +117,7 @@ def index_requirements(doc, repo):
         if not isinstance(depends, list):
             raise ValueError(f"{name}: requires must be an array")
         for other in depends:
-            owner(other)
+            owner(other, accepts_id)
         if len(set(depends)) != len(depends):
             raise ValueError(f"{name}: duplicate prerequisite")
         index[name] = row

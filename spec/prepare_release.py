@@ -130,9 +130,10 @@ def main():
 
     inputs = [PROJECTS, *(f"spec/{name}" for name in sources)]
     if not args.install_only:
+        from test_query import observe_identifier_query
         from test_releases import REPLAY_COMMIT, observe_release, replay_release
 
-        inputs.extend(("spec/test_releases.py", "spec/catalog.json", "spec/sources.json"))
+        inputs.extend(("spec/test_query.py", "spec/test_releases.py", "spec/catalog.json", "spec/sources.json"))
         tag_catalog = git("show", f"{REPLAY_COMMIT}:spec/catalog.json")
     input_digests = {name: sha256((ROOT / name).read_bytes()) for name in inputs}
     dirty = git("status", "--porcelain", "--untracked-files=all", "--", *inputs)
@@ -160,6 +161,7 @@ def main():
             (stage / PROJECTS).write_bytes(projects)
             (state / "tag-catalog.json").write_bytes(tag_catalog)
             observation = observe_release(state, tag_catalog, spec_dir, record, library)
+            observation["spec_identifier"] = observe_identifier_query(spec_dir, record["artifact_sha256"])
         releases.require(all(sha256((ROOT / name).read_bytes()) == digest for name, digest in input_digests.items())
                          and (ROOT / PROJECTS).read_bytes() == projects
                          and releases.destination_sources(ROOT / "spec") == sources

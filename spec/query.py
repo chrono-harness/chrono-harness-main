@@ -12,7 +12,7 @@ import re
 import sys
 
 import releases
-from catalog import PREFIX, index_requirements, owner, parse_document, read_fixed_catalog
+from catalog import PREFIX, SPEC_ID, index_requirements, owner, parse_document, read_fixed_catalog, verified_id_validator
 
 
 MAIN = PREFIX + "main"
@@ -23,6 +23,7 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 class Catalogs(Mapping):
     def __init__(self, folder, checkouts=None, candidates=()):
         self.folder = folder
+        self.accepts_id = SPEC_ID.fullmatch
         self.checkouts = checkouts
         path = folder / "sources.json"
         pins = parse_document(path.read_bytes(), path).get("repositories")
@@ -69,7 +70,7 @@ class Catalogs(Mapping):
             raw = read_fixed_catalog(repo, sha, checkout)
         doc = parse_document(raw, source, schemas=(2,))
         try:
-            self.nodes[repo] = index_requirements(doc, repo)
+            self.nodes[repo] = index_requirements(doc, repo, self.accepts_id)
             releases.validate_deliveries(doc, checkout)
         except ValueError as exc:
             raise ValueError(f"{source}: {exc}") from exc
@@ -77,7 +78,7 @@ class Catalogs(Mapping):
         return doc
 
     def lookup(self, identifier):
-        repo = owner(identifier)
+        repo = owner(identifier, self.accepts_id)
         if repo != MAIN and repo not in self.pins:
             raise ValueError(f"{identifier}: owner repository {repo} is absent from sources.json")
         self[repo]
@@ -129,7 +130,7 @@ def graph_query(args, catalogs):
                                  for row in sorted(rows, key=lambda row: row["id"])]}
     if args.command == "show":
         node = catalogs.lookup(args.id)
-        repo = owner(args.id)
+        repo = owner(args.id, catalogs.accepts_id)
         source = {"repository": repo, "path": "spec/catalog.json"}
         if repo != MAIN:
             source["commit"] = catalogs.pins[repo]
@@ -194,7 +195,15 @@ def main(argv=None, folder=None):
         if args.command in {"release", "versions"}:
             result = releases.dispatch(args, catalogs)
         else:
-            result = graph_query(args, catalogs)
+            installation = releases.destination_installation(catalogs.folder)
+            if installation is None or (args.command == "list" and args.product is None):
+                result = graph_query(args, catalogs)
+            else:
+                with releases.verified_library(catalogs.folder, installation) as library:
+                    step = releases.byte_function(library, "spec_id_step", 2)
+
+                    catalogs.accepts_id = verified_id_validator(step)
+                    result = graph_query(args, catalogs)
         if args.command == "show" and args.format == "text":
             row = result["requirement"]
             print(f"{row['title']} ({row['id']})", row["behavior"], sep="\n\n")

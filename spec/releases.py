@@ -1,6 +1,8 @@
 """Query product deliveries against published tags and their fixed Git contents."""
 
 import base64
+import ctypes
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -46,7 +48,8 @@ def destination_installation(spec_dir):
     return installation
 
 
-def classify_tag_catalog(declarations, spec_dir, installation):
+@contextmanager
+def verified_library(spec_dir, installation):
     receipt_path = installation / "producer.json"
     with receipt_path.open("rb") as opened:
         raw = opened.read(DESTINATION_RECORD_LIMIT + 1)
@@ -66,7 +69,6 @@ def classify_tag_catalog(declarations, spec_dir, installation):
     require(digest == receipt.get("artifact_sha256") and len(artifact) == receipt.get("artifact_length"),
             "unexpected release destination library")
 
-    import ctypes
     from tempfile import TemporaryDirectory
 
     # Load a private read-only snapshot. The unique name avoids dlopen path reuse.
@@ -78,24 +80,34 @@ def classify_tag_catalog(declarations, spec_dir, installation):
         with path.open("rb") as opened:
             identity = os.fstat(opened.fileno())
             library = ctypes.CDLL(str(path))
-            try:
-                decide = library.tag_catalog_destination
-            except AttributeError as exc:
-                raise ValueError("release destination library is missing tag_catalog_destination") from exc
-            decide.argtypes = [ctypes.c_uint8]
-            decide.restype = ctypes.c_uint8
-            states = {"ready": 1, "planned": 2, "historical": 3}
-            changes, plans = [], []
-            for row in declarations:
-                destination = decide(states[row["state"]])
-                if destination == 1:
-                    changes.append(row)
-                elif destination == 2:
-                    plans.append(row)
-                else:
-                    require(destination == 0, f"invalid release destination {destination}")
+            yield library
             require(os.path.samestat(identity, path.stat()) and hashlib.sha256(opened.read()).hexdigest() == digest,
                     "release destination library changed during invocation")
+
+
+def byte_function(library, symbol, arity):
+    try:
+        function = getattr(library, symbol)
+    except AttributeError as exc:
+        raise ValueError(f"verified SPEC library is missing {symbol}") from exc
+    function.argtypes = [ctypes.c_uint8] * arity
+    function.restype = ctypes.c_uint8
+    return function
+
+
+def classify_tag_catalog(declarations, spec_dir, installation):
+    states = {"ready": 1, "planned": 2, "historical": 3}
+    changes, plans = [], []
+    with verified_library(spec_dir, installation) as library:
+        decide = byte_function(library, "tag_catalog_destination", 1)
+        for row in declarations:
+            destination = decide(states[row["state"]])
+            if destination == 1:
+                changes.append(row)
+            elif destination == 2:
+                plans.append(row)
+            else:
+                require(destination == 0, f"invalid release destination {destination}")
     return changes, plans
 
 

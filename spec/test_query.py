@@ -1,5 +1,8 @@
 import io
+import ctypes
+import hashlib
 import json
+import re
 import subprocess
 import tempfile
 import unittest
@@ -8,10 +11,59 @@ from pathlib import Path
 from unittest.mock import patch
 
 import query
+from catalog import SPEC_ID
 
 
 PREFIX = "chrono-harness/chrono-harness-"
 PIN = "a" * 40
+
+
+def observe_identifier_query(folder, artifact_sha256):
+    """Compare the compiled ID transitions to the Python grammar and trace a real lookup."""
+    installed = query.releases.destination_installation(folder)
+    prefixes = ("", "x", "x/", "x/y", "!")
+    patterns = (re.compile(""), re.compile("[a-z0-9][a-z0-9-]*"),
+                re.compile("[a-z0-9][a-z0-9-]*/"), SPEC_ID)
+    with query.releases.verified_library(folder, installed) as library:
+        step = query.releases.byte_function(library, "spec_id_step", 2)
+        for state, prefix in enumerate(prefixes):
+            for byte in range(256):
+                word = prefix + chr(byte)
+                expect = next((i for i, pattern in enumerate(patterns) if pattern.fullmatch(word)), 4)
+                if step(state, byte) != expect:
+                    raise ValueError(f"SPEC ID transition differs at state {state}, byte {byte}")
+
+    current = ctypes.CDLL.__getitem__
+    calls = 0
+
+    def observe(library, symbol):
+        function = current(library, symbol)
+        if symbol == "spec_id_step":
+            if hashlib.sha256(Path(library._name).read_bytes()).hexdigest() != artifact_sha256:
+                raise ValueError("SPEC ID query loaded a different compiler product")
+
+            def after(result, function, args):
+                nonlocal calls
+                calls += 1
+                return result
+
+            function.errcheck = after
+        return function
+
+    with patch.object(ctypes.CDLL, "__getitem__", observe):
+        for identifier, expected_status in (("main/spec-tracking", 0), ("main//invalid", 2)):
+            before = calls
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                status = query.main(["show", identifier], folder)
+            if status != expected_status or calls == before:
+                raise ValueError(f"SPEC ID query {identifier} returned {status} with {calls - before} native calls")
+            if status == 0:
+                if json.loads(stdout.getvalue())["requirement"]["id"] != identifier or stderr.getvalue():
+                    raise ValueError("SPEC ID query returned the wrong requirement")
+            elif stdout.getvalue() or "invalid SPEC ID" not in stderr.getvalue():
+                raise ValueError("SPEC ID query lost the invalid-ID diagnostic")
+    return {"transition_cases": 256 * len(prefixes), "query_calls": calls, "artifact_sha256": artifact_sha256}
 
 
 def node(name, *requires):

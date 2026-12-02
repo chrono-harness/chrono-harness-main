@@ -26,7 +26,9 @@ Product SPEC 工作流使用已登记的 Verus 命令和 runner 的 `retained-ar
 
 本地成功安装会替换上一份回执，安装模式在保留原库、依赖和编译器报告后清理当次目录。完整回放和失败原件保存在 `.chrono-harness/state/spec-release/` 下本次打印的目录，确认已无使用方后可清理。重试会分配新目录。
 
-这项验收覆盖公开标签已解码目录中的行去向。目录解码、GitHub 读取、版本反查的其余行为、Python 调用及测试文件仍各有验证义务。原生 Harness 收集已登记 Verus 操作与 Product SPEC 的原件来自同一生产方法。当前 Judge Projects 的托管路径要求 `.rlib` 且会在生产操作返回时清理文件。Product SPEC 使用宿主拥有的独立执行目录。原生 Harness 的 Python 验证分类仍待解决。
+安装后的 `list PRODUCT`、`show`、`needs`、`impact` 和 `check` 调用同一个库，逐字节检查能力 ID 的产品和能力名。一次图查询只加载一次库。Product SPEC 对五类前缀的每种输入字节核对 1,280 个原生返回值，再用普通 `show` 查询一个有效 ID 和一个无效 ID，记录实际调用与库摘要。裸检出继续使用原有 Python 正则语法。
+
+上述验收覆盖公开标签已解码目录中的行去向，以及现役图查询中的 ID 语法。目录解码、GitHub 读取、依赖图和发行查询的其他判断、Python 调用及测试文件仍各有验证义务。原生 Harness 收集已登记 Verus 操作与 Product SPEC 的原件来自同一生产方法。当前 Judge Projects 的托管路径要求 `.rlib` 且会在生产操作返回时清理文件。Product SPEC 使用宿主拥有的独立执行目录。原生 Harness 的 Python 验证分类仍待解决。
 
 用 `mise exec -- chrono-pr pr-reminders` 查看本地提醒，再运行 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
 

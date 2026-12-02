@@ -14,5 +14,6 @@ chmod 700 "$stage/mise"
 export PATH="$stage:$PATH"
 mise trust
 sh .chrono-harness/install-tools.sh
+mise run spec-release-native-check --install-only
 printf '%s\n' "$stage" >> "$GITHUB_PATH"
 mise bin-paths >> "$GITHUB_PATH"
