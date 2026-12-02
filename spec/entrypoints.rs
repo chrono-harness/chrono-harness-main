@@ -10,8 +10,8 @@ description = "Verify the versioned SPEC catalogs, dependency graph and release 
 run = ["python3 -B -m unittest discover -s spec", "python3 -B spec/query.py check"]
 
 [tasks.spec-release-native-check]
-description = "Build the verified SPEC classifier and observe the release CLI against fixed inputs"
-run = "python3 -B spec/test_releases.py --native-check"
+description = "Install the verified SPEC classifier and observe ordinary release queries"
+run = "python3 -B spec/prepare_release.py"
 "#@,
 {
     include_str!("../.config/mise/conf.d/spec.toml")
@@ -23,10 +23,10 @@ pub fn deployed_github_workflow() -> (source: &'static str)
 on:
   pull_request:
     branches: [dev, main]
-    paths: ['spec/**', '.chrono-harness/projects.json', '.config/mise/conf.d/spec.toml', '.github/workflows/spec.yml']
+    paths: ['spec/**', '.chrono-harness/projects.json', '.config/mise/conf.d/spec.toml', '.config/mise/conf.d/chrono-harness.toml', '.github/workflows/spec.yml']
   push:
     branches: [dev, main]
-    paths: ['spec/**', '.chrono-harness/projects.json', '.config/mise/conf.d/spec.toml', '.github/workflows/spec.yml']
+    paths: ['spec/**', '.chrono-harness/projects.json', '.config/mise/conf.d/spec.toml', '.config/mise/conf.d/chrono-harness.toml', '.github/workflows/spec.yml']
 permissions:
   contents: read
 jobs:
@@ -42,11 +42,11 @@ jobs:
           version: 2026.11.12
           cache: false
           install: false
+      - run: mise install rust http:verus http:chrono-harness
+      - run: mise run spec-release-native-check
       - run: mise run spec-check
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: mise install rust http:verus
-      - run: mise run spec-release-native-check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ always() }}
         with:

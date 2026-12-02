@@ -18,11 +18,15 @@
 
 原生 SPEC 计划中的 `verify.spec-entrypoints` 用 Verus 对照实际工作流和 mise 配方的固定写法，核验触发范围、只读权限和命令顺序。GitHub Actions 与 mise 分别解释配置。此证明覆盖两份配方，Python 查询和测试的行为证据来自 `test.spec`。
 
-Product SPEC 工作流还运行 `mise run spec-release-native-check`。该任务用宿主已选的 Rust 和 Verus 构建 `verify.spec-release-destination` 登记的 C ABI 库，在固定的 `main v1.2.0` 输入上观察原查询命令收到的原生返回值。编译器报告、依赖文件、库、查询输出和观察记录写入 `.chrono-harness/state/spec-release/`。Actions 保留 7 天。
+Product SPEC 工作流使用已登记的 Verus 命令和 runner 的 `retained-artifacts-v1` 执行一次 `verify.spec-release-destination`。`mise run spec-release-native-check` 在同一次运行中核验原报告、依赖文件及库摘要，并用固定的 `main v1.2.0` 回放观察普通查询实际收到的 C ABI 返回值。Actions 保留原报告、依赖、库和观察结果 7 天。宿主 `mise run harness-setup` 安装工具和刷新规则后，用同一任务的 `--install-only` 模式部署库。已有工具的本地宿主也可直接运行该任务。
 
-本地安装已登记的编译器后，可对包含该发行提交的完整检出运行同一任务，再将 `CHRONO_SPEC_RELEASE_RECEIPT` 指向输出里的 `producer.json`，用原来的 `python3 spec/query.py release main v1.2.0` 命令查询。保留回执与同目录的 `libspec_release.so`，并从可信的检查原件取得两者。查询不会下载或编译库。常规查询无需该设置，草稿、计划及迁移前的历史记录也无需读回执。
+普通 `python3 spec/query.py release main v1.2.0` 自动读取当前检出的 `.chrono-harness/state/spec-release/installed/producer.json`。该文件由宿主原子替换，包含原库字节、SHA-256、编译器、依赖记录和调用源码身份。更新源码后重新运行安装。已有 runner 安装绑定的宿主及已部署库的检出，回执缺失、内容替换或源码摘要不匹配时，公开标签目录的非空行查询退出 2。未安装工具和库的检出仍可直接查询。查询进程无需安装编译器、调用 mise 或下载库。
 
-这项验收覆盖公开标签已解码目录中的行去向。行的解析、GitHub 读取、反查和 Python 测试文件仍各有验证义务。宿主观察记录取自实际 `ctypes` 返回，经 Product SPEC 工作流保留。原生 runner 的候选编译器回执与宿主观察记录仍需在固定 Linux 候选上分别核对。
+安装目录沿用宿主对本地可执行文件的信任。宿主应只从本次已核验的生产原件部署回执。
+
+本地成功安装会替换上一份回执，安装模式在保留原库、依赖和编译器报告后清理当次目录。完整回放和失败原件保存在 `.chrono-harness/state/spec-release/` 下本次打印的目录，确认已无使用方后可清理。重试会分配新目录。
+
+这项验收覆盖公开标签已解码目录中的行去向。目录解码、GitHub 读取、版本反查的其余行为、Python 调用及测试文件仍各有验证义务。原生 Harness 收集已登记 Verus 操作与 Product SPEC 的原件来自同一生产方法。当前 Judge Projects 的托管路径要求 `.rlib` 且会在生产操作返回时清理文件。Product SPEC 使用宿主拥有的独立执行目录。原生 Harness 的 Python 验证分类仍待解决。
 
 用 `mise exec -- chrono-pr pr-reminders` 查看本地提醒，再运行 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
 

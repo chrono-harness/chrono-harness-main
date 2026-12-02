@@ -175,6 +175,6 @@ run = ".chrono-harness/bin/chrono-harness check"
 description = "Install this repository's selected tools"
 
 
-run = ["sh .chrono-harness/install-tools.sh", "mise exec -- chrono-instructions sync-rules --host-root ."]
+run = ["sh .chrono-harness/install-tools.sh", "mise exec -- chrono-instructions sync-rules --host-root .", "mise run spec-release-native-check --install-only"]
 
 

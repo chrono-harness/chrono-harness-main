@@ -20,9 +20,12 @@ PRE = rf"(?:{NUM}|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
 TAG = re.compile(rf"v{NUM}\.{NUM}\.{NUM}(?:-(?P<pre>{PRE}(?:\.{PRE})*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
 OID = re.compile(r"[0-9a-f]{40}")
 CHANGES = {"added", "changed", "fixed", "removed"}
-DESTINATION_RECEIPT = "CHRONO_SPEC_RELEASE_RECEIPT"
 DESTINATION_LIBRARY = "libspec_release.so"
-DESTINATION_SOURCES = ("release_destination.rs", "releases.py", "query.py")
+DESTINATION_OPERATION = "verify.spec-release-destination"
+DESTINATION_INSTALLATION = Path(".chrono-harness/state/spec-release/installed")
+DESTINATION_PROJECTS = ".chrono-harness/projects.json"
+DESTINATION_RECORD_LIMIT = 8 * 1024 * 1024
+DESTINATION_SOURCES = ("release_destination.rs", "releases.py", "query.py", "catalog.py")
 
 
 def destination_sources(spec_dir):
@@ -30,18 +33,41 @@ def destination_sources(spec_dir):
             for name in DESTINATION_SOURCES}
 
 
-def classify_tag_catalog(declarations, receipt_path):
+def destination_installation(spec_dir):
+    installation = spec_dir.parent / DESTINATION_INSTALLATION
+    try:
+        installation.lstat()
+    except FileNotFoundError:
+        # A registered host already has a Runner binding. Loss of the complete
+        # installation must fail the eligible query, just like a missing receipt.
+        binding = spec_dir.parent / ".chrono-harness/bin/chrono-harness"
+        if not os.path.lexists(binding):
+            return None
+    return installation
+
+
+def classify_tag_catalog(declarations, spec_dir, installation):
+    receipt_path = installation / "producer.json"
+    with receipt_path.open("rb") as opened:
+        raw = opened.read(DESTINATION_RECORD_LIMIT + 1)
+    require(len(raw) <= DESTINATION_RECORD_LIMIT, "release destination receipt is too large")
+    receipt = parse_document(raw, receipt_path)
+    require(receipt.get("operation") == DESTINATION_OPERATION,
+            "invalid release destination receipt")
+    require(receipt.get("sources") == destination_sources(spec_dir),
+            "stale release destination producer or caller")
+    projects = (spec_dir.parent / DESTINATION_PROJECTS).read_bytes()
+    inputs = receipt.get("inputs")
+    require(isinstance(inputs, dict) and inputs.get(DESTINATION_PROJECTS) == hashlib.sha256(projects).hexdigest(),
+            "stale release destination registration")
+    require(isinstance(receipt.get("library"), str), "missing release destination library")
+    artifact = base64.b64decode(receipt["library"], validate=True)
+    digest = hashlib.sha256(artifact).hexdigest()
+    require(digest == receipt.get("artifact_sha256") and len(artifact) == receipt.get("artifact_length"),
+            "unexpected release destination library")
+
     import ctypes
     from tempfile import TemporaryDirectory
-
-    receipt = json.loads(receipt_path.read_bytes())
-    require(isinstance(receipt, dict) and receipt.get("operation") == "verify.spec-release-destination",
-            "invalid release destination receipt")
-    require(receipt.get("sources") == destination_sources(Path(__file__).resolve().parent),
-            "stale release destination producer or caller")
-    artifact = receipt_path.with_name(DESTINATION_LIBRARY).read_bytes()
-    digest = hashlib.sha256(artifact).hexdigest()
-    require(digest == receipt.get("artifact_sha256"), "unexpected release destination library")
 
     # Load a private read-only snapshot. The unique name avoids dlopen path reuse.
     # Keep a descriptor on the snapshot throughout the calls.
@@ -228,7 +254,7 @@ def declarations_for(catalog, tag):
     return list(declared.values())
 
 
-def release_report(current, tag, checkout=None):
+def release_report(current, tag, checkout=None, spec_dir=None):
     valid_tag(tag)
     validate_deliveries(current, checkout)
     repo = current["repository"]
@@ -236,10 +262,10 @@ def release_report(current, tag, checkout=None):
     if release is None or release.get("draft") is True:
         return evaluate_release(current, tag, release, None, None)
     commit = tag_commit(repo, tag)
-    return evaluate_release(current, tag, release, commit, catalog_at(repo, commit))
+    return evaluate_release(current, tag, release, commit, catalog_at(repo, commit), spec_dir)
 
 
-def evaluate_release(current, tag, release, commit, snapshot):
+def evaluate_release(current, tag, release, commit, snapshot, spec_dir=None):
     parsed = valid_tag(tag)
     repo = current["repository"]
     target = declarations_for(current, tag)
@@ -269,12 +295,12 @@ def evaluate_release(current, tag, release, commit, snapshot):
         report.update(coverage="historical-records" if changes else "unknown", changes=changes)
     else:
         declarations = declarations_for(snapshot, tag)
-        receipt = os.environ.get(DESTINATION_RECEIPT) if declarations else None
-        if receipt is None:
+        installation = destination_installation(spec_dir) if declarations and spec_dir is not None else None
+        if installation is not None:
+            changes, plans = classify_tag_catalog(declarations, spec_dir, installation)
+        else:
             changes = [row for row in declarations if row["state"] == "ready"]
             plans = [row for row in declarations if row["state"] == "planned"]
-        else:
-            changes, plans = classify_tag_catalog(declarations, Path(receipt))
         report.update(coverage="tag-catalog", changes=changes, plans=plans)
     return report
 
@@ -366,7 +392,7 @@ def published_snapshots(repo, tags):
     return {tag: (sha, catalogs.get(blobs.get(sha))) for tag, sha in commits.items()}
 
 
-def version_report(catalog, feature, checkout=None):
+def version_report(catalog, feature, checkout=None, spec_dir=None):
     validate_deliveries(catalog, checkout)
     repo = catalog["repository"]
     declarations = [row for row in catalog["deliveries"] if row["requirement"] == feature]
@@ -380,7 +406,7 @@ def version_report(catalog, feature, checkout=None):
     unindexed = 0
     for tag in sorted(releases.keys() | targets):
         commit, snapshot = snapshots.get(tag, (None, None))
-        report = evaluate_release(catalog, tag, releases.get(tag), commit, snapshot)
+        report = evaluate_release(catalog, tag, releases.get(tag), commit, snapshot, spec_dir)
         if "error" in report:
             unverified.append(report)
             continue
@@ -412,5 +438,5 @@ def dispatch(args, catalogs):
     repo = "chrono-harness/chrono-harness-" + short
     require(repo in catalogs, f"unknown product {short}")
     if args.command == "release":
-        return release_report(catalogs[repo], args.tag, catalogs.checkout(repo))
-    return version_report(catalogs[repo], args.requirement, catalogs.checkout(repo))
+        return release_report(catalogs[repo], args.tag, catalogs.checkout(repo), catalogs.folder)
+    return version_report(catalogs[repo], args.requirement, catalogs.checkout(repo), catalogs.folder)

@@ -4,12 +4,8 @@ import ctypes
 import hashlib
 import io
 import json
-import os
 from pathlib import Path
-import shutil
 import subprocess
-import sys
-from tempfile import mkdtemp
 import unittest
 from unittest.mock import patch
 
@@ -57,41 +53,7 @@ def save_json(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
 
 
-def build_native_fixture(root, state, method, source):
-    """Run the registered production compiler. The replay mocks command calls separately."""
-    state.mkdir(exist_ok=True)
-    executable = Path(shutil.which(method["tool"]) or method["tool"]).resolve(strict=True)
-    output = state / releases.DESTINATION_LIBRARY
-    source_arg = str(source.relative_to(root))
-    output_dir = str(state.relative_to(root))
-    argv = [str(executable)]
-    for arg in method["argv"]:
-        if arg == "spec/release_destination.rs":
-            arg = source_arg
-        argv.append(arg.replace("{operation_state}", output_dir))
-    process = subprocess.run(argv, cwd=root, capture_output=True, timeout=120)
-    (state / "verus.stdout").write_bytes(process.stdout)
-    (state / "verus.stderr").write_bytes(process.stderr)
-    save_json(state / "compiler.json", {"argv": argv, "exit": process.returncode,
-                                       "executable_sha256": sha256(executable.read_bytes())})
-    releases.require(process.returncode == 0, f"Verus exited {process.returncode}. See {state / 'verus.stderr'}")
-    report = json.loads(process.stdout)
-    results = report["verification-results"]
-    version = method["output_contract"]
-    releases.require(results["success"] is True and results["errors"] == 0
-                     and results["is-verifying-entire-crate"] is True
-                     and DESTINATION_SYMBOL in {name.split("::")[-1] for name in report["func-details"]}
-                     and {key: report["verus"][key] for key in version} == version,
-                     "wrong verifier output for the release destination")
-    dependency = output.with_suffix(".so.d").read_bytes()
-    source_bytes = source.read_bytes()
-    expected = f"# checksum:sha256={sha256(source_bytes)} file_len:{len(source_bytes)} {source_arg}".encode()
-    releases.require(expected in dependency.splitlines(), "compiler dep-info lacks the source identity")
-    return {"operation": method["operation"], "artifact_sha256": sha256(output.read_bytes()),
-            "dependency_sha256": sha256(dependency), "verifier_stdout_sha256": sha256(process.stdout)}
-
-
-def replay_release(root, state, catalog_bytes, receipt):
+def replay_release(spec_dir, state, catalog_bytes):
     """Replay the regular CLI with fixed GitHub replies and genuine ctypes calls."""
     import query
 
@@ -130,13 +92,9 @@ def replay_release(root, state, catalog_bytes, receipt):
         return function
 
     stdout, stderr = io.StringIO(), io.StringIO()
-    with patch.dict(os.environ):
-        os.environ.pop(releases.DESTINATION_RECEIPT, None)
-        if receipt is not None:
-            os.environ[releases.DESTINATION_RECEIPT] = str(receipt)
-        with patch.object(subprocess, "run", side_effect=gh), patch.object(ctypes.CDLL, "__getitem__", observe), \
-                redirect_stdout(stdout), redirect_stderr(stderr):
-            status = query.main(["release", "main", REPLAY_TAG], folder=root / "spec")
+    with patch.object(subprocess, "run", side_effect=gh), patch.object(ctypes.CDLL, "__getitem__", observe), \
+            redirect_stdout(stdout), redirect_stderr(stderr):
+        status = query.main(["release", "main", REPLAY_TAG], folder=spec_dir)
     releases.require(requested == list(replies), "release fixture did not read the fixed GitHub inputs")
     stdout_bytes = stdout.getvalue().encode("utf-8")
     state.with_suffix(".stdout").write_bytes(stdout_bytes)
@@ -146,98 +104,77 @@ def replay_release(root, state, catalog_bytes, receipt):
     return result, stderr.getvalue()
 
 
-def native_release_check():
-    root = Path(__file__).resolve().parent.parent
-    parent = root / ".chrono-harness/state/spec-release"
-    parent.mkdir(parents=True, exist_ok=True)
-    state = Path(mkdtemp(prefix="attempt-", dir=parent))
-    print(f"SPEC native originals: {state}", flush=True)
+def observe_release(state, catalog_bytes, spec_dir, proof, library_path):
+    """Exercise the ordinary CLI discovery against the admitted compiler original."""
+    installed = spec_dir.parent / releases.DESTINATION_INSTALLATION
+    receipt = installed / "producer.json"
+    match = {"symbol": DESTINATION_SYMBOL, "arg": 1, "result": 1, "artifact_sha256": proof["artifact_sha256"]}
+    expected = {"exit": 0, "calls": [match], "stdout_bytes": 631, "stdout_sha256": REPLAY_STDOUT}
 
-    def git(*args):
-        return subprocess.check_output(["git", *args], cwd=root, timeout=30)
+    def require_observation(result, error):
+        releases.require(result == expected and not error, "the fixed release did not observe the verified native return")
 
-    candidate = git("rev-parse", "HEAD").decode().strip()
-    projects = ".chrono-harness/projects.json"
-    raw = (root / projects).read_bytes()
-    sources = releases.destination_sources(root / "spec")
-    fixed = [projects, *(f"spec/{name}" for name in (*sources, "test_releases.py", "catalog.py", "catalog.json", "sources.json"))]
-    fixed_inputs = {name: sha256(git("show", f"{candidate}:{name}")) for name in fixed}
-    releases.require(all(sha256((root / name).read_bytes()) == digest for name, digest in fixed_inputs.items()),
-                     "native replay requires the committed compiler registration and SPEC inputs")
-    catalog_bytes = git("show", f"{REPLAY_COMMIT}:spec/catalog.json")
-    (state / "tag-catalog.json").write_bytes(catalog_bytes)
-    script = next(script for script in json.loads(raw)["scripts"] if script["id"] == "spec-tests")
-    method = script["actions"]["verify-release-destination"]
-    source = root / "spec/release_destination.rs"
-    proof = build_native_fixture(root, state, method, source)
-    proof.update(candidate=candidate, sources=sources, inputs=fixed_inputs, release_commit=REPLAY_COMMIT,
-                 release_blob=REPLAY_BLOB, observer=script["actions"]["observe-release-destination"]["operation"])
-    receipt = state / "producer.json"
+    bare, error = replay_release(spec_dir, state / "bare", catalog_bytes)
+    releases.require(bare == dict(expected, calls=[]) and not error, "bare CLI differs from the fixed release")
+
+    installed.mkdir(parents=True)
     save_json(receipt, proof)
+    positive, error = replay_release(spec_dir, state / "positive", catalog_bytes)
+    require_observation(positive, error)
 
-    matches = {"symbol": DESTINATION_SYMBOL, "arg": 1, "result": 1, "artifact_sha256": proof["artifact_sha256"]}
-    positive, error = replay_release(root, state / "positive", catalog_bytes, receipt)
-    releases.require(positive == {"exit": 0, "calls": [matches], "stdout_bytes": 631, "stdout_sha256": REPLAY_STDOUT}
-                     and not error, "the fixed release did not observe the verified native return")
-    skipped, error = replay_release(root, state / "skip", catalog_bytes, None)
-    releases.require(skipped == dict(positive, calls=[]) and not error,
-                     "the unconfigured release must preserve the bytes with no native call")
+    # Return identical release bytes through the old path and require the observer to reject them.
+    with patch.object(releases, "destination_installation", return_value=None):
+        bypassed, error = replay_release(spec_dir, state / "bypassed", catalog_bytes)
+    releases.require(bypassed == dict(expected, calls=[]) and not error, "bypass control changed the CLI result")
+    with unittest.TestCase().assertRaisesRegex(ValueError, "did not observe"):
+        require_observation(bypassed, error)
 
-    # A separately compiled library preserves the classifier and exports an extra proved symbol.
-    alternate = state / "alternate"
-    alternate.mkdir()
-    alternate_source = alternate / source.name
-    original = source.read_bytes()
-    marker = b'#[no_mangle]\npub extern "C" fn alternate_marker() -> (value: u8) ensures value == 42 { 42 }\n'
-    alternate_source.write_bytes(original.rstrip()[:-1] + marker + b'}\n')
-    alternate_proof = build_native_fixture(root, alternate, method, alternate_source)
-    releases.require(alternate_proof["artifact_sha256"] != proof["artifact_sha256"], "alternate compiler product is identical")
-    wrong = alternate / receipt.name
-    save_json(wrong, proof)
-
-    missing_product = state / "missing-product"
-    missing_product.mkdir()
-    save_json(missing_product / receipt.name, proof)
-    for case, config, expected in (
+    wrong = dict(proof, library=base64.b64encode(b"wrong library").decode())
+    for case, changed, diagnostic in (
         ("wrong-library", wrong, "unexpected release destination library"),
-        ("missing-product", missing_product / receipt.name, releases.DESTINATION_LIBRARY),
-        ("missing-receipt", state / "absent.json", "absent.json"),
+        ("missing-library", {k: v for k, v in proof.items() if k != "library"}, "missing release destination library"),
+        ("stale-receipt", dict(proof, sources={}), "stale release destination producer or caller"),
+        ("stale-registration", dict(proof, inputs={}), "stale release destination registration"),
     ):
-        rejected, error = replay_release(root, state / case, catalog_bytes, config)
+        save_json(receipt, changed)
+        rejected, error = replay_release(spec_dir, state / case, catalog_bytes)
         releases.require(rejected["exit"] == 2 and not rejected["calls"] and not rejected["stdout_bytes"]
-                         and expected in error, f"{case} was not rejected before invocation")
+                         and diagnostic in error, f"{case} was not rejected before invocation")
+    receipt.unlink()
+    rejected, error = replay_release(spec_dir, state / "missing-receipt", catalog_bytes)
+    releases.require(rejected["exit"] == 2 and not rejected["calls"] and not rejected["stdout_bytes"]
+                     and "producer.json" in error, "missing installed receipt was not rejected")
 
-    changed = state / "changed"
-    changed.mkdir()
-    for name in sources:
-        shutil.copyfile(root / "spec" / name, changed / name)
-    for name in (source.name, "releases.py"):
-        path = changed / name
+    installed.rmdir()
+    binding = spec_dir.parent / ".chrono-harness/bin/chrono-harness"
+    binding.parent.mkdir()
+    binding.symlink_to("registered-runner")
+    rejected, error = replay_release(spec_dir, state / "missing-installation", catalog_bytes)
+    releases.require(rejected["exit"] == 2 and not rejected["calls"] and not rejected["stdout_bytes"]
+                     and "producer.json" in error, "registered host silently lost its installation")
+    installed.mkdir()
+    save_json(receipt, proof)
+    for name in ("release_destination.rs", "releases.py"):
+        path = spec_dir / name
         original = path.read_bytes()
         path.write_bytes(original + b"\n")
-        with patch.object(releases, "__file__", str(changed / "releases.py")):
-            rejected, error = replay_release(root, state / f"stale-{path.stem}", catalog_bytes, receipt)
+        rejected, error = replay_release(spec_dir, state / f"stale-{path.stem}", catalog_bytes)
         path.write_bytes(original)
         releases.require(rejected["exit"] == 2 and not rejected["calls"] and not rejected["stdout_bytes"]
                          and "stale release destination producer or caller" in error, f"changed {name} was not rejected")
 
-    # Exercise all ABI values separately from the observed CLI call.
-    library_path = state / releases.DESTINATION_LIBRARY
     releases.require(sha256(library_path.read_bytes()) == proof["artifact_sha256"], "classifier bytes changed after replay")
     function = ctypes.CDLL(str(library_path)).tag_catalog_destination
     function.argtypes = [ctypes.c_uint8]
     function.restype = ctypes.c_uint8
-    values = [function(value) for value in range(256)]
-    (state / "abi-returns.bin").write_bytes(bytes(values))
-    releases.require(values == [value if value in (1, 2) else 0 for value in range(256)], "ABI classifier mismatch")
-    observation = {"candidate": candidate, "operation": proof["observer"],
-                   "producer_sha256": sha256(receipt.read_bytes()),
-                   "release_invocation_sha256": sha256((state / "positive.json").read_bytes()),
-                   "abi_returns_sha256": sha256(bytes(values)), "abi_inputs": len(values),
-                   "calls": positive["calls"], "stdout_bytes": positive["stdout_bytes"],
-                   "originals": str(state.relative_to(root))}
-    save_json(state / "observation.json", observation)
-    print(json.dumps(observation))
+    values = bytes(function(value) for value in range(256))
+    (state / "abi-returns.bin").write_bytes(values)
+    releases.require(values == bytes(value if value in (1, 2) else 0 for value in range(256)), "ABI classifier mismatch")
+    return {"candidate": proof["candidate"], "operation": "observe.spec-release-destination",
+            "producer_sha256": sha256(receipt.read_bytes()),
+            "release_invocation_sha256": sha256((state / "positive.json").read_bytes()),
+            "abi_returns_sha256": sha256(values), "abi_inputs": len(values),
+            "calls": positive["calls"], "stdout_bytes": positive["stdout_bytes"]}
 
 
 class ReleaseQueryTests(unittest.TestCase):
@@ -509,7 +446,4 @@ class GithubInputTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--native-check"]:
-        native_release_check()
-    else:
-        unittest.main()
+    unittest.main()

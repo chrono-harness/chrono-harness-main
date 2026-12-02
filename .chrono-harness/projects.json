@@ -102,10 +102,10 @@
             "2",
             "--output-json",
             "--compile",
-            "--emit=link={operation_state}/libspec_release.so,dep-info={operation_state}/libspec_release.so.d",
+            "--emit=link=.chrono-harness/state/libspec_release.so,dep-info=.chrono-harness/state/libspec_release.so.d",
             "spec/release_destination.rs",
             "-o",
-            "{operation_state}/libspec_release.so",
+            ".chrono-harness/state/libspec_release.so",
             "-Zchecksum-hash-algorithm=sha256"
           ],
           "output_contract": {

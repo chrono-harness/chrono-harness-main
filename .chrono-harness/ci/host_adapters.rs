@@ -6,15 +6,17 @@ use vstd::prelude::verus;
 use vstd::prelude::*;
 
 verus! {
-/// A mise setup installs tools first and refreshes the rules only when selected.
+/// Install tools, refresh selected rules, then provision the host SPEC consumer.
 pub fn setup_sequence(commands: &[String], instructions: bool) -> (accepted: bool)
-    ensures accepted == (commands.len() == (if instructions { 2usize } else { 1usize })
+    ensures accepted == (commands.len() == (if instructions { 3usize } else { 2usize })
         && commands@[0]@ == "sh .chrono-harness/install-tools.sh"@
-        && (!instructions || commands@[1]@ == "mise exec -- chrono-instructions sync-rules --host-root ."@)),
+        && (!instructions || commands@[1]@ == "mise exec -- chrono-instructions sync-rules --host-root ."@)
+        && commands@[commands.len() - 1]@ == "mise run spec-release-native-check --install-only"@),
 {
-    if commands.len() != (if instructions { 2usize } else { 1usize }) { return false; }
+    if commands.len() != (if instructions { 3usize } else { 2usize }) { return false; }
     commands[0] == "sh .chrono-harness/install-tools.sh".to_string() && (!instructions
         || commands[1] == "mise exec -- chrono-instructions sync-rules --host-root .".to_string())
+        && commands[commands.len() - 1] == "mise run spec-release-native-check --install-only".to_string()
 }
 
 pub fn mise_manifest() -> (s: &'static str) {
@@ -344,10 +346,10 @@ mod native {
             selected
         ));
         let install_only =
-            "[tools]\n[tasks.harness-setup]\nrun = 'sh .chrono-harness/install-tools.sh'";
+            "[tools]\n[tasks.harness-setup]\nrun = ['sh .chrono-harness/install-tools.sh','mise run spec-release-native-check --install-only']";
         assert!(setup_matches(install_only, false));
         assert!(!setup_matches(install_only, true));
-        let reverse = "[tools.'http:chrono-instructions']\n[tasks.harness-setup]\nrun=['mise exec -- chrono-instructions sync-rules --host-root .','sh .chrono-harness/install-tools.sh']";
+        let reverse = "[tools.'http:chrono-instructions']\n[tasks.harness-setup]\nrun=['mise exec -- chrono-instructions sync-rules --host-root .','sh .chrono-harness/install-tools.sh','mise run spec-release-native-check --install-only']";
         assert!(!setup_matches(reverse, true));
         let extra = "[tools]\n[tasks.harness-setup]\nrun = ['sh .chrono-harness/install-tools.sh', 'another-command']";
         assert!(!setup_matches(extra, false));
