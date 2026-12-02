@@ -2,6 +2,7 @@
 """Read the organization's SPEC catalogs at the revisions in sources.json."""
 
 import argparse
+import ctypes
 from collections import defaultdict
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
@@ -24,6 +25,7 @@ class Catalogs(Mapping):
     def __init__(self, folder, checkouts=None, candidates=()):
         self.folder = folder
         self.accepts_id = SPEC_ID.fullmatch
+        self.graph_edge = None
         self.checkouts = checkouts
         path = folder / "sources.json"
         pins = parse_document(path.read_bytes(), path).get("repositories")
@@ -95,15 +97,38 @@ class Catalogs(Mapping):
         return {key: row for repo in self for key, row in self.nodes[repo].items()}
 
 
-def topological_order(graph):
+def topological_order(graph, graph_edge=None):
+    sorter = TopologicalSorter(graph)
+    cycle = None
+    try:
+        sorter.prepare()
+    except CycleError as exc:
+        cycle = exc
+    order = []
+    while sorter.is_active():
+        ready = sorter.get_ready()
+        order.extend(ready)
+        sorter.done(*ready)
+    ranks = {node: i for i, node in enumerate(order, start=1)}
+    blocked = False
     for source, targets in graph.items():
         for target in targets:
-            if target not in graph:
+            if graph_edge is None:
+                if target not in graph:
+                    raise ValueError(f"{source} requires missing SPEC {target}")
+                continue
+            status = graph_edge(target in graph, ranks.get(source, 0), ranks.get(target, 0))
+            if status == 1:
                 raise ValueError(f"{source} requires missing SPEC {target}")
-    try:
-        return list(TopologicalSorter(graph).static_order())
-    except CycleError as exc:
-        raise ValueError("dependency cycle: " + " -> ".join(reversed(exc.args[1]))) from exc
+            if status == 2:
+                blocked = True
+            elif status != 0:
+                raise ValueError(f"{source} requires {target} but its prerequisite was not ordered first")
+    if cycle is not None:
+        raise ValueError("dependency cycle: " + " -> ".join(reversed(cycle.args[1]))) from cycle
+    if blocked or len(ranks) != len(graph):
+        raise ValueError("topological order omitted a requirement")
+    return order
 
 
 def related_nodes(root, neighbors):
@@ -153,7 +178,7 @@ def graph_query(args, catalogs):
             todo.extend((identifier, target) for target in graph[identifier])
     else:
         graph = {name: row["requires"] for name, row in catalogs.all_nodes().items()}
-    order = topological_order(graph)
+    order = topological_order(graph, catalogs.graph_edge)
     if args.command == "check":
         return {"repositories": len(catalogs), "requirements": len(graph),
                 "requires_edges": sum(len(targets) for targets in graph.values())}
@@ -201,8 +226,12 @@ def main(argv=None, folder=None):
             else:
                 with releases.verified_library(catalogs.folder, installation) as library:
                     step = releases.byte_function(library, "spec_id_step", 2)
-
                     catalogs.accepts_id = verified_id_validator(step)
+                    if args.command in {"needs", "impact", "check"}:
+                        edge = library.spec_graph_edge
+                        edge.argtypes = [ctypes.c_uint8, ctypes.c_uint64, ctypes.c_uint64]
+                        edge.restype = ctypes.c_uint8
+                        catalogs.graph_edge = edge
                     result = graph_query(args, catalogs)
         if args.command == "show" and args.format == "text":
             row = result["requirement"]

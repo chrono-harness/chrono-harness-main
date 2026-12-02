@@ -73,6 +73,52 @@ def node(name, *requires):
 def catalog(owner, *rows):
     return {"schema": 2, "repository": PREFIX + owner, "requirements": list(rows), "deliveries": []}
 
+def observe_graph_query(folder, artifact_sha256):
+    """Run the graph CLI against staged JSON and record the actual ranked edges."""
+    calls = []
+    original = ctypes.CDLL.__getitem__
+
+    def observe(library, symbol):
+        function = original(library, symbol)
+        if symbol == "spec_graph_edge":
+            if hashlib.sha256(Path(library._name).read_bytes()).hexdigest() != artifact_sha256:
+                raise ValueError("graph query loaded a different compiler product")
+
+            def record(result, function, args):
+                calls.append(result)
+                return result
+
+            function.errcheck = record
+        return function
+
+    # The caller owns this temporary, installed host. Exercise the ordinary JSON
+    # decoder and CLI without relying on a remote repository or mutable graph.
+    (folder / "sources.json").write_text(json.dumps({"schema": 1, "repositories": {}}))
+    leaf = node("main/base")
+    top = node("main/product", "main/base")
+    cases = [
+        (["needs", "main/product"], [leaf, top], [0], None),
+        (["impact", "main/base"], [leaf, top], [0], None),
+        (["check"], [leaf, top], [0], None),
+        (["check"], [top], [1], "requires missing SPEC main/base"),
+        (["check"], [node("main/base", "main/product"), top], [2, 2], "dependency cycle:"),
+    ]
+    with patch.object(ctypes.CDLL, "__getitem__", observe):
+        for argv, nodes, expected, error in cases:
+            (folder / "catalog.json").write_text(json.dumps(catalog("main", *nodes)))
+            stdout, stderr = io.StringIO(), io.StringIO()
+            before = len(calls)
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                status = query.main(argv, folder)
+            if calls[before:] != expected or status != (2 if error else 0):
+                raise ValueError(f"{argv} returned {status} with graph edge results {calls[before:]}")
+            if error:
+                if error not in stderr.getvalue() or stdout.getvalue():
+                    raise ValueError(f"{argv} lost its graph diagnostic")
+            elif not json.loads(stdout.getvalue()) or stderr.getvalue():
+                raise ValueError(f"{argv} did not return a graph result")
+    return {"cases": len(cases), "edge_results": calls, "artifact_sha256": artifact_sha256}
+
 
 class QueryTests(unittest.TestCase):
     def setUp(self):

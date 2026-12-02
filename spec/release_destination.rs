@@ -56,4 +56,40 @@ pub extern "C" fn spec_id_step(prefix: u8, b: u8) -> (next: u8)
     }
 }
 
+/// A positive rank names a vertex emitted by the topological sorter. Zero
+/// means the vertex could not be emitted. A missing target is reported first.
+#[no_mangle]
+pub extern "C" fn spec_graph_edge(known: u8, source: u64, target: u64) -> (status: u8)
+    ensures
+        status == 0 <==> known == 1 && 0 < target < source,
+        status == 1 <==> known != 1,
+        status == 2 <==> known == 1 && (source == 0 || target == 0),
+        status == 3 <==> known == 1 && source > 0 && target >= source,
+{
+    if known != 1 { 1 }
+    else if source == 0 || target == 0 { 2 }
+    else if target >= source { 3 }
+    else { 0 }
+}
+
+/// In the reported dependency direction, ranks fall strictly along every
+/// accepted edge. A nonempty path of accepted edges cannot return to its start.
+pub proof fn accepted_path_has_distinct_ends(ranks: Seq<u64>)
+    requires
+        ranks.len() >= 2,
+        forall|i: int| 0 <= i < ranks.len() - 1 ==> ranks[i + 1] < #[trigger] ranks[i],
+    ensures ranks.last() < ranks.first(),
+    decreases ranks.len(),
+{
+    if ranks.len() > 2 {
+        let tail = ranks.drop_first();
+        assert forall|i: int| 0 <= i < tail.len() - 1 implies tail[i + 1] < #[trigger] tail[i] by {
+            assert(ranks[(i + 1) + 1] < ranks[i + 1]);
+        }
+        accepted_path_has_distinct_ends(tail);
+        assert(tail.last() == ranks.last());
+    }
+    assert(ranks[1] < ranks[0]);
+}
+
 }
