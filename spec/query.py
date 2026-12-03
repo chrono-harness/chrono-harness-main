@@ -3,6 +3,7 @@
 
 import argparse
 import ctypes
+from contextlib import nullcontext
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from graphlib import CycleError, TopologicalSorter
@@ -21,14 +22,14 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
 class Catalogs(Mapping):
-    def __init__(self, folder, checkouts=None, candidates=()):
+    def __init__(self, folder, checkouts=None, candidates=(), policy=DEFAULT_POLICY):
         self.folder = folder
-        self.policy = DEFAULT_POLICY
+        self.policy = policy
         self.graph_edge = None
         self.impact_member = lambda root, prerequisite: root or prerequisite
         self.checkouts = checkouts
         path = folder / "sources.json"
-        pins = parse_document(path.read_bytes(), path).get("repositories")
+        pins = parse_document(path.read_bytes(), path, policy=self.policy).get("repositories")
         if not isinstance(pins, dict) or MAIN in pins:
             raise ValueError(f"{path}: expected external repositories with fixed commits")
         for repo, sha in pins.items():
@@ -73,7 +74,7 @@ class Catalogs(Mapping):
         doc = parse_document(raw, source, schemas=(2,), policy=self.policy)
         try:
             self.nodes[repo] = index_requirements(doc, repo, self.policy)
-            releases.validate_deliveries(doc, checkout)
+            releases.validate_deliveries(doc, checkout, self.policy)
         except ValueError as exc:
             raise ValueError(f"{source}: {exc}") from exc
         self.loaded[repo] = doc
@@ -203,25 +204,23 @@ def main(argv=None, folder=None):
     releases.register_commands(commands)
     args = parser.parse_args(argv)
     try:
-        catalogs = Catalogs(folder or Path(__file__).resolve().parent, args.checkouts,
-                            candidates=getattr(args, "candidate", ()))
-        if args.command in {"release", "versions"}:
-            result = releases.dispatch(args, catalogs)
-        else:
-            installation = releases.destination_installation(catalogs.folder)
-            if installation is None or (args.command == "list" and args.product is None):
-                result = graph_query(args, catalogs)
+        folder = folder or Path(__file__).resolve().parent
+        installation = releases.destination_installation(folder)
+        consumer = installation is not None and (args.command != "list" or args.product is not None)
+        with (releases.verified_library(folder, installation) if consumer else nullcontext(None)) as library:
+            policy = CatalogPolicy.from_library(library, releases.byte_function) if library is not None else DEFAULT_POLICY
+            catalogs = Catalogs(folder, args.checkouts, candidates=getattr(args, "candidate", ()), policy=policy)
+            if args.command in {"release", "versions"}:
+                result = releases.dispatch(args, catalogs, library)
             else:
-                with releases.verified_library(catalogs.folder, installation) as library:
-                    catalogs.policy = CatalogPolicy.from_library(library, releases.byte_function)
-                    if args.command in {"needs", "impact", "check"}:
-                        edge = library.spec_graph_edge
-                        edge.argtypes = [ctypes.c_uint8, ctypes.c_uint64, ctypes.c_uint64]
-                        edge.restype = ctypes.c_uint8
-                        catalogs.graph_edge = edge
-                    if args.command == "impact":
-                        catalogs.impact_member = releases.byte_function(library, "spec_impact_member", 2)
-                    result = graph_query(args, catalogs)
+                if library is not None and args.command in {"needs", "impact", "check"}:
+                    edge = library.spec_graph_edge
+                    edge.argtypes = [ctypes.c_uint8, ctypes.c_uint64, ctypes.c_uint64]
+                    edge.restype = ctypes.c_uint8
+                    catalogs.graph_edge = edge
+                if library is not None and args.command == "impact":
+                    catalogs.impact_member = releases.byte_function(library, "spec_impact_member", 2)
+                result = graph_query(args, catalogs)
         if args.command == "show" and args.format == "text":
             row = result["requirement"]
             print(f"{row['title']} ({row['id']})", row["behavior"], sep="\n\n")

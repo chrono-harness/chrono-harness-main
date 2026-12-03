@@ -104,6 +104,93 @@ def replay_release(spec_dir, state, catalog_bytes):
     return result, stderr.getvalue()
 
 
+def observe_release_history(spec_dir, artifact_sha256):
+    """Exercise both public query directions with fixed GitHub replies."""
+    import query
+
+    feature = "main/spec-tracking"
+    other = "v9.0.0"
+    different_commit = "2" * 40
+    path = spec_dir / "catalog.json"
+    original = path.read_bytes()
+    catalog_doc = json.loads(original)
+    row = next(row for row in catalog_doc["deliveries"]
+               if row["requirement"] == feature and row["tag"] == REPLAY_TAG)
+    historical = dict(row, state="historical", source_commit=REPLAY_COMMIT)
+    catalog_doc["deliveries"] = [historical]
+
+    def publication(tag):
+        return dict(tag_name=tag, draft=False, prerelease=False, target_commitish="dev",
+                    published_at="2026-12-01T18:01:11Z",
+                    html_url=f"https://github.com/{REPLAY_REPO}/releases/tag/{tag}")
+
+    def gh(argv, *, text, capture_output):
+        assert argv[:4] == ["gh", "api", "--hostname", "github.com"] and text and capture_output
+        route = argv[4]
+        if route == "--paginate" and argv[5] == f"repos/{REPLAY_REPO}/releases?per_page=100":
+            output = "\n".join(json.dumps(publication(tag)) for tag in (REPLAY_TAG, other))
+        elif route == "graphql":
+            expression = argv[6]
+            if f"refs/tags/{REPLAY_TAG}^{{commit}}" in expression and f"refs/tags/{other}^{{commit}}" in expression:
+                objects = {q: {"__typename": "Commit", "oid": REPLAY_COMMIT} for q in ("q0", "q1")}
+            elif f"{REPLAY_COMMIT}:spec" in expression:
+                objects = {"q0": None}
+            else:
+                raise AssertionError(expression)
+            output = json.dumps({"data": {"repository": objects}})
+        else:
+            replies = {
+                f"repos/{REPLAY_REPO}/releases/tags/{REPLAY_TAG}": publication(REPLAY_TAG),
+                f"repos/{REPLAY_REPO}/git/ref/tags/{REPLAY_TAG}": {
+                    "ref": f"refs/tags/{REPLAY_TAG}", "object": {"type": "commit", "sha": different_commit}},
+                f"repos/{REPLAY_REPO}/git/trees/{different_commit}": {"truncated": False, "tree": []},
+            }
+            output = json.dumps(replies[route])
+        return subprocess.CompletedProcess(argv, 0, output, "")
+
+    calls = []
+    lookup = ctypes.CDLL.__getitem__
+
+    def observe(library, symbol):
+        fn = lookup(library, symbol)
+        if symbol in ("spec_historical_source", "spec_version_destination"):
+            def returned(result, _function, args):
+                calls.append([symbol, list(args), result, sha256(Path(library._name).read_bytes())])
+                return result
+            fn.errcheck = returned
+        return fn
+
+    checks = unittest.TestCase()
+    try:
+        save_json(path, catalog_doc)
+        with patch.object(subprocess, "run", side_effect=gh), patch.object(ctypes.CDLL, "__getitem__", observe):
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                checks.assertEqual(query.main(["versions", feature], folder=spec_dir), 0, stderr.getvalue())
+            report = json.loads(stdout.getvalue())
+            checks.assertEqual(report["releases_without_catalog"], 2)
+            checks.assertEqual(report["unverified_releases"], [])
+            checks.assertEqual([item["tag"] for item in report["versions"]], [REPLAY_TAG])
+            checks.assertEqual(report["versions"][0]["changes"], [historical])
+            checks.assertEqual(report["versions"][0]["coverage"], "historical-records")
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                checks.assertEqual(query.main(["release", "main", REPLAY_TAG], folder=spec_dir), 2)
+            checks.assertEqual(stdout.getvalue(), "")
+            checks.assertIn("historical commit differs from tag", stderr.getvalue())
+    finally:
+        path.write_bytes(original)
+
+    expected = [
+        ["spec_historical_source", [1, 1], 1, artifact_sha256],
+        ["spec_version_destination", [0, 1, 0, 1], 1, artifact_sha256],
+        ["spec_version_destination", [0, 0, 0, 0], 0, artifact_sha256],
+        ["spec_historical_source", [1, 0], 2, artifact_sha256],
+    ]
+    checks.assertEqual(calls, expected)
+    return calls
+
+
 def observe_release(state, catalog_bytes, spec_dir, proof, library_path):
     """Exercise the ordinary CLI discovery against the admitted compiler original."""
     installed = spec_dir.parent / releases.DESTINATION_INSTALLATION
@@ -186,7 +273,8 @@ def observe_release(state, catalog_bytes, spec_dir, proof, library_path):
             "producer_sha256": sha256(receipt.read_bytes()),
             "release_invocation_sha256": sha256((state / "positive.json").read_bytes()),
             "abi_returns_sha256": sha256(values), "abi_inputs": len(values),
-            "calls": positive["calls"], "stdout_bytes": positive["stdout_bytes"]}
+            "calls": positive["calls"], "stdout_bytes": positive["stdout_bytes"],
+            "history_calls": observe_release_history(spec_dir, proof["artifact_sha256"])}
 
 
 class ReleaseQueryTests(unittest.TestCase):
@@ -292,7 +380,7 @@ class ReleaseQueryTests(unittest.TestCase):
         result = releases.version_report(pinned, ID)
         self.assertEqual([(x["tag"], x["publication"]) for x in result["versions"]],
                          [(TAG, "draft"), (missing, "unknown")])
-        self.snapshots.assert_called_once_with(REPO, [])
+        self.snapshots.assert_called_once_with(REPO, [], releases.DEFAULT_POLICY)
 
     def test_draft_missing_and_mismatched_release(self):
         doc = catalog()

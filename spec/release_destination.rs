@@ -30,6 +30,30 @@ pub extern "C" fn tag_catalog_destination(state: u8) -> (destination: u8)
     }
 }
 
+/// For a published tag without a catalog, only its matching historical
+/// declaration supplies changes. A disagreement with the tag commit is an error.
+#[no_mangle]
+pub extern "C" fn spec_historical_source(historical: u8, same_commit: u8) -> (outcome: u8)
+    ensures
+        outcome == 0 <==> historical != 1,
+        outcome == 1 <==> historical == 1 && same_commit == 1,
+        outcome == 2 <==> historical == 1 && same_commit != 1,
+{
+    if historical != 1 { 0 } else if same_commit == 1 { 1 } else { 2 }
+}
+
+/// Classify one release in the reverse query after restricting the rows to
+/// the requested requirement. An invalid immutable catalog stays unverified.
+#[no_mangle]
+pub extern "C" fn spec_version_destination(invalid: u8, change: u8, plan: u8, declared: u8) -> (outcome: u8)
+    ensures
+        outcome == 2 <==> invalid == 1,
+        outcome == 1 <==> invalid != 1 && (change == 1 || plan == 1 || declared == 1),
+        outcome == 0 <==> invalid != 1 && change != 1 && plan != 1 && declared != 1,
+{
+    if invalid == 1 { 2 } else if change == 1 || plan == 1 || declared == 1 { 1 } else { 0 }
+}
+
 pub const LOWER_A: u8 = 97;
 pub const LOWER_Z: u8 = 122;
 pub const DIGIT_0: u8 = 48;
