@@ -49,7 +49,7 @@ def observe_product(state, method, runner, candidate, sources, verus, process, s
     output = argv[10]
     source = Path(argv[8])
     compiled_sources = []
-    for path in (source, source.with_name("catalog.py")):
+    for path in (source, *(source.with_name(name) for name in releases.COMPILED_ADAPTERS)):
         raw = (state / path).read_bytes()
         releases.require(sha256(raw) == sources[path.name], f"{path} differs from the candidate")
         compiled_sources.append({"path": list(os.fsencode(path)), "sha256": list(sources[path.name].encode()),
@@ -98,7 +98,7 @@ def produce(state, method, runner, candidate, sources):
     output = argv[10]
     source = Path(argv[8])
     (state / source.parent).mkdir(parents=True)
-    for path in (source, source.with_name("catalog.py")):
+    for path in (source, *(source.with_name(name) for name in releases.COMPILED_ADAPTERS)):
         raw = (ROOT / path).read_bytes()
         releases.require(sha256(raw) == sources[path.name], f"{path} changed before compilation")
         (state / path).write_bytes(raw)
@@ -189,7 +189,7 @@ def main():
     projects = (ROOT / PROJECTS).read_bytes()
     method, = (action for script in json.loads(projects)["scripts"] for action in script["actions"].values()
                if action["operation"] == PRODUCER)
-    sources = releases.destination_sources(ROOT / "spec")
+    sources = releases.destination_sources(ROOT / "spec", include_tests=True)
     state = ROOT / ".chrono-harness/state/spec-release" / f"native-{uuid4().hex}"
 
     inputs = [PROJECTS, *(f"spec/{name}" for name in sources)]
@@ -197,7 +197,7 @@ def main():
         from test_query import observe_graph_query, observe_identifier_query
         from test_releases import REPLAY_COMMIT, observe_release, replay_release
 
-        inputs.extend(("spec/test_query.py", "spec/test_releases.py", "spec/catalog.json", "spec/sources.json"))
+        inputs.extend(("spec/catalog.json", "spec/sources.json"))
         tag_catalog = git("show", f"{REPLAY_COMMIT}:spec/catalog.json")
     input_digests = {name: sha256((ROOT / name).read_bytes()) for name in inputs}
     dirty = git("status", "--porcelain", "--untracked-files=all", "--", *inputs)
@@ -213,6 +213,8 @@ def main():
         library, record = consume(args.producer_directory, method, runner, candidate, sources)
     else:
         library, record = produce(state, method, runner, candidate, sources)
+    with releases.artifact_library(base64.b64decode(record["library"]), record["artifact_sha256"]) as compiled:
+        releases.check_adapter_sources(compiled, ROOT / "spec", releases.COMPILED_ADAPTERS)
     record["inputs"] = input_digests
     data = (json.dumps(record, indent=2) + "\n").encode()
     releases.require(len(data) <= LIMIT, "release destination receipt exceeds the installation limit")
@@ -233,7 +235,7 @@ def main():
             observation["spec_graph"] = observe_graph_query(spec_dir, record["artifact_sha256"])
         releases.require(all(sha256((ROOT / name).read_bytes()) == digest for name, digest in input_digests.items())
                          and (ROOT / PROJECTS).read_bytes() == projects
-                         and releases.destination_sources(ROOT / "spec") == sources
+                         and releases.destination_sources(ROOT / "spec", include_tests=True) == sources
                          and git("rev-parse", "HEAD").decode().strip() == head,
                          "SPEC inputs changed before installation")
         receipt = stage / "producer.json"

@@ -2,16 +2,37 @@ use vstd::prelude::*;
 
 verus! {
 
-/// The Python caller checks its running adapter against the compiler input
-/// bound to the same catalog decisions. A negative result marks end of input.
+pub open spec fn adapter_text(kind: u8) -> Seq<char> {
+    match kind {
+        0 => include_str!("catalog.py")@,
+        1 => include_str!("prepare_release.py")@,
+        2 => include_str!("query.py")@,
+        3 => include_str!("releases.py")@,
+        4 => include_str!("test_query.py")@,
+        5 => include_str!("test_releases.py")@,
+        _ => ""@,
+    }
+}
+
+/// Callers compare the deployed adapter with the UTF-8 source seen by the
+/// verified compiler. A negative result marks the end of its input.
 #[no_mangle]
-pub extern "C" fn spec_catalog_adapter_byte(index: usize) -> (value: i16)
+pub extern "C" fn spec_adapter_byte(kind: u8, index: usize) -> (value: i16)
     ensures ({
-        let bytes = vstd::utf8::encode_utf8(include_str!("catalog.py")@);
+        let bytes = vstd::utf8::encode_utf8(adapter_text(kind));
         if index < bytes.len() { value == bytes[index as int] as int } else { value == -1 }
     }),
 {
-    let bytes = include_str!("catalog.py").as_bytes();
+    let source = match kind {
+        0 => include_str!("catalog.py"),
+        1 => include_str!("prepare_release.py"),
+        2 => include_str!("query.py"),
+        3 => include_str!("releases.py"),
+        4 => include_str!("test_query.py"),
+        5 => include_str!("test_releases.py"),
+        _ => "",
+    };
+    let bytes = source.as_bytes();
     if index < bytes.len() { bytes[index] as i16 } else { -1 }
 }
 

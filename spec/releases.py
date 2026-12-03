@@ -29,12 +29,14 @@ DESTINATION_OPERATION = "verify.spec-release-destination"
 DESTINATION_INSTALLATION = Path(".chrono-harness/state/spec-release/installed")
 DESTINATION_PROJECTS = ".chrono-harness/projects.json"
 DESTINATION_RECORD_LIMIT = 8 * 1024 * 1024
-DESTINATION_SOURCES = ("release_destination.rs", "prepare_release.py", "releases.py", "query.py", "catalog.py")
+COMPILED_ADAPTERS = ("catalog.py", "prepare_release.py", "query.py", "releases.py", "test_query.py", "test_releases.py")
+RUNTIME_ADAPTERS = ("catalog.py", "query.py", "releases.py")
+DESTINATION_SOURCES = ("release_destination.rs", "prepare_release.py", *RUNTIME_ADAPTERS)
 
 
-def destination_sources(spec_dir):
+def destination_sources(spec_dir, include_tests=False):
     return {name: hashlib.sha256((spec_dir / name).read_bytes()).hexdigest()
-            for name in DESTINATION_SOURCES}
+            for name in (("release_destination.rs", *COMPILED_ADAPTERS) if include_tests else DESTINATION_SOURCES)}
 
 
 def destination_installation(spec_dir):
@@ -59,7 +61,8 @@ def verified_library(spec_dir, installation):
     receipt = parse_document(raw, receipt_path)
     require(receipt.get("operation") == DESTINATION_OPERATION,
             "invalid release destination receipt")
-    require(receipt.get("sources") == destination_sources(spec_dir),
+    require(isinstance(receipt.get("sources"), dict) and
+            all(receipt["sources"].get(name) == digest for name, digest in destination_sources(spec_dir).items()),
             "stale release destination producer or caller")
     projects = (spec_dir.parent / DESTINATION_PROJECTS).read_bytes()
     inputs = receipt.get("inputs")
@@ -71,6 +74,24 @@ def verified_library(spec_dir, installation):
     require(digest == receipt.get("artifact_sha256") and len(artifact) == receipt.get("artifact_length"),
             "unexpected release destination library")
 
+    with artifact_library(artifact, digest) as library:
+        check_adapter_sources(library, spec_dir, RUNTIME_ADAPTERS)
+        yield library
+
+
+def check_adapter_sources(library, directory, names):
+    read_byte = library.spec_adapter_byte
+    read_byte.argtypes = [ctypes.c_uint8, ctypes.c_size_t]
+    read_byte.restype = ctypes.c_int16
+    for name in names:
+        kind = COMPILED_ADAPTERS.index(name)
+        source = (directory / name).read_bytes()
+        require(read_byte(kind, len(source)) == -1 and all(read_byte(kind, i) == b for i, b in enumerate(source)),
+                f"installed {name} differs from the compiler input")
+
+
+@contextmanager
+def artifact_library(artifact, digest):
     from tempfile import TemporaryDirectory
 
     # Load a private read-only snapshot. The unique name avoids dlopen path reuse.
@@ -82,12 +103,6 @@ def verified_library(spec_dir, installation):
         with path.open("rb") as opened:
             identity = os.fstat(opened.fileno())
             library = ctypes.CDLL(str(path))
-            adapter = (spec_dir / "catalog.py").read_bytes()
-            read_byte = library.spec_catalog_adapter_byte
-            read_byte.argtypes = [ctypes.c_size_t]
-            read_byte.restype = ctypes.c_int16
-            require(read_byte(len(adapter)) == -1 and all(read_byte(i) == b for i, b in enumerate(adapter)),
-                    "installed catalog adapter differs from the compiler input")
             yield library
             require(os.path.samestat(identity, path.stat()) and hashlib.sha256(opened.read()).hexdigest() == digest,
                     "release destination library changed during invocation")
