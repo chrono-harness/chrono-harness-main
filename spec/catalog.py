@@ -20,9 +20,8 @@ class CatalogReadError(ValueError):
 def read_fixed_catalog(repo, sha, checkout=None):
     source = f"{repo}@{sha}:spec/catalog.json"
     if checkout is None:
-        command = ["gh", "api", "--hostname", "github.com", "-H",
-                   "Accept: application/vnd.github.raw+json",
-                   f"repos/{repo}/contents/spec/catalog.json?ref={sha}"]
+        command = ["curl", "--disable", "--proto", "=https", "--fail", "--silent", "--show-error",
+                   f"https://raw.githubusercontent.com/{repo}/{sha}/spec/catalog.json"]
     else:
         command = ["git", "-C", str(checkout), "show", f"{sha}:spec/catalog.json"]
     result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)

@@ -14,7 +14,7 @@
 
 添加项目文件时，在 [FILEMAP.json](FILEMAP.json) 登记路径、负责方和直接依赖，在 [projects.json](projects.json) 登记原生检查执行的操作。未登记的新文件会导致检查失败。
 
-改动 SPEC 目录、跨仓索引或查询程序时，运行 `mise run spec-check`。它使用 Python 3.9 或更新版本、GitHub CLI 及现有的公开仓读取权限，先执行查询的行为测试，再验证索引列出的固定目录和全部前置依赖。返回非零时按输出中的仓库、提交或条款定位错误。
+改动 SPEC 目录、跨仓索引或查询程序时，运行 `mise run spec-check`。它使用 Python 3.9 或更新版本和 curl 从公开仓读取固定提交，先执行查询的行为测试，再验证索引列出的固定目录和全部前置依赖。返回非零时按输出中的仓库、提交或条款定位错误。
 
 原生 SPEC 计划中的 `verify.spec-entrypoints` 用 Verus 对照实际工作流和 mise 配方的固定写法，核验触发范围、只读权限和命令顺序。GitHub Actions 与 mise 分别解释配置。此证明覆盖两份配方，Python 查询和测试的行为证据来自 `test.spec`。
 

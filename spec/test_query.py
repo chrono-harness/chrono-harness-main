@@ -243,8 +243,9 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(set(result["related"]), {"pr/watch", "pr/check", "pr/base"})
         self.assertEqual(len(result["edges"]), 4)
         self.assertEqual(self.command.call_count, 1)
-        self.assertIn(f"repos/{PREFIX}pr/contents/spec/catalog.json?ref={PIN}",
-                      self.command.call_args.args[0])
+        self.assertEqual(self.command.call_args.args[0],
+                         ["curl", "--disable", "--proto", "=https", "--fail", "--silent", "--show-error",
+                          f"https://raw.githubusercontent.com/{PREFIX}pr/{PIN}/spec/catalog.json"])
         code, body, _ = self.call("impact", "pr/base")
         self.assertEqual(code, 0)
         self.assertEqual(set(json.loads(body)["related"]), {"pr/watch", "pr/check", "main/user"})
