@@ -50,7 +50,7 @@ python3 spec/query.py check --candidate pr ../chrono-harness-pr/spec/catalog.jso
 
 产品 PR 合入后，将组织入口的 `spec/sources.json` 更新到该产品的落地提交；涉及多个负责仓时，在同一索引变更中更新所有相关提交。索引固定每个外部产品的完整 Git SHA，本仓目录来自入口仓同一检出。条款增删及依赖修改由 `mise run spec-check` 检查。重复 ID、错误归属、悬空依赖、环或不符合协议的条款会报错。
 
-查询需要 Python 3.9 或更新版本。在线使用 `gh` 读取现役产品仓。`list PRODUCT` 和 `show` 仅读该产品，`needs` 按需加载前置仓，`impact` 与 `check` 读取全图。成功退出 0，输入或校验失败退出 2。已有产品检出时，离线查询可通过固定 Git 对象重现同一张图。
+查询需要 Python 3.9 或更新版本。在线使用 `curl` 读取索引中公开产品仓在固定提交的原始目录。版本查询使用 `gh` 读取 GitHub Release 和 Git 元数据。`list PRODUCT` 和 `show` 仅读该产品，`needs` 按需加载前置仓，`impact` 与 `check` 读取全图。成功退出 0，输入或校验失败退出 2。已有产品检出时，离线查询可通过固定 Git 对象重现同一张图。
 
 ```sh
 python3 spec/query.py --checkouts /path/to/product-checkouts check

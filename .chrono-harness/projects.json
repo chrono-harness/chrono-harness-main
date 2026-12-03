@@ -1,0 +1,154 @@
+{
+  "schema_version": 2,
+  "status": "active",
+  "owners": [
+    "host",
+    "installer",
+    "host-installation",
+    "spec",
+    "spec-tests"
+  ],
+  "projects": [],
+  "scripts": [
+    {
+      "id": "installer",
+      "language": "sh",
+      "path": ".chrono-harness/install-tools.sh",
+      "test_script": "host-installation",
+      "actions": {
+        "install": {
+          "operation": "install.host",
+          "tool": "mise",
+          "argv": [
+            "run",
+            "harness-setup"
+          ]
+        }
+      }
+    },
+    {
+      "id": "host-installation",
+      "language": "sh",
+      "path": ".chrono-harness/check-installation.sh",
+      "tests_for": "installer",
+      "actions": {
+        "check-rules": {
+          "operation": "check.instruction-rules",
+          "tool": "chrono-instructions",
+          "argv": ["rules", "--host-root", "."]
+        },
+        "execute": {
+          "operation": "verify.host-installation",
+          "tool": "sh",
+          "argv": [
+            ".chrono-harness/check-installation.sh"
+          ]
+        },
+        "verify-adapters": {
+          "operation": "verify.host-adapters",
+          "tool": "verus",
+          "argv": [
+            "--crate-type=lib",
+            "--no-cheating",
+            "--no-external-by-default",
+            "--num-threads",
+            "2",
+            "--output-json",
+            "--compile",
+            "--emit=link={operation_state}/verify.host-adapters.rlib,dep-info={operation_state}/verify.host-adapters.rlib.d",
+            ".chrono-harness/ci/host_adapters.rs",
+            "-o",
+            "{operation_state}/verify.host-adapters.rlib",
+            "-Zchecksum-hash-algorithm=sha256"
+          ],
+          "output_contract": {
+            "version": "0.2026.04.24.f8e1704",
+            "commit": "f8e17045c4ac17a02e566b8997070f2eecc255be"
+          }
+        }
+      }
+    },
+    {
+      "id": "spec",
+      "language": "python",
+      "path": "spec/query.py",
+      "test_script": "spec-tests",
+      "actions": {
+        "validate": {
+          "operation": "check.spec-catalog",
+          "tool": "python3",
+          "argv": [
+            "-B",
+            "spec/query.py",
+            "check"
+          ]
+        }
+      }
+    },
+    {
+      "id": "spec-tests",
+      "language": "python",
+      "path": "spec/test_query.py",
+      "tests_for": "spec",
+      "actions": {
+        "verify-release-destination": {
+          "operation": "verify.spec-release-destination",
+          "tool": "verus",
+          "argv": [
+            "--crate-type=cdylib",
+            "--no-cheating",
+            "--no-external-by-default",
+            "--num-threads",
+            "2",
+            "--output-json",
+            "--compile",
+            "--emit=link={operation_state}/verify.spec-release-destination.so,dep-info={operation_state}/verify.spec-release-destination.so.d",
+            "spec/release_destination.rs",
+            "-o",
+            "{operation_state}/verify.spec-release-destination.so",
+            "-Zchecksum-hash-algorithm=sha256"
+          ],
+          "output_contract": {
+            "version": "0.2026.04.24.f8e1704",
+            "commit": "f8e17045c4ac17a02e566b8997070f2eecc255be"
+          }
+        },
+        "observe-release-destination": {
+          "operation": "observe.spec-release-destination",
+          "tool": "mise",
+          "argv": ["run", "spec-release-native-check", "--producer-directory", "{operation_state}"]
+        },
+        "verify-entrypoints": {
+          "operation": "verify.spec-entrypoints",
+          "tool": "verus",
+          "argv": [
+            "--crate-type=lib",
+            "--no-cheating",
+            "--no-external-by-default",
+            "--num-threads",
+            "2",
+            "--output-json",
+            "--compile",
+            "--emit=link={operation_state}/verify.spec-entrypoints.rlib,dep-info={operation_state}/verify.spec-entrypoints.rlib.d",
+            "spec/entrypoints.rs",
+            "-o",
+            "{operation_state}/verify.spec-entrypoints.rlib",
+            "-Zchecksum-hash-algorithm=sha256"
+          ],
+          "output_contract": {
+            "version": "0.2026.04.24.f8e1704",
+            "commit": "f8e17045c4ac17a02e566b8997070f2eecc255be"
+          }
+        },
+        "execute": {
+          "operation": "test.spec",
+          "tool": "mise",
+          "argv": [
+            "run",
+            "spec-check"
+          ]
+        }
+      }
+    }
+  ]
+}

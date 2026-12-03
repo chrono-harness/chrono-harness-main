@@ -1,16 +1,22 @@
 """Query product deliveries against published tags and their fixed Git contents."""
 
 import base64
+import ctypes
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Callable
 import hashlib
 import json
+import os
+from pathlib import Path
 import re
 import subprocess
 from urllib.parse import quote, unquote, urlsplit
 
 if __package__:
-    from .catalog import CatalogReadError, index_requirements, parse_document, read_fixed_catalog
+    from .catalog import CatalogPolicy, CatalogReadError, DEFAULT_POLICY, index_requirements, parse_document, read_fixed_catalog
 else:
-    from catalog import CatalogReadError, index_requirements, parse_document, read_fixed_catalog
+    from catalog import CatalogPolicy, CatalogReadError, DEFAULT_POLICY, index_requirements, parse_document, read_fixed_catalog
 
 
 NUM = r"(?:0|[1-9][0-9]*)"
@@ -18,6 +24,135 @@ PRE = rf"(?:{NUM}|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
 TAG = re.compile(rf"v{NUM}\.{NUM}\.{NUM}(?:-(?P<pre>{PRE}(?:\.{PRE})*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
 OID = re.compile(r"[0-9a-f]{40}")
 CHANGES = {"added", "changed", "fixed", "removed"}
+DESTINATION_LIBRARY = "libspec_release.so"
+DESTINATION_OPERATION = "verify.spec-release-destination"
+DESTINATION_INSTALLATION = Path(".chrono-harness/state/spec-release/installed")
+DESTINATION_PROJECTS = ".chrono-harness/projects.json"
+DESTINATION_RECORD_LIMIT = 8 * 1024 * 1024
+COMPILED_ADAPTERS = ("catalog.py", "prepare_release.py", "query.py", "releases.py", "test_query.py", "test_releases.py")
+RUNTIME_ADAPTERS = ("catalog.py", "query.py", "releases.py")
+DESTINATION_SOURCES = ("release_destination.rs", "prepare_release.py", *RUNTIME_ADAPTERS)
+
+
+def destination_sources(spec_dir, include_tests=False):
+    return {name: hashlib.sha256((spec_dir / name).read_bytes()).hexdigest()
+            for name in (("release_destination.rs", *COMPILED_ADAPTERS) if include_tests else DESTINATION_SOURCES)}
+
+
+def destination_installation(spec_dir):
+    installation = spec_dir.parent / DESTINATION_INSTALLATION
+    try:
+        installation.lstat()
+    except FileNotFoundError:
+        # A registered host already has a Runner binding. Loss of the complete
+        # installation must fail the eligible query, just like a missing receipt.
+        binding = spec_dir.parent / ".chrono-harness/bin/chrono-harness"
+        if not os.path.lexists(binding):
+            return None
+    return installation
+
+
+@contextmanager
+def verified_library(spec_dir, installation):
+    receipt_path = installation / "producer.json"
+    with receipt_path.open("rb") as opened:
+        raw = opened.read(DESTINATION_RECORD_LIMIT + 1)
+    require(len(raw) <= DESTINATION_RECORD_LIMIT, "release destination receipt is too large")
+    receipt = parse_document(raw, receipt_path)
+    require(receipt.get("operation") == DESTINATION_OPERATION,
+            "invalid release destination receipt")
+    require(isinstance(receipt.get("sources"), dict) and
+            all(receipt["sources"].get(name) == digest for name, digest in destination_sources(spec_dir).items()),
+            "stale release destination producer or caller")
+    projects = (spec_dir.parent / DESTINATION_PROJECTS).read_bytes()
+    inputs = receipt.get("inputs")
+    require(isinstance(inputs, dict) and inputs.get(DESTINATION_PROJECTS) == hashlib.sha256(projects).hexdigest(),
+            "stale release destination registration")
+    require(isinstance(receipt.get("library"), str), "missing release destination library")
+    artifact = base64.b64decode(receipt["library"], validate=True)
+    digest = hashlib.sha256(artifact).hexdigest()
+    require(digest == receipt.get("artifact_sha256") and len(artifact) == receipt.get("artifact_length"),
+            "unexpected release destination library")
+
+    with artifact_library(artifact, digest) as library:
+        check_adapter_sources(library, spec_dir, RUNTIME_ADAPTERS)
+        yield library
+
+
+def check_adapter_sources(library, directory, names):
+    read_byte = library.spec_adapter_byte
+    read_byte.argtypes = [ctypes.c_uint8, ctypes.c_size_t]
+    read_byte.restype = ctypes.c_int16
+    for name in names:
+        kind = COMPILED_ADAPTERS.index(name)
+        source = (directory / name).read_bytes()
+        require(read_byte(kind, len(source)) == -1 and all(read_byte(kind, i) == b for i, b in enumerate(source)),
+                f"installed {name} differs from the compiler input")
+
+
+@contextmanager
+def artifact_library(artifact, digest):
+    from tempfile import TemporaryDirectory
+
+    # Load a private read-only snapshot. The unique name avoids dlopen path reuse.
+    # Keep a descriptor on the snapshot throughout the calls.
+    with TemporaryDirectory(prefix="chrono-spec-release-") as directory:
+        path = Path(directory) / DESTINATION_LIBRARY
+        path.write_bytes(artifact)
+        path.chmod(0o400)
+        with path.open("rb") as opened:
+            identity = os.fstat(opened.fileno())
+            library = ctypes.CDLL(str(path))
+            yield library
+            require(os.path.samestat(identity, path.stat()) and hashlib.sha256(opened.read()).hexdigest() == digest,
+                    "release destination library changed during invocation")
+
+
+def byte_function(library, symbol, arity):
+    try:
+        function = getattr(library, symbol)
+    except AttributeError as exc:
+        raise ValueError(f"verified SPEC library is missing {symbol}") from exc
+    function.argtypes = [ctypes.c_uint8] * arity
+    function.restype = ctypes.c_uint8
+    return function
+
+
+def historical_source(historical, same_commit):
+    if not historical:
+        return 0
+    return 1 if same_commit else 2
+
+
+def version_destination(invalid, change, plan, declared):
+    if invalid:
+        return 2
+    return int(change or plan or declared)
+
+
+@dataclass(frozen=True)
+class ReleasePolicy:
+    catalog: CatalogPolicy = DEFAULT_POLICY
+    tag_row: Callable = lambda state: state if state in (1, 2) else 0
+    historical: Callable = historical_source
+    version: Callable = version_destination
+
+
+BARE_RELEASE = ReleasePolicy()
+
+
+def classify_tag_catalog(declarations, decide):
+    states = {"ready": 1, "planned": 2, "historical": 3}
+    changes, plans = [], []
+    for row in declarations:
+        destination = decide(states[row["state"]])
+        if destination == 1:
+            changes.append(row)
+        elif destination == 2:
+            plans.append(row)
+        else:
+            require(destination == 0, f"invalid release destination {destination}")
+    return changes, plans
 
 
 def valid_tag(tag):
@@ -31,7 +166,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def validate_deliveries(catalog, checkout=None):
+def validate_deliveries(catalog, checkout=None, policy=DEFAULT_POLICY):
     repo = catalog["repository"]
     requirements = catalog["requirements"]
     require(isinstance(requirements, list), f"{repo}: expected requirements array")
@@ -78,8 +213,8 @@ def validate_deliveries(catalog, checkout=None):
                     f"{repo}: removal needs a full definition commit")
             if sha not in definitions:
                 source = f"{repo}@{sha}:spec/catalog.json"
-                document = parse_document(read_fixed_catalog(repo, sha, checkout), source, schemas=(1, 2))
-                definitions[sha] = index_requirements(document, repo)
+                document = parse_document(read_fixed_catalog(repo, sha, checkout), source, schemas=(1, 2), policy=policy)
+                definitions[sha] = index_requirements(document, repo, policy)
             require(feature in definitions[sha], f"{repo}@{sha}: unknown removed requirement {feature!r}")
             ids.add(feature)
 
@@ -118,7 +253,7 @@ def tag_commit(repo, tag):
         obj = annotated.get("object")
 
 
-def catalog_at(repo, commit):
+def catalog_at(repo, commit, policy=DEFAULT_POLICY):
     # A successful complete directory listing distinguishes absent data from denied access.
     tree = api(f"repos/{repo}/git/trees/{commit}")
     for name, kind in (("spec", "tree"), ("catalog.json", "blob")):
@@ -134,7 +269,7 @@ def catalog_at(repo, commit):
         if kind == "tree":
             tree = api(f"repos/{repo}/git/trees/{entry['sha']}")
     require(entry["mode"] == "100644", f"{repo}: expected a regular catalog file")
-    return decode_catalog(repo, entry["sha"], blob_bytes(repo, entry["sha"]))
+    return decode_catalog(repo, entry["sha"], blob_bytes(repo, entry["sha"]), policy)
 
 
 def blob_bytes(repo, oid):
@@ -148,13 +283,13 @@ class InvalidCatalog(ValueError):
     """The verified blob contains a document that fails the catalog protocol."""
 
 
-def decode_catalog(repo, expected, raw):
+def decode_catalog(repo, expected, raw, policy=DEFAULT_POLICY):
     oid = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
     require(oid == expected, f"{repo}: catalog blob identity mismatch")
     try:
-        catalog = parse_document(raw, f"{repo}:spec/catalog.json (blob {expected})", schemas=(1, 2))
-        index_requirements(catalog, repo)
-        validate_deliveries(catalog)
+        catalog = parse_document(raw, f"{repo}:spec/catalog.json (blob {expected})", schemas=(1, 2), policy=policy)
+        index_requirements(catalog, repo, policy)
+        validate_deliveries(catalog, policy=policy)
     except CatalogReadError:
         raise
     except ValueError as exc:
@@ -175,18 +310,18 @@ def declarations_for(catalog, tag):
     return list(declared.values())
 
 
-def release_report(current, tag, checkout=None):
+def release_report(current, tag, checkout=None, policy=BARE_RELEASE):
     valid_tag(tag)
-    validate_deliveries(current, checkout)
+    validate_deliveries(current, checkout, policy.catalog)
     repo = current["repository"]
     release = api(f"repos/{repo}/releases/tags/{quote(tag, safe='')}", optional=True)
     if release is None or release.get("draft") is True:
-        return evaluate_release(current, tag, release, None, None)
+        return evaluate_release(current, tag, release, None, None, policy)
     commit = tag_commit(repo, tag)
-    return evaluate_release(current, tag, release, commit, catalog_at(repo, commit))
+    return evaluate_release(current, tag, release, commit, catalog_at(repo, commit, policy.catalog), policy)
 
 
-def evaluate_release(current, tag, release, commit, snapshot):
+def evaluate_release(current, tag, release, commit, snapshot, policy=BARE_RELEASE):
     parsed = valid_tag(tag)
     repo = current["repository"]
     target = declarations_for(current, tag)
@@ -210,14 +345,17 @@ def evaluate_release(current, tag, release, commit, snapshot):
     if isinstance(snapshot, InvalidCatalog):
         report.update(coverage="unknown", error=str(snapshot))
     elif snapshot is None:
-        changes = [row for row in target if row["state"] == "historical"]
-        for row in changes:
-            require(row["source_commit"] == commit, f"{repo}: historical commit differs from tag {tag}")
+        changes = []
+        for row in target:
+            outcome = policy.historical(row["state"] == "historical", row.get("source_commit") == commit)
+            require(outcome != 2, f"{repo}: historical commit differs from tag {tag}")
+            if outcome == 1:
+                changes.append(row)
         report.update(coverage="historical-records" if changes else "unknown", changes=changes)
     else:
         declarations = declarations_for(snapshot, tag)
-        report.update(coverage="tag-catalog", changes=[row for row in declarations if row["state"] == "ready"],
-                      plans=[row for row in declarations if row["state"] == "planned"])
+        changes, plans = classify_tag_catalog(declarations, policy.tag_row)
+        report.update(coverage="tag-catalog", changes=changes, plans=plans)
     return report
 
 
@@ -265,7 +403,7 @@ def git_objects(repo, expressions, fields):
     return values
 
 
-def published_snapshots(repo, tags):
+def published_snapshots(repo, tags, policy=DEFAULT_POLICY):
     refs = {tag: f"refs/tags/{tag}^{{commit}}" for tag in tags}
     objects = git_objects(repo, refs.values(), "")
     commits = {}
@@ -302,19 +440,19 @@ def published_snapshots(repo, tags):
         else:
             raw = blob_bytes(repo, oid)
         try:
-            catalogs[oid] = decode_catalog(repo, oid, raw)
+            catalogs[oid] = decode_catalog(repo, oid, raw, policy)
         except InvalidCatalog as exc:
             catalogs[oid] = exc
     return {tag: (sha, catalogs.get(blobs.get(sha))) for tag, sha in commits.items()}
 
 
-def version_report(catalog, feature, checkout=None):
-    validate_deliveries(catalog, checkout)
+def version_report(catalog, feature, checkout=None, policy=BARE_RELEASE):
+    validate_deliveries(catalog, checkout, policy.catalog)
     repo = catalog["repository"]
     declarations = [row for row in catalog["deliveries"] if row["requirement"] == feature]
     targets = {row["tag"] for row in declarations}
     releases = list_releases(repo)
-    snapshots = published_snapshots(repo, [tag for tag, release in releases.items() if not release["draft"]])
+    snapshots = published_snapshots(repo, [tag for tag, release in releases.items() if not release["draft"]], policy.catalog)
     known = {row["id"] for row in catalog["requirements"]}
     known.update(row["requirement"] for row in catalog["deliveries"])
     versions = []
@@ -322,19 +460,20 @@ def version_report(catalog, feature, checkout=None):
     unindexed = 0
     for tag in sorted(releases.keys() | targets):
         commit, snapshot = snapshots.get(tag, (None, None))
-        report = evaluate_release(catalog, tag, releases.get(tag), commit, snapshot)
-        if "error" in report:
-            unverified.append(report)
-            continue
-        if snapshot is not None:
+        report = evaluate_release(catalog, tag, releases.get(tag), commit, snapshot, policy)
+        invalid = "error" in report
+        if not invalid and snapshot is not None:
             known.update(row["id"] for row in snapshot["requirements"])
             known.update(row["requirement"] for row in snapshot["deliveries"])
-        elif commit:
+        elif not invalid and commit:
             unindexed += 1
         for key in ("changes", "plans", "declarations"):
             if key in report:
                 report[key] = [row for row in report[key] if row["requirement"] == feature]
-        if report["changes"] or report.get("plans") or tag in targets:
+        destination = policy.version(invalid, bool(report["changes"]), bool(report.get("plans")), tag in targets)
+        if destination == 2:
+            unverified.append(report)
+        elif destination == 1:
             versions.append(report)
     require(feature in known, f"unknown requirement in available catalogs: {feature}")
     return {"requirement": feature, "declarations": declarations, "versions": versions,
@@ -349,10 +488,14 @@ def register_commands(subparsers):
     versions.add_argument("requirement", help="repository-qualified requirement ID, e.g. pr/run-watch")
 
 
-def dispatch(args, catalogs):
+def dispatch(args, catalogs, library=None):
     short = args.product if args.command == "release" else args.requirement.partition("/")[0]
     repo = "chrono-harness/chrono-harness-" + short
     require(repo in catalogs, f"unknown product {short}")
+    policy = BARE_RELEASE if library is None else ReleasePolicy(
+        catalogs.policy, byte_function(library, "tag_catalog_destination", 1),
+        byte_function(library, "spec_historical_source", 2),
+        byte_function(library, "spec_version_destination", 4))
     if args.command == "release":
-        return release_report(catalogs[repo], args.tag, catalogs.checkout(repo))
-    return version_report(catalogs[repo], args.requirement, catalogs.checkout(repo))
+        return release_report(catalogs[repo], args.tag, catalogs.checkout(repo), policy)
+    return version_report(catalogs[repo], args.requirement, catalogs.checkout(repo), policy)

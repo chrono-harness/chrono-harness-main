@@ -61,6 +61,17 @@ accept_checksum() {
         fail "SHA-256 mismatch for $3"
     fi
 }
+record_verified_executable() {
+    printf '%s' "$2" > "$work/$1.path"
+}
+select_executable() {
+    if [ -f "$work/$1.path" ]; then
+        # The path ends in the command basename, so command substitution preserves it.
+        selected=$(cat "$work/$1.path")
+    else
+        selected=$(mise which "$1")
+    fi
+}
 publish_selection() {
     # $1 is the staged selection, $2 the mv destination, $3 the file to remove.
     # Installation, digest and path failures keep the previous file by exiting before this call.
@@ -203,27 +214,27 @@ while read -r command repository default_selector; do
     set -- "$@" "http:$command@$version"
     printf '%s %s\n' "$command" "$expected" >> "$work/checksums"
 done <<'TOOLS'
-chrono-cache chrono-harness/chrono-harness-cache pinned
-chrono-ci chrono-harness/chrono-harness-ci pinned
-chrono-diagnostics chrono-harness/chrono-harness-diagnostics pinned
-chrono-distribution chrono-harness/chrono-harness-distribution pinned
-chrono-harness chrono-harness/chrono-harness-runner pinned
-chrono-host-bootstrap chrono-harness/chrono-harness-host-bootstrap pinned
-chrono-host-release chrono-harness/chrono-harness-host-release pinned
-chrono-inputs chrono-harness/chrono-harness-inputs pinned
-chrono-instructions chrono-harness/chrono-harness-instructions pinned
-chrono-judge-ci chrono-harness/chrono-harness-judge-ci pinned
-chrono-judge-cost chrono-harness/chrono-harness-judge-cost pinned
-chrono-judge-filemap chrono-harness/chrono-harness-judge-filemap pinned
-chrono-judge-mixed chrono-harness/chrono-harness-judge-mixed pinned
-chrono-judge-projects chrono-harness/chrono-harness-judge-projects pinned
-chrono-judge-registration chrono-harness/chrono-harness-judge-registration pinned
-chrono-judge-routes chrono-harness/chrono-harness-judge-routes pinned
-chrono-judge-workflow chrono-harness/chrono-harness-judge-workflow pinned
-chrono-pr chrono-harness/chrono-harness-pr pinned
-chrono-test-git chrono-harness/chrono-harness-test-git pinned
-chrono-test-git-profile chrono-harness/chrono-harness-test-git pinned
-chrono-worktree chrono-harness/chrono-harness-worktree pinned
+chrono-cache chrono-harness/chrono-harness-cache stable
+chrono-ci chrono-harness/chrono-harness-ci stable
+chrono-diagnostics chrono-harness/chrono-harness-diagnostics stable
+chrono-distribution chrono-harness/chrono-harness-distribution stable
+chrono-harness chrono-harness/chrono-harness-runner stable
+chrono-host-bootstrap chrono-harness/chrono-harness-host-bootstrap stable
+chrono-host-release chrono-harness/chrono-harness-host-release stable
+chrono-inputs chrono-harness/chrono-harness-inputs stable
+chrono-instructions chrono-harness/chrono-harness-instructions stable
+chrono-judge-ci chrono-harness/chrono-harness-judge-ci v0.1.19
+chrono-judge-cost chrono-harness/chrono-harness-judge-cost stable
+chrono-judge-filemap chrono-harness/chrono-harness-judge-filemap stable
+chrono-judge-mixed chrono-harness/chrono-harness-judge-mixed stable
+chrono-judge-projects chrono-harness/chrono-harness-judge-projects stable
+chrono-judge-registration chrono-harness/chrono-harness-judge-registration stable
+chrono-judge-routes chrono-harness/chrono-harness-judge-routes stable
+chrono-judge-workflow chrono-harness/chrono-harness-judge-workflow stable
+chrono-pr chrono-harness/chrono-harness-pr stable
+chrono-test-git chrono-harness/chrono-harness-test-git stable
+chrono-test-git-profile chrono-harness/chrono-harness-test-git stable
+chrono-worktree chrono-harness/chrono-harness-worktree stable
 TOOLS
 # An explicit mise argument installs the requested release even when a matching prerelease is cached.
 if [ "$#" -gt 0 ]; then mise -C "$work" install "$@"; fi
@@ -232,6 +243,7 @@ mise -C "$work" install
 while read -r command expected; do
     executable=$(mise -C "$work" which "$command")
     verify "$executable" "${expected#sha256:}"
+record_verified_executable "$command" "$executable"
 done < "$work/checksums"
 validate_target
 if [ -s "$data" ]; then
@@ -240,3 +252,24 @@ if [ -s "$data" ]; then
 fi
 publish_selection "$data" "$selection/" "$resolved"
 rm -f "$legacy"
+
+# The check binds its executable identity and invokes sibling tools in a clean environment.
+bin=.chrono-harness/bin
+if [ -L "$bin" ]; then
+    echo "Cannot bind installed tools through symbolic link $bin" >&2
+    exit 1
+fi
+mkdir -p "$bin"
+programs=$(jq -er '.tools[].program | select(startswith(".chrono-harness/bin/"))' .chrono-harness/config.json)
+while IFS= read -r program; do
+    name=${program#"$bin"/}
+    case "$name" in */*|""|.|..) echo "Invalid registered executable: $program" >&2; exit 1 ;; esac
+    if [ -e "$program" ] && [ ! -L "$program" ]; then
+        echo "Cannot bind the installed tool over $program" >&2
+        exit 1
+    fi
+    select_executable "$name"
+    ln -sfn "$selected" "$program"
+done <<EOF
+$programs
+EOF
