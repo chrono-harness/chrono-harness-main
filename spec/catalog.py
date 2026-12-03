@@ -74,24 +74,53 @@ def nonempty(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def validate_contract(row):
+def contract_error(capability, positional, fields, behavior, details, criteria, evidence):
+    if not capability or positional:
+        return 1
+    if not fields:
+        return 2
+    if not behavior or details > 1:
+        return 3
+    if not criteria:
+        return 4
+    if not evidence:
+        return 5
+    return 0
+
+
+def validate_contract(row, decide=contract_error):
     name = row["id"]
     slug = name.partition("/")[2]
-    if not CAPABILITY.fullmatch(slug) or POSITION.fullmatch(slug):
-        raise ValueError(f"{name}: expected a capability name")
     fields = {"id", "title", "behavior", "acceptance", "requires", "details", "evidence"}
     unexpected = row.keys() - fields
-    if unexpected:
-        raise ValueError(f"{name}: unknown fields {sorted(unexpected)}")
-    if not nonempty(row.get("behavior")) or ("details" in row and not nonempty(row["details"])):
-        raise ValueError(f"{name}: expected a nonempty behavior and nonempty details if present")
+    details = 0 if "details" not in row else 1 if nonempty(row["details"]) else 2
     criteria = row.get("acceptance")
-    if not isinstance(criteria, list) or not criteria or not all(nonempty(c) for c in criteria):
-        raise ValueError(f"{name}: expected one or more observable acceptance criteria")
+    criteria_ok = isinstance(criteria, list) and bool(criteria) and all(map(nonempty, criteria))
     evidence = row.get("evidence", [])
-    if not isinstance(evidence, list) or not all(nonempty(url) and urlsplit(url).scheme == "https"
-            and urlsplit(url).hostname for url in evidence):
+    invalid_url = None
+    try:
+        urls_ok = isinstance(evidence, list) and all(nonempty(url) and urlsplit(url).scheme == "https"
+                                                     and urlsplit(url).hostname for url in evidence)
+    except ValueError as exc:
+        # Report a URL parser diagnostic only after all preceding fields passed.
+        urls_ok = False
+        invalid_url = exc
+    error = decide(bool(CAPABILITY.fullmatch(slug)), bool(POSITION.fullmatch(slug)),
+                   not unexpected, nonempty(row.get("behavior")), details, criteria_ok, urls_ok)
+    if error == 1:
+        raise ValueError(f"{name}: expected a capability name")
+    if error == 2:
+        raise ValueError(f"{name}: unknown fields {sorted(unexpected)}")
+    if error == 3:
+        raise ValueError(f"{name}: expected a nonempty behavior and nonempty details if present")
+    if error == 4:
+        raise ValueError(f"{name}: expected one or more observable acceptance criteria")
+    if error == 5:
+        if invalid_url is not None:
+            raise invalid_url
         raise ValueError(f"{name}: expected HTTPS evidence URLs")
+    if error:
+        raise ValueError(f"{name}: unknown contract error {error}")
 
 
 def catalog_header(fields, repository, rows):
@@ -102,7 +131,7 @@ def catalog_header(fields, repository, rows):
     return 0
 
 
-def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch, header_policy=catalog_header):
+def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch, header_policy=catalog_header, contract_policy=contract_error):
     fields = set(doc) == {"schema", "repository", "requirements", "deliveries"}
     correct_repo = doc.get("repository") == repo
     rows = isinstance(doc.get("requirements"), list)
@@ -123,7 +152,7 @@ def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch, header_policy=ca
         if not nonempty(row.get("title")):
             raise ValueError(f"{name}: title is required")
         if doc["schema"] == 2:
-            validate_contract(row)
+            validate_contract(row, contract_policy)
         else:
             # Some immutable published releases already contain a v1 catalog.
             text = row.get("text")

@@ -95,6 +95,32 @@ pub extern "C" fn spec_catalog_header(fields: u8, repository: u8, rows: u8) -> (
     if fields != 1 { 1 } else if repository != 1 || rows != 1 { 2 } else { 0 }
 }
 
+/// A normalized schema-2 contract encodes the observations of the JSON
+/// decoder, the string grammar and the URL parser. Preserve diagnostic order.
+#[no_mangle]
+pub extern "C" fn spec_contract_error(capability: u8, positional: u8, fields: u8,
+    behavior: u8, details: u8, criteria: u8, evidence: u8) -> (error: u8)
+    ensures
+        error <= 5,
+        error == 1 <==> capability != 1 || positional != 0,
+        error == 2 <==> capability == 1 && positional == 0 && fields != 1,
+        error == 3 <==> capability == 1 && positional == 0 && fields == 1
+            && (behavior != 1 || details > 1),
+        error == 4 <==> capability == 1 && positional == 0 && fields == 1
+            && behavior == 1 && details <= 1 && criteria != 1,
+        error == 5 <==> capability == 1 && positional == 0 && fields == 1
+            && behavior == 1 && details <= 1 && criteria == 1 && evidence != 1,
+        error == 0 <==> capability == 1 && positional == 0 && fields == 1
+            && behavior == 1 && details <= 1 && criteria == 1 && evidence == 1,
+{
+    if capability != 1 || positional != 0 { 1 }
+    else if fields != 1 { 2 }
+    else if behavior != 1 || details > 1 { 3 }
+    else if criteria != 1 { 4 }
+    else if evidence != 1 { 5 }
+    else { 0 }
+}
+
 /// In the reported dependency direction, ranks fall strictly along every
 /// accepted edge. A nonempty path of accepted edges cannot return to its start.
 pub proof fn accepted_path_has_distinct_ends(ranks: Seq<u64>)

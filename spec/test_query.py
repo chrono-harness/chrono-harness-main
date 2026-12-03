@@ -78,12 +78,13 @@ def observe_graph_query(folder, artifact_sha256):
     calls = []
     schema_results = []
     header_results = []
+    contract_results = []
     original = ctypes.CDLL.__getitem__
 
     def observe(library, symbol):
         function = original(library, symbol)
         observed = {"spec_graph_edge": calls, "spec_catalog_schema": schema_results,
-                    "spec_catalog_header": header_results}.get(symbol)
+                    "spec_catalog_header": header_results, "spec_contract_error": contract_results}.get(symbol)
         if observed is not None:
             if hashlib.sha256(Path(library._name).read_bytes()).hexdigest() != artifact_sha256:
                 raise ValueError("graph query loaded a different compiler product")
@@ -140,8 +141,27 @@ def observe_graph_query(folder, artifact_sha256):
                 raise ValueError(f"invalid catalog did not report {message}")
             if schema_results[s:] != schemas or header_results[h:] != headers:
                 raise ValueError(f"catalog {message} did not consume the verified decisions")
+        bad_contracts = [
+            ({"id": "main/issue-12"}, 1, "capability name"),
+            ({"other": True}, 2, "unknown fields"),
+            ({"details": ""}, 3, "nonempty details"),
+            ({"acceptance": []}, 4, "acceptance criteria"),
+            ({"evidence": ["http://example.org"]}, 5, "HTTPS evidence"),
+            ({"behavior": "", "evidence": ["https://["]}, 3, "nonempty behavior"),
+        ]
+        for changes, expected, message in bad_contracts:
+            document = catalog("main", dict(leaf, **changes))
+            (folder / "catalog.json").write_text(json.dumps(document))
+            before = len(contract_results)
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                status = query.main(["list", "main"], folder)
+            if (status != 2 or stdout.getvalue() or message not in stderr.getvalue()
+                    or contract_results[before:] != [expected]):
+                raise ValueError(f"invalid contract did not exercise decision {expected}: {message}")
     return {"cases": len(cases), "edge_results": calls, "schema_results": schema_results,
-            "header_results": header_results, "artifact_sha256": artifact_sha256}
+            "header_results": header_results, "contract_results": contract_results,
+            "artifact_sha256": artifact_sha256}
 
 
 class QueryTests(unittest.TestCase):
