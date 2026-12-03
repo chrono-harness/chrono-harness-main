@@ -28,7 +28,7 @@ Product SPEC 工作流使用已登记的 Verus 命令和 runner 的 `retained-ar
 
 安装后的 `list PRODUCT`、`show`、`needs`、`impact` 和 `check` 调用同一个库，逐字节检查能力 ID 的产品和能力名。一次图查询只加载一次库。Product SPEC 对五类前缀的每种输入字节核对 1,280 个原生返回值，再用普通 `show` 查询一个有效 ID 和一个无效 ID，记录实际调用与库摘要。裸检出继续使用原有 Python 正则语法。
 
-上述验收覆盖公开标签已解码目录中的行去向，以及现役图查询中的 ID 语法。原生图检查核对每个前置节点的输出次序，要求每条边从较高的位置指向较低的位置。缺失节点和受环阻塞的节点各返回独立状态。目录解码、GitHub 读取、发行查询、Python 调用及测试文件仍各有验证义务。原生 Harness 收集已登记 Verus 操作与 Product SPEC 的原件来自同一生产方法。Judge Routes 将同一计划目录传给编译器和观察操作。Judge Projects 保留编译出的共享库与依赖文件，等该计划的消费操作结束后按结果回收。Product SPEC 的独立运行使用宿主自己的执行目录。原生 Harness 的 Python 验证分类仍待解决。
+正式 Harness 依据 FILEMAP 把六份 Python 程序与测试绑定到 `verify.spec-release-destination`。Verus 编译器的依赖原件给出各文件的长度和 SHA-256；部署及运行时核对相应适配器与原库中的源码字节。模式、条款、ID 归属、依赖顺序和影响查询、历史来源、版本反查、托管候选与安装条件使用库中的判定。两份测试保留独立预期，普通查询与跳过调用的对照分别生成回执。Python 标准库负责 JSON、正则、URL、图的候选顺序和动态库调用，Git、GitHub 与操作系统提供外部输入。Judge Routes 向编译和观察操作传递同一计划目录。Judge Projects 在观察操作和测试结束后按结果回收或保留原库及依赖文件。
 
 用 `mise exec -- chrono-pr pr-reminders` 查看本地提醒，再运行 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
 

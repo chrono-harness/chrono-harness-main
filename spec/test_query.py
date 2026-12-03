@@ -50,20 +50,31 @@ def observe_identifier_query(folder, artifact_sha256):
             function.errcheck = after
         return function
 
-    with patch.object(ctypes.CDLL, "__getitem__", observe):
+    with query.releases.verified_library(folder, installed) as proof, patch.object(ctypes.CDLL, "__getitem__", observe):
+        expect = query.releases.byte_function(proof, "spec_expected_lookup", 4)
+        decisions = []
         for identifier, expected_status in (("main/spec-tracking", 0), ("main//invalid", 2)):
             before = calls
             stdout, stderr = io.StringIO(), io.StringIO()
             with redirect_stdout(stdout), redirect_stderr(stderr):
                 status = query.main(["show", identifier], folder)
-            if status != expected_status or calls == before:
-                raise ValueError(f"SPEC ID query {identifier} returned {status} with {calls - before} native calls")
-            if status == 0:
-                if json.loads(stdout.getvalue())["requirement"]["id"] != identifier or stderr.getvalue():
-                    raise ValueError("SPEC ID query returned the wrong requirement")
-            elif stdout.getvalue() or "invalid SPEC ID" not in stderr.getvalue():
-                raise ValueError("SPEC ID query lost the invalid-ID diagnostic")
-    return {"transition_cases": 256 * len(prefixes), "query_calls": calls, "artifact_sha256": artifact_sha256}
+            valid = expected_status == 0
+            if valid:
+                matches = json.loads(stdout.getvalue())["requirement"]["id"] == identifier and not stderr.getvalue()
+            else:
+                matches = not stdout.getvalue() and "invalid SPEC ID" in stderr.getvalue()
+            decisions.append(expect(valid, status, matches, calls > before))
+        before = calls
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with patch.object(query.releases, "destination_installation", return_value=None), \
+                redirect_stdout(stdout), redirect_stderr(stderr):
+            status = query.main(["show", "main/spec-tracking"], folder)
+        matches = json.loads(stdout.getvalue())["requirement"]["id"] == "main/spec-tracking" and not stderr.getvalue()
+        decisions.append(expect(1, status, matches, calls > before))
+        if decisions != [1, 1, 0] or not matches or status != 0:
+            raise ValueError(f"unexpected graph replay decisions {decisions}")
+    return {"transition_cases": 256 * len(prefixes), "query_calls": calls, "lookup_expectations": decisions,
+            "artifact_sha256": artifact_sha256}
 
 
 def node(name, *requires):

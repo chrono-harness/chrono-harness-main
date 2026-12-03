@@ -54,6 +54,17 @@ pub extern "C" fn spec_publish_receipt(inputs: u8, registration: u8, sources: u8
     if inputs == 1 && registration == 1 && sources == 1 && head == 1 { 1 } else { 0 }
 }
 
+/// The graph replay has two independently specified public CLI fixtures:
+/// a defined capability and a malformed identifier. Both have to call the
+/// installed program. Forwarding the same output through the fallback fails.
+#[no_mangle]
+pub extern "C" fn spec_expected_lookup(valid: u8, status: u8, output_matches: u8, called: u8) -> (accepted: u8)
+    ensures accepted <= 1, accepted == 1 <==> output_matches == 1 && called == 1
+        && (valid == 1 && status == 0 || valid == 0 && status == 2),
+{
+    if output_matches == 1 && called == 1 && (valid == 1 && status == 0 || valid == 0 && status == 2) { 1 } else { 0 }
+}
+
 /// Classify one decoded tag-catalog state. Zero omits the row.
 #[no_mangle]
 pub extern "C" fn tag_catalog_destination(state: u8) -> (destination: u8)
