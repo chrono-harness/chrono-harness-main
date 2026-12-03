@@ -2,6 +2,8 @@
 import json
 import re
 import subprocess
+from dataclasses import dataclass
+from typing import Callable, Optional
 from urllib.parse import urlsplit
 
 
@@ -30,7 +32,7 @@ def read_fixed_catalog(repo, sha, checkout=None):
     return result.stdout
 
 
-def parse_document(raw, source, schemas=(1,), schema_policy=None):
+def parse_document(raw, source, schemas=(1,), policy=None):
     def unique_keys(pairs):
         obj = {}
         for key, value in pairs:
@@ -42,11 +44,11 @@ def parse_document(raw, source, schemas=(1,), schema_policy=None):
     try:
         obj = json.loads(raw, object_pairs_hook=unique_keys)
         version = obj.get("schema") if isinstance(obj, dict) else None
-        if schema_policy is None:
+        if policy is None or policy.schema is None:
             accepted = type(version) is int and version in schemas
         else:
             wire_version = version if type(version) is int and version in (1, 2) else 0
-            accepted = schema_policy(wire_version, (1 in schemas) + 2 * (2 in schemas)) == 1
+            accepted = policy.schema(wire_version, (1 in schemas) + 2 * (2 in schemas)) == 1
         if not accepted:
             raise ValueError(f"expected schema in {schemas}")
         return obj
@@ -145,12 +147,33 @@ def requirement_error(object_row, valid_id, owned, duplicate, title):
     return 0
 
 
-def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch, header_policy=catalog_header,
-                       contract_policy=contract_error, row_policy=requirement_error):
+@dataclass(frozen=True)
+class CatalogPolicy:
+    identifier: Callable = SPEC_ID.fullmatch
+    schema: Optional[Callable] = None
+    header: Callable = catalog_header
+    contract: Callable = contract_error
+    requirement: Callable = requirement_error
+
+    @classmethod
+    def from_library(cls, library, bind):
+        return cls(
+            identifier=verified_id_validator(bind(library, "spec_id_step", 2)),
+            schema=bind(library, "spec_catalog_schema", 2),
+            header=bind(library, "spec_catalog_header", 3),
+            contract=bind(library, "spec_contract_error", 7),
+            requirement=bind(library, "spec_requirement_error", 5),
+        )
+
+
+DEFAULT_POLICY = CatalogPolicy()
+
+
+def index_requirements(doc, repo, policy=DEFAULT_POLICY):
     fields = set(doc) == {"schema", "repository", "requirements", "deliveries"}
     correct_repo = doc.get("repository") == repo
     rows = isinstance(doc.get("requirements"), list)
-    header = header_policy(fields, correct_repo, rows)
+    header = policy.header(fields, correct_repo, rows)
     if header == 1:
         raise ValueError(f"{repo}: expected schema, repository, requirements and deliveries")
     if header != 0:
@@ -159,10 +182,10 @@ def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch, header_policy=ca
     for row in doc["requirements"]:
         object_row = isinstance(row, dict)
         name = row.get("id") if object_row else None
-        valid_id = isinstance(name, str) and bool(accepts_id(name))
+        valid_id = isinstance(name, str) and bool(policy.identifier(name))
         owned = valid_id and PREFIX + name.partition("/")[0] == repo
         duplicate = valid_id and name in index
-        error = row_policy(object_row, valid_id, owned, duplicate, object_row and nonempty(row.get("title")))
+        error = policy.requirement(object_row, valid_id, owned, duplicate, object_row and nonempty(row.get("title")))
         if error == 1:
             raise ValueError("requirement must be an object")
         if error == 2:
@@ -174,7 +197,7 @@ def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch, header_policy=ca
         if error:
             raise ValueError(f"{name}: title is required")
         if doc["schema"] == 2:
-            validate_contract(row, contract_policy)
+            validate_contract(row, policy.contract)
         else:
             # Some immutable published releases already contain a v1 catalog.
             text = row.get("text")
@@ -186,7 +209,7 @@ def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch, header_policy=ca
         if not isinstance(depends, list):
             raise ValueError(f"{name}: requires must be an array")
         for other in depends:
-            owner(other, accepts_id)
+            owner(other, policy.identifier)
         if len(set(depends)) != len(depends):
             raise ValueError(f"{name}: duplicate prerequisite")
         index[name] = row

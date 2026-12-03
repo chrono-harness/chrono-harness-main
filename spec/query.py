@@ -13,7 +13,7 @@ import re
 import sys
 
 import releases
-from catalog import PREFIX, SPEC_ID, catalog_header, contract_error, index_requirements, owner, parse_document, read_fixed_catalog, requirement_error, verified_id_validator
+from catalog import CatalogPolicy, DEFAULT_POLICY, PREFIX, index_requirements, owner, parse_document, read_fixed_catalog
 
 
 MAIN = PREFIX + "main"
@@ -24,12 +24,8 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 class Catalogs(Mapping):
     def __init__(self, folder, checkouts=None, candidates=()):
         self.folder = folder
-        self.accepts_id = SPEC_ID.fullmatch
+        self.policy = DEFAULT_POLICY
         self.graph_edge = None
-        self.schema_policy = None
-        self.header_policy = catalog_header
-        self.contract_policy = contract_error
-        self.row_policy = requirement_error
         self.checkouts = checkouts
         path = folder / "sources.json"
         pins = parse_document(path.read_bytes(), path).get("repositories")
@@ -74,10 +70,9 @@ class Catalogs(Mapping):
             sha = self.pins[repo]
             source = f"{repo}@{sha}:spec/catalog.json"
             raw = read_fixed_catalog(repo, sha, checkout)
-        doc = parse_document(raw, source, schemas=(2,), schema_policy=self.schema_policy)
+        doc = parse_document(raw, source, schemas=(2,), policy=self.policy)
         try:
-            self.nodes[repo] = index_requirements(doc, repo, self.accepts_id, self.header_policy,
-                                                      self.contract_policy, self.row_policy)
+            self.nodes[repo] = index_requirements(doc, repo, self.policy)
             releases.validate_deliveries(doc, checkout)
         except ValueError as exc:
             raise ValueError(f"{source}: {exc}") from exc
@@ -85,7 +80,7 @@ class Catalogs(Mapping):
         return doc
 
     def lookup(self, identifier):
-        repo = owner(identifier, self.accepts_id)
+        repo = owner(identifier, self.policy.identifier)
         if repo != MAIN and repo not in self.pins:
             raise ValueError(f"{identifier}: owner repository {repo} is absent from sources.json")
         self[repo]
@@ -160,7 +155,7 @@ def graph_query(args, catalogs):
                                  for row in sorted(rows, key=lambda row: row["id"])]}
     if args.command == "show":
         node = catalogs.lookup(args.id)
-        repo = owner(args.id, catalogs.accepts_id)
+        repo = owner(args.id, catalogs.policy.identifier)
         source = {"repository": repo, "path": "spec/catalog.json"}
         if repo != MAIN:
             source["commit"] = catalogs.pins[repo]
@@ -230,12 +225,7 @@ def main(argv=None, folder=None):
                 result = graph_query(args, catalogs)
             else:
                 with releases.verified_library(catalogs.folder, installation) as library:
-                    step = releases.byte_function(library, "spec_id_step", 2)
-                    catalogs.accepts_id = verified_id_validator(step)
-                    catalogs.schema_policy = releases.byte_function(library, "spec_catalog_schema", 2)
-                    catalogs.header_policy = releases.byte_function(library, "spec_catalog_header", 3)
-                    catalogs.contract_policy = releases.byte_function(library, "spec_contract_error", 7)
-                    catalogs.row_policy = releases.byte_function(library, "spec_requirement_error", 5)
+                    catalogs.policy = CatalogPolicy.from_library(library, releases.byte_function)
                     if args.command in {"needs", "impact", "check"}:
                         edge = library.spec_graph_edge
                         edge.argtypes = [ctypes.c_uint8, ctypes.c_uint64, ctypes.c_uint64]
