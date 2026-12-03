@@ -154,7 +154,7 @@ def observe_graph_query(folder, artifact_sha256):
                 status = query.main(["list", "main"], folder)
             if status != 2 or stdout.getvalue() or message not in stderr.getvalue():
                 raise ValueError(f"invalid catalog did not report {message}")
-            if schema_results[s:] != schemas or header_results[h:] != headers:
+            if schema_results[s:] != [1, *schemas] or header_results[h:] != headers:
                 raise ValueError(f"catalog {message} did not consume the verified decisions")
         bad_contracts = [
             ({"id": "main/issue-12"}, 1, "capability name"),
