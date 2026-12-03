@@ -79,12 +79,14 @@ def observe_graph_query(folder, artifact_sha256):
     schema_results = []
     header_results = []
     contract_results = []
+    row_results = []
     original = ctypes.CDLL.__getitem__
 
     def observe(library, symbol):
         function = original(library, symbol)
         observed = {"spec_graph_edge": calls, "spec_catalog_schema": schema_results,
-                    "spec_catalog_header": header_results, "spec_contract_error": contract_results}.get(symbol)
+                    "spec_catalog_header": header_results, "spec_contract_error": contract_results,
+                    "spec_requirement_error": row_results}.get(symbol)
         if observed is not None:
             if hashlib.sha256(Path(library._name).read_bytes()).hexdigest() != artifact_sha256:
                 raise ValueError("graph query loaded a different compiler product")
@@ -159,8 +161,23 @@ def observe_graph_query(folder, artifact_sha256):
             if (status != 2 or stdout.getvalue() or message not in stderr.getvalue()
                     or contract_results[before:] != [expected]):
                 raise ValueError(f"invalid contract did not exercise decision {expected}: {message}")
+        bad_rows = [
+            ([None], [1], "requirement must be an object"),
+            ([dict(leaf, id=[])], [2], "invalid SPEC ID"),
+            ([node("other/alien")], [3], "wrong owner"),
+            ([leaf, leaf], [0, 4], "duplicate SPEC ID"),
+            ([dict(leaf, title=" ")], [5], "title is required"),
+        ]
+        for rows, expected, message in bad_rows:
+            (folder / "catalog.json").write_text(json.dumps(catalog("main", *rows)))
+            before = len(row_results)
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                status = query.main(["list", "main"], folder)
+            if status != 2 or stdout.getvalue() or message not in stderr.getvalue() or row_results[before:] != expected:
+                raise ValueError(f"invalid requirement did not exercise {expected}: {message}")
     return {"cases": len(cases), "edge_results": calls, "schema_results": schema_results,
-            "header_results": header_results, "contract_results": contract_results,
+            "header_results": header_results, "contract_results": contract_results, "requirement_results": row_results,
             "artifact_sha256": artifact_sha256}
 
 

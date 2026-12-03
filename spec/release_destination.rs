@@ -121,6 +121,27 @@ pub extern "C" fn spec_contract_error(capability: u8, positional: u8, fields: u8
     else { 0 }
 }
 
+/// Choose the first row error before indexing. The caller supplies facts from
+/// the decoded JSON value, validated ID, current index and Unicode string.
+#[no_mangle]
+pub extern "C" fn spec_requirement_error(object: u8, valid_id: u8, owned: u8,
+    duplicate: u8, title: u8) -> (error: u8)
+    ensures
+        error == 1 <==> object != 1,
+        error == 2 <==> object == 1 && valid_id != 1,
+        error == 3 <==> object == 1 && valid_id == 1 && owned != 1,
+        error == 4 <==> object == 1 && valid_id == 1 && owned == 1 && duplicate != 0,
+        error == 5 <==> object == 1 && valid_id == 1 && owned == 1 && duplicate == 0 && title != 1,
+        error == 0 <==> object == 1 && valid_id == 1 && owned == 1 && duplicate == 0 && title == 1,
+{
+    if object != 1 { 1 }
+    else if valid_id != 1 { 2 }
+    else if owned != 1 { 3 }
+    else if duplicate != 0 { 4 }
+    else if title != 1 { 5 }
+    else { 0 }
+}
+
 /// In the reported dependency direction, ranks fall strictly along every
 /// accepted edge. A nonempty path of accepted edges cannot return to its start.
 pub proof fn accepted_path_has_distinct_ends(ranks: Seq<u64>)

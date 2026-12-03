@@ -131,7 +131,22 @@ def catalog_header(fields, repository, rows):
     return 0
 
 
-def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch, header_policy=catalog_header, contract_policy=contract_error):
+def requirement_error(object_row, valid_id, owned, duplicate, title):
+    if not object_row:
+        return 1
+    if not valid_id:
+        return 2
+    if not owned:
+        return 3
+    if duplicate:
+        return 4
+    if not title:
+        return 5
+    return 0
+
+
+def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch, header_policy=catalog_header,
+                       contract_policy=contract_error, row_policy=requirement_error):
     fields = set(doc) == {"schema", "repository", "requirements", "deliveries"}
     correct_repo = doc.get("repository") == repo
     rows = isinstance(doc.get("requirements"), list)
@@ -142,14 +157,21 @@ def index_requirements(doc, repo, accepts_id=SPEC_ID.fullmatch, header_policy=ca
         raise ValueError(f"expected repository {repo!r} and a requirements array")
     index = {}
     for row in doc["requirements"]:
-        if not isinstance(row, dict):
+        object_row = isinstance(row, dict)
+        name = row.get("id") if object_row else None
+        valid_id = isinstance(name, str) and bool(accepts_id(name))
+        owned = valid_id and PREFIX + name.partition("/")[0] == repo
+        duplicate = valid_id and name in index
+        error = row_policy(object_row, valid_id, owned, duplicate, object_row and nonempty(row.get("title")))
+        if error == 1:
             raise ValueError("requirement must be an object")
-        name = row.get("id")
-        if owner(name, accepts_id) != repo:
+        if error == 2:
+            raise ValueError(f"invalid SPEC ID {name!r}")
+        if error == 3:
             raise ValueError(f"wrong owner for {name!r}")
-        if name in index:
+        if error == 4:
             raise ValueError(f"duplicate SPEC ID {name}")
-        if not nonempty(row.get("title")):
+        if error:
             raise ValueError(f"{name}: title is required")
         if doc["schema"] == 2:
             validate_contract(row, contract_policy)

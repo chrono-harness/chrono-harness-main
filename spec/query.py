@@ -13,7 +13,7 @@ import re
 import sys
 
 import releases
-from catalog import PREFIX, SPEC_ID, catalog_header, contract_error, index_requirements, owner, parse_document, read_fixed_catalog, verified_id_validator
+from catalog import PREFIX, SPEC_ID, catalog_header, contract_error, index_requirements, owner, parse_document, read_fixed_catalog, requirement_error, verified_id_validator
 
 
 MAIN = PREFIX + "main"
@@ -29,6 +29,7 @@ class Catalogs(Mapping):
         self.schema_policy = None
         self.header_policy = catalog_header
         self.contract_policy = contract_error
+        self.row_policy = requirement_error
         self.checkouts = checkouts
         path = folder / "sources.json"
         pins = parse_document(path.read_bytes(), path).get("repositories")
@@ -75,7 +76,8 @@ class Catalogs(Mapping):
             raw = read_fixed_catalog(repo, sha, checkout)
         doc = parse_document(raw, source, schemas=(2,), schema_policy=self.schema_policy)
         try:
-            self.nodes[repo] = index_requirements(doc, repo, self.accepts_id, self.header_policy, self.contract_policy)
+            self.nodes[repo] = index_requirements(doc, repo, self.accepts_id, self.header_policy,
+                                                      self.contract_policy, self.row_policy)
             releases.validate_deliveries(doc, checkout)
         except ValueError as exc:
             raise ValueError(f"{source}: {exc}") from exc
@@ -233,6 +235,7 @@ def main(argv=None, folder=None):
                     catalogs.schema_policy = releases.byte_function(library, "spec_catalog_schema", 2)
                     catalogs.header_policy = releases.byte_function(library, "spec_catalog_header", 3)
                     catalogs.contract_policy = releases.byte_function(library, "spec_contract_error", 7)
+                    catalogs.row_policy = releases.byte_function(library, "spec_requirement_error", 5)
                     if args.command in {"needs", "impact", "check"}:
                         edge = library.spec_graph_edge
                         edge.argtypes = [ctypes.c_uint8, ctypes.c_uint64, ctypes.c_uint64]
