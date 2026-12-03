@@ -36,6 +36,24 @@ pub extern "C" fn spec_adapter_byte(kind: u8, index: usize) -> (value: i16)
     if index < bytes.len() { bytes[index] as i16 } else { -1 }
 }
 
+/// A managed consumer must present the candidate from its producer's plan.
+/// The standalone installation can prepare a dirty local checkout.
+#[no_mangle]
+pub extern "C" fn spec_producer_candidate(managed: u8, fixed: u8, same: u8) -> (ok: u8)
+    ensures ok <= 1, ok == 1 <==> managed == 0 || (managed == 1 && fixed == 1 && same == 1),
+{
+    if managed == 0 || (managed == 1 && fixed == 1 && same == 1) { 1 } else { 0 }
+}
+
+/// Publish the staged receipt only for the original inputs, declarations,
+/// adapter sources and Git revision that the compiler and replay consumed.
+#[no_mangle]
+pub extern "C" fn spec_publish_receipt(inputs: u8, registration: u8, sources: u8, head: u8) -> (ok: u8)
+    ensures ok <= 1, ok == 1 <==> inputs == 1 && registration == 1 && sources == 1 && head == 1,
+{
+    if inputs == 1 && registration == 1 && sources == 1 && head == 1 { 1 } else { 0 }
+}
+
 /// Classify one decoded tag-catalog state. Zero omits the row.
 #[no_mangle]
 pub extern "C" fn tag_catalog_destination(state: u8) -> (destination: u8)

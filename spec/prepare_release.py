@@ -136,9 +136,8 @@ def consume(directory, method, runner, candidate, sources):
     releases.require(not relative.is_absolute() and ".." not in relative.parts and relative.as_posix() == directory,
                      "expected the bound relative operation directory")
     plan = json.loads((ROOT / relative / "plan.json").read_bytes())
-    releases.require(candidate and plan["binding"]["candidate"] == candidate
-                     and plan["binding"]["operation_state"] == directory and Path(plan["root"]).resolve() == ROOT,
-                     "operation directory belongs to a different plan or candidate")
+    releases.require(plan["binding"]["operation_state"] == directory and Path(plan["root"]).resolve() == ROOT,
+                     "operation directory belongs to a different plan")
     indexed = [(i, row["method"]) for i, row in enumerate(plan["operations"]) if row["method"]["operation"] == PRODUCER]
     releases.require(len(indexed) == 1, "expected exactly one registered compiler operation")
     index, scheduled = indexed[0]
@@ -167,6 +166,7 @@ def consume(directory, method, runner, candidate, sources):
                      and sha256(bytes(receipt["compiler_dependency"]["Ok"])) == record["dependency_sha256"],
                      "compiler artifact differs from the Projects receipt")
     record["projects_plan"] = plan["identity"]
+    record["projects_candidate"] = plan["binding"]["candidate"]
     record["projects_result"] = (operation / "result.json").as_posix()
     return original, record
 
@@ -213,14 +213,18 @@ def main():
         library, record = consume(args.producer_directory, method, runner, candidate, sources)
     else:
         library, record = produce(state, method, runner, candidate, sources)
-    with releases.artifact_library(base64.b64decode(record["library"]), record["artifact_sha256"]) as compiled:
-        releases.check_adapter_sources(compiled, ROOT / "spec", releases.COMPILED_ADAPTERS)
     record["inputs"] = input_digests
     data = (json.dumps(record, indent=2) + "\n").encode()
     releases.require(len(data) <= LIMIT, "release destination receipt exceeds the installation limit")
 
     # Stage on the destination filesystem. A failed attempt leaves the previous install intact.
-    with TemporaryDirectory(dir=state.parent) as staging:
+    with releases.artifact_library(base64.b64decode(record["library"]), record["artifact_sha256"]) as compiled, \
+            TemporaryDirectory(dir=state.parent) as staging:
+        releases.check_adapter_sources(compiled, ROOT / "spec", releases.COMPILED_ADAPTERS)
+        candidate_ok = releases.byte_function(compiled, "spec_producer_candidate", 3)
+        releases.require(candidate_ok(args.producer_directory is not None, candidate is not None,
+                                      record.get("projects_candidate") == candidate) == 1,
+                         "compiler receipt belongs to a different candidate")
         stage = Path(staging)
         if not args.install_only:
             spec_dir = stage / "spec"
@@ -233,11 +237,12 @@ def main():
             observation = observe_release(state, tag_catalog, spec_dir, record, library)
             observation["spec_identifier"] = observe_identifier_query(spec_dir, record["artifact_sha256"])
             observation["spec_graph"] = observe_graph_query(spec_dir, record["artifact_sha256"])
-        releases.require(all(sha256((ROOT / name).read_bytes()) == digest for name, digest in input_digests.items())
-                         and (ROOT / PROJECTS).read_bytes() == projects
-                         and releases.destination_sources(ROOT / "spec", include_tests=True) == sources
-                         and git("rev-parse", "HEAD").decode().strip() == head,
-                         "SPEC inputs changed before installation")
+        publish = releases.byte_function(compiled, "spec_publish_receipt", 4)
+        accepted = publish(all(sha256((ROOT / name).read_bytes()) == digest for name, digest in input_digests.items()),
+                           (ROOT / PROJECTS).read_bytes() == projects,
+                           releases.destination_sources(ROOT / "spec", include_tests=True) == sources,
+                           git("rev-parse", "HEAD").decode().strip() == head)
+        releases.require(accepted == 1, "SPEC inputs changed before installation")
         receipt = stage / "producer.json"
         with receipt.open("wb") as written:
             written.write(data)
