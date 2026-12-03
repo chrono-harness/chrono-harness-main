@@ -95,7 +95,8 @@ def replay_release(spec_dir, state, catalog_bytes):
     with patch.object(subprocess, "run", side_effect=gh), patch.object(ctypes.CDLL, "__getitem__", observe), \
             redirect_stdout(stdout), redirect_stderr(stderr):
         status = query.main(["release", "main", REPLAY_TAG], folder=spec_dir)
-    releases.require(requested == list(replies), "release fixture did not read the fixed GitHub inputs")
+    expected_requests = list(replies) if status == 0 else []
+    releases.require(requested == expected_requests, "release fixture read unexpected GitHub inputs")
     stdout_bytes = stdout.getvalue().encode("utf-8")
     state.with_suffix(".stdout").write_bytes(stdout_bytes)
     state.with_suffix(".stderr").write_text(stderr.getvalue(), encoding="utf-8")
