@@ -147,6 +147,14 @@ def requirement_error(object_row, valid_id, owned, duplicate, title):
     return 0
 
 
+def requires_error(array, valid_ids, distinct):
+    if not array:
+        return 1
+    if not valid_ids:
+        return 2
+    return 0 if distinct else 3
+
+
 @dataclass(frozen=True)
 class CatalogPolicy:
     identifier: Callable = SPEC_ID.fullmatch
@@ -154,6 +162,7 @@ class CatalogPolicy:
     header: Callable = catalog_header
     contract: Callable = contract_error
     requirement: Callable = requirement_error
+    requires: Callable = requires_error
 
     @classmethod
     def from_library(cls, library, bind):
@@ -163,6 +172,7 @@ class CatalogPolicy:
             header=bind(library, "spec_catalog_header", 3),
             contract=bind(library, "spec_contract_error", 7),
             requirement=bind(library, "spec_requirement_error", 5),
+            requires=bind(library, "spec_requires_error", 3),
         )
 
 
@@ -206,11 +216,17 @@ def index_requirements(doc, repo, policy=DEFAULT_POLICY):
             if not nonempty(text):
                 raise ValueError(f"{name}: requirement text is required")
         depends = row.get("requires")
-        if not isinstance(depends, list):
+        array = isinstance(depends, list)
+        entries = depends if array else ()
+        invalid = next((i for i, entry in enumerate(entries)
+                        if not isinstance(entry, str) or not policy.identifier(entry)), None)
+        distinct = invalid is None and len(set(entries)) == len(entries)
+        error = policy.requires(array, invalid is None, distinct)
+        if error == 1:
             raise ValueError(f"{name}: requires must be an array")
-        for other in depends:
-            owner(other, policy.identifier)
-        if len(set(depends)) != len(depends):
+        if error == 2:
+            raise ValueError(f"invalid SPEC ID {entries[invalid]!r}")
+        if error:
             raise ValueError(f"{name}: duplicate prerequisite")
         index[name] = row
     return index

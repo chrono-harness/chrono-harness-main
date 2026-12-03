@@ -188,6 +188,18 @@ pub extern "C" fn spec_requirement_error(object: u8, valid_id: u8, owned: u8,
     else { 0 }
 }
 
+/// Validate the decoded dependency list, preserving the original first error.
+#[no_mangle]
+pub extern "C" fn spec_requires_error(array: u8, valid_ids: u8, distinct: u8) -> (error: u8)
+    ensures
+        error == 1 <==> array != 1,
+        error == 2 <==> array == 1 && valid_ids != 1,
+        error == 3 <==> array == 1 && valid_ids == 1 && distinct != 1,
+        error == 0 <==> array == 1 && valid_ids == 1 && distinct == 1,
+{
+    if array != 1 { 1 } else if valid_ids != 1 { 2 } else if distinct != 1 { 3 } else { 0 }
+}
+
 /// In the reported dependency direction, ranks fall strictly along every
 /// accepted edge. A nonempty path of accepted edges cannot return to its start.
 pub proof fn accepted_path_has_distinct_ends(ranks: Seq<u64>)

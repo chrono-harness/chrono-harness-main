@@ -81,13 +81,15 @@ def observe_graph_query(folder, artifact_sha256):
     contract_results = []
     row_results = []
     impact_results = []
+    requires_results = []
     original = ctypes.CDLL.__getitem__
 
     def observe(library, symbol):
         function = original(library, symbol)
         observed = {"spec_graph_edge": calls, "spec_catalog_schema": schema_results,
                     "spec_catalog_header": header_results, "spec_contract_error": contract_results,
-                    "spec_requirement_error": row_results, "spec_impact_member": impact_results}.get(symbol)
+                    "spec_requirement_error": row_results, "spec_impact_member": impact_results,
+                    "spec_requires_error": requires_results}.get(symbol)
         if observed is not None:
             if hashlib.sha256(Path(library._name).read_bytes()).hexdigest() != artifact_sha256:
                 raise ValueError("graph query loaded a different compiler product")
@@ -187,9 +189,18 @@ def observe_graph_query(folder, artifact_sha256):
                 status = query.main(["list", "main"], folder)
             if status != 2 or stdout.getvalue() or message not in stderr.getvalue() or row_results[before:] != expected:
                 raise ValueError(f"invalid requirement did not exercise {expected}: {message}")
+        for raw, expected, message in [(None, 1, "requires must be an array"), ([None], 2, "invalid SPEC ID"),
+                                       (["main/base", "main/base"], 3, "duplicate prerequisite")]:
+            (folder / "catalog.json").write_text(json.dumps(catalog("main", dict(leaf, requires=raw))))
+            before = len(requires_results)
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                status = query.main(["list", "main"], folder)
+            if status != 2 or stdout.getvalue() or message not in stderr.getvalue() or requires_results[before:] != [expected]:
+                raise ValueError(f"invalid prerequisites did not exercise {expected}: {message}")
     return {"cases": len(cases), "edge_results": calls, "schema_results": schema_results,
             "header_results": header_results, "contract_results": contract_results, "requirement_results": row_results,
-            "impact_results": impact_results, "artifact_sha256": artifact_sha256}
+            "impact_results": impact_results, "requires_results": requires_results, "artifact_sha256": artifact_sha256}
 
 
 class QueryTests(unittest.TestCase):
