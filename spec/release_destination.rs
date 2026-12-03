@@ -93,6 +93,30 @@ pub extern "C" fn spec_version_destination(invalid: u8, change: u8, plan: u8, de
     if invalid == 1 { 2 } else if change == 1 || plan == 1 || declared == 1 { 1 } else { 0 }
 }
 
+/// Independent expected exit and native returns for the fixed replay cases:
+/// tag catalog, reverse history, and a direct history source disagreement.
+/// -1 pads positions that the caller never observed.
+#[no_mangle]
+pub extern "C" fn spec_test_release_replay(
+    case: u8, exit: i32, calls: usize, first: i16, second: i16, third: i16,
+) -> (accepted: u8)
+    ensures
+        accepted <= 1,
+        (accepted == 1) <==> (
+            case == 1 && exit == 0 && calls == 1 && first == 1 && second == -1 && third == -1
+            || case == 2 && exit == 0 && calls == 3 && first == 1 && second == 1 && third == 0
+            || case == 3 && exit == 2 && calls == 1 && first == 2 && second == -1 && third == -1
+        ),
+{
+    let matches = match (case, exit, calls, first, second, third) {
+        (1, 0, 1, 1, -1, -1) => true,
+        (2, 0, 3, 1, 1, 0) => true,
+        (3, 2, 1, 2, -1, -1) => true,
+        _ => false,
+    };
+    if matches { 1 } else { 0 }
+}
+
 pub const LOWER_A: u8 = 97;
 pub const LOWER_Z: u8 = 122;
 pub const DIGIT_0: u8 = 48;

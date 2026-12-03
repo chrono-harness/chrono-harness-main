@@ -105,7 +105,18 @@ def replay_release(spec_dir, state, catalog_bytes):
     return result, stderr.getvalue()
 
 
-def observe_release_history(spec_dir, artifact_sha256):
+TAG_CATALOG_REPLAY = 1
+REVERSE_HISTORY_REPLAY = 2
+WRONG_HISTORY_SOURCE_REPLAY = 3
+
+
+def replay_expectation(oracle, case, status, returns):
+    # Keep the original count so extra calls cannot disappear in the fixed ABI.
+    sample = (returns + [-1, -1, -1])[:3]
+    return oracle(case, status, len(returns), *sample)
+
+
+def observe_release_history(spec_dir, artifact_sha256, oracle):
     """Exercise both public query directions with fixed GitHub replies."""
     import query
 
@@ -167,7 +178,11 @@ def observe_release_history(spec_dir, artifact_sha256):
         with patch.object(subprocess, "run", side_effect=gh), patch.object(ctypes.CDLL, "__getitem__", observe):
             stdout, stderr = io.StringIO(), io.StringIO()
             with redirect_stdout(stdout), redirect_stderr(stderr):
-                checks.assertEqual(query.main(["versions", feature], folder=spec_dir), 0, stderr.getvalue())
+                reverse_status = query.main(["versions", feature], folder=spec_dir)
+            checks.assertEqual(reverse_status, 0, stderr.getvalue())
+            reverse_end = len(calls)
+            reverse_returns = [call[2] for call in calls]
+            checks.assertEqual(replay_expectation(oracle, REVERSE_HISTORY_REPLAY, reverse_status, reverse_returns), 1)
             report = json.loads(stdout.getvalue())
             checks.assertEqual(report["releases_without_catalog"], 2)
             checks.assertEqual(report["unverified_releases"], [])
@@ -176,7 +191,10 @@ def observe_release_history(spec_dir, artifact_sha256):
             checks.assertEqual(report["versions"][0]["coverage"], "historical-records")
             stdout, stderr = io.StringIO(), io.StringIO()
             with redirect_stdout(stdout), redirect_stderr(stderr):
-                checks.assertEqual(query.main(["release", "main", REPLAY_TAG], folder=spec_dir), 2)
+                direct_status = query.main(["release", "main", REPLAY_TAG], folder=spec_dir)
+            direct_returns = [call[2] for call in calls[reverse_end:]]
+            checks.assertEqual(replay_expectation(oracle, WRONG_HISTORY_SOURCE_REPLAY, direct_status, direct_returns), 1)
+            checks.assertEqual(direct_status, 2)
             checks.assertEqual(stdout.getvalue(), "")
             checks.assertIn("historical commit differs from tag", stderr.getvalue())
     finally:
@@ -199,8 +217,17 @@ def observe_release(state, catalog_bytes, spec_dir, proof, library_path):
     match = {"symbol": DESTINATION_SYMBOL, "arg": 1, "result": 1, "artifact_sha256": proof["artifact_sha256"]}
     expected = {"exit": 0, "calls": [match], "stdout_bytes": 631, "stdout_sha256": REPLAY_STDOUT}
 
+    compiler_product = ctypes.CDLL(str(library_path))
+    oracle = compiler_product.spec_test_release_replay
+    oracle.argtypes = [ctypes.c_uint8, ctypes.c_int32, ctypes.c_size_t, *([ctypes.c_int16] * 3)]
+    oracle.restype = ctypes.c_uint8
+
     def require_observation(result, error):
-        releases.require(result == expected and not error, "the fixed release did not observe the verified native return")
+        returns = [call["result"] for call in result["calls"]]
+        accepted = replay_expectation(oracle, TAG_CATALOG_REPLAY, result["exit"], returns)
+        releases.require(accepted == 1 and result == expected and not error,
+                         "the fixed release did not observe the verified native return")
+        return accepted
 
     bare, error = replay_release(spec_dir, state / "bare", catalog_bytes)
     releases.require(bare == dict(expected, calls=[]) and not error, "bare CLI differs from the fixed release")
@@ -208,12 +235,15 @@ def observe_release(state, catalog_bytes, spec_dir, proof, library_path):
     installed.mkdir(parents=True)
     save_json(receipt, proof)
     positive, error = replay_release(spec_dir, state / "positive", catalog_bytes)
-    require_observation(positive, error)
+    tag_accepted = require_observation(positive, error)
 
     # Return identical release bytes through the old path and require the observer to reject them.
     with patch.object(releases, "destination_installation", return_value=None):
         bypassed, error = replay_release(spec_dir, state / "bypassed", catalog_bytes)
     releases.require(bypassed == dict(expected, calls=[]) and not error, "bypass control changed the CLI result")
+    bypass_accepted = replay_expectation(oracle, TAG_CATALOG_REPLAY, bypassed["exit"],
+                                         [call["result"] for call in bypassed["calls"]])
+    releases.require(bypass_accepted == 0, "the native replay expectation accepted the skipped call")
     with unittest.TestCase().assertRaisesRegex(ValueError, "did not observe"):
         require_observation(bypassed, error)
 
@@ -264,7 +294,7 @@ def observe_release(state, catalog_bytes, spec_dir, proof, library_path):
     save_json(receipt, proof)
 
     releases.require(sha256(library_path.read_bytes()) == proof["artifact_sha256"], "classifier bytes changed after replay")
-    function = ctypes.CDLL(str(library_path)).tag_catalog_destination
+    function = compiler_product.tag_catalog_destination
     function.argtypes = [ctypes.c_uint8]
     function.restype = ctypes.c_uint8
     values = bytes(function(value) for value in range(256))
@@ -275,7 +305,8 @@ def observe_release(state, catalog_bytes, spec_dir, proof, library_path):
             "release_invocation_sha256": sha256((state / "positive.json").read_bytes()),
             "abi_returns_sha256": sha256(values), "abi_inputs": len(values),
             "calls": positive["calls"], "stdout_bytes": positive["stdout_bytes"],
-            "history_calls": observe_release_history(spec_dir, proof["artifact_sha256"])}
+            "tag_accepted": tag_accepted, "bypass_accepted": bypass_accepted,
+            "history_calls": observe_release_history(spec_dir, proof["artifact_sha256"], oracle)}
 
 
 class ReleaseQueryTests(unittest.TestCase):
