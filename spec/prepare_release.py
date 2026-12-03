@@ -48,8 +48,12 @@ def observe_product(state, method, runner, candidate, sources, verus, process, s
     argv = method["argv"]
     output = argv[10]
     source = Path(argv[8])
-    source_bytes = (state / source).read_bytes()
-    releases.require(sha256(source_bytes) == sources[source.name], "Verus source differs from the candidate")
+    compiled_sources = []
+    for path in (source, source.with_name("catalog.py")):
+        raw = (state / path).read_bytes()
+        releases.require(sha256(raw) == sources[path.name], f"{path} differs from the candidate")
+        compiled_sources.append({"path": list(os.fsencode(path)), "sha256": list(sources[path.name].encode()),
+                                 "length": len(raw)})
     compiler_digest = sha256(verus.read_bytes())
     contract = method["output_contract"]
     releases.require(process["exit_code"] == 0 and process["failure"] is None
@@ -69,8 +73,7 @@ def observe_product(state, method, runner, candidate, sources, verus, process, s
     releases.require(compiler_query(
         runner, state, "dependency-matches", dependency=list(dependency),
         targets=[list(os.fsencode(name)) for name in (output + ".d", output)],
-        sources=[{"path": list(os.fsencode(source)), "sha256": list(sources[source.name].encode()),
-                  "length": len(source_bytes)}],
+        sources=compiled_sources,
     ) is True, f"Verus dep-info does not bind the original library and source. See {state}")
     with original.open("rb") as library:
         artifact = library.read(LIMIT + 1)
@@ -94,10 +97,11 @@ def produce(state, method, runner, candidate, sources):
     method = dict(method, argv=argv)
     output = argv[10]
     source = Path(argv[8])
-    source_bytes = (ROOT / source).read_bytes()
-    releases.require(sha256(source_bytes) == sources[source.name], "Verus source changed before compilation")
     (state / source.parent).mkdir(parents=True)
-    (state / source).write_bytes(source_bytes)
+    for path in (source, source.with_name("catalog.py")):
+        raw = (ROOT / path).read_bytes()
+        releases.require(sha256(raw) == sources[path.name], f"{path} changed before compilation")
+        (state / path).write_bytes(raw)
     path = ".chrono-harness/state/producer"
     verus = Path(shutil.which(method["tool"]) or method["tool"]).resolve(strict=True)
     command = {"program": str(verus), "args": argv, "timeout_seconds": 120, "output_limit_bytes": PROCESS_LIMIT,

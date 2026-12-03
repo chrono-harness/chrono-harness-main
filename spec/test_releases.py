@@ -163,6 +163,18 @@ def observe_release(state, catalog_bytes, spec_dir, proof, library_path):
         releases.require(rejected["exit"] == 2 and not rejected["calls"] and not rejected["stdout_bytes"]
                          and "stale release destination producer or caller" in error, f"changed {name} was not rejected")
 
+    adapter = spec_dir / "catalog.py"
+    original = adapter.read_bytes()
+    replacement = original.replace(b"SPEC protocol", b"SPEC catalog ", 1)
+    releases.require(replacement != original and len(replacement) == len(original), "missing catalog adapter fixture")
+    adapter.write_bytes(replacement)
+    save_json(receipt, dict(proof, sources=dict(proof["sources"], **{"catalog.py": sha256(replacement)})))
+    rejected, error = replay_release(spec_dir, state / "changed-compiled-adapter", catalog_bytes)
+    releases.require(rejected["exit"] == 2 and not rejected["calls"] and not rejected["stdout_bytes"]
+                     and "differs from the compiler input" in error, "changed compiled adapter was accepted")
+    adapter.write_bytes(original)
+    save_json(receipt, proof)
+
     releases.require(sha256(library_path.read_bytes()) == proof["artifact_sha256"], "classifier bytes changed after replay")
     function = ctypes.CDLL(str(library_path)).tag_catalog_destination
     function.argtypes = [ctypes.c_uint8]

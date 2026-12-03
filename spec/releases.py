@@ -80,6 +80,12 @@ def verified_library(spec_dir, installation):
         with path.open("rb") as opened:
             identity = os.fstat(opened.fileno())
             library = ctypes.CDLL(str(path))
+            adapter = (spec_dir / "catalog.py").read_bytes()
+            read_byte = library.spec_catalog_adapter_byte
+            read_byte.argtypes = [ctypes.c_size_t]
+            read_byte.restype = ctypes.c_int16
+            require(read_byte(len(adapter)) == -1 and all(read_byte(i) == b for i, b in enumerate(adapter)),
+                    "installed catalog adapter differs from the compiler input")
             yield library
             require(os.path.samestat(identity, path.stat()) and hashlib.sha256(opened.read()).hexdigest() == digest,
                     "release destination library changed during invocation")
