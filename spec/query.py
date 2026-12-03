@@ -3,7 +3,6 @@
 
 import argparse
 import ctypes
-from collections import defaultdict
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from graphlib import CycleError, TopologicalSorter
@@ -26,6 +25,7 @@ class Catalogs(Mapping):
         self.folder = folder
         self.policy = DEFAULT_POLICY
         self.graph_edge = None
+        self.impact_member = lambda root, prerequisite: root or prerequisite
         self.checkouts = checkouts
         path = folder / "sources.json"
         pins = parse_document(path.read_bytes(), path).get("repositories")
@@ -131,17 +131,6 @@ def topological_order(graph, graph_edge=None):
     return order
 
 
-def related_nodes(root, neighbors):
-    todo = [root]
-    found = set()
-    while todo:
-        current = todo.pop()
-        if current not in found:
-            found.add(current)
-            todo.extend(neighbors(current))
-    return found
-
-
 def graph_query(args, catalogs):
     if args.command == "list":
         if args.product is None:
@@ -185,11 +174,10 @@ def graph_query(args, catalogs):
     if args.command == "impact":
         if args.id not in graph:
             raise ValueError(f"unknown SPEC ID {args.id}")
-        consumers = defaultdict(list)
-        for name, targets in graph.items():
-            for target in targets:
-                consumers[target].append(name)
-        reached = related_nodes(args.id, consumers.__getitem__)
+        reached = set()
+        for name in order:
+            if catalogs.impact_member(name == args.id, any(target in reached for target in graph[name])):
+                reached.add(name)
     else:
         reached = set(graph)
     return {"id": args.id,
@@ -231,6 +219,8 @@ def main(argv=None, folder=None):
                         edge.argtypes = [ctypes.c_uint8, ctypes.c_uint64, ctypes.c_uint64]
                         edge.restype = ctypes.c_uint8
                         catalogs.graph_edge = edge
+                    if args.command == "impact":
+                        catalogs.impact_member = releases.byte_function(library, "spec_impact_member", 2)
                     result = graph_query(args, catalogs)
         if args.command == "show" and args.format == "text":
             row = result["requirement"]

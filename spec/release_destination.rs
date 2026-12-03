@@ -85,6 +85,39 @@ pub extern "C" fn spec_graph_edge(known: u8, source: u64, target: u64) -> (statu
     else { 0 }
 }
 
+/// In prerequisite-first order, a dependency affects this node exactly when it
+/// is the queried vertex itself or one of its immediate prerequisites is affected.
+#[no_mangle]
+pub extern "C" fn spec_impact_member(root: u8, reached_prerequisite: u8) -> (selected: u8)
+    ensures selected <= 1, selected == 1 <==> root == 1 || reached_prerequisite == 1,
+{
+    if root == 1 || reached_prerequisite == 1 { 1 } else { 0 }
+}
+
+pub open spec fn ranked_reached(edges: Seq<Set<int>>, marks: Seq<bool>, root: int) -> bool {
+    marks.len() <= edges.len() && forall|i: int| 0 <= i < marks.len() ==>
+        #[trigger] marks[i] == (i == root || exists|p: int| 0 <= p < i && edges[i].contains(p) && marks[p])
+}
+
+/// An impacted vertex is the root or has an impacted prerequisite. Appending
+/// this outcome keeps the reachability relation true for the whole ordered
+/// prefix. Strict predecessor ranks make the recurrence unique.
+pub proof fn ranked_impact_step(edges: Seq<Set<int>>, marks: Seq<bool>, root: int, selected: bool)
+    requires ranked_reached(edges, marks, root), marks.len() < edges.len(),
+        selected == (marks.len() == root || exists|p: int| 0 <= p < marks.len()
+            && edges[marks.len() as int].contains(p) && marks[p]),
+    ensures ranked_reached(edges, marks.push(selected), root),
+{
+    let next = marks.push(selected);
+    assert forall|i: int| 0 <= i < next.len() implies
+        #[trigger] next[i] == (i == root || exists|p: int| 0 <= p < i && edges[i].contains(p) && next[p]) by {
+        assert forall|p: int| 0 <= p < i implies next[p] == marks[p] by {}
+        if i < marks.len() {
+            assert(marks[i] == (i == root || exists|p: int| 0 <= p < i && edges[i].contains(p) && marks[p]));
+        }
+    }
+}
+
 /// The live query accepts only schema 2. Immutable release catalogs may
 /// explicitly select schema 1 or both versions. Other JSON values encode as 0.
 #[no_mangle]

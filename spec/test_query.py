@@ -80,13 +80,14 @@ def observe_graph_query(folder, artifact_sha256):
     header_results = []
     contract_results = []
     row_results = []
+    impact_results = []
     original = ctypes.CDLL.__getitem__
 
     def observe(library, symbol):
         function = original(library, symbol)
         observed = {"spec_graph_edge": calls, "spec_catalog_schema": schema_results,
                     "spec_catalog_header": header_results, "spec_contract_error": contract_results,
-                    "spec_requirement_error": row_results}.get(symbol)
+                    "spec_requirement_error": row_results, "spec_impact_member": impact_results}.get(symbol)
         if observed is not None:
             if hashlib.sha256(Path(library._name).read_bytes()).hexdigest() != artifact_sha256:
                 raise ValueError("graph query loaded a different compiler product")
@@ -124,6 +125,16 @@ def observe_graph_query(folder, artifact_sha256):
                     raise ValueError(f"{argv} lost its graph diagnostic")
             elif not json.loads(stdout.getvalue()) or stderr.getvalue():
                 raise ValueError(f"{argv} did not return a graph result")
+        # The order is prerequisite-first. The unrelated leaf stays outside
+        # the closure, the root seeds it, and the dependent joins it.
+        (folder / "catalog.json").write_text(json.dumps(catalog("main", node("main/unrelated"), leaf, top)))
+        stdout, stderr = io.StringIO(), io.StringIO()
+        before = len(impact_results)
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            status = query.main(["impact", "main/base"], folder)
+        if (status or stderr.getvalue() or json.loads(stdout.getvalue())["related"] != ["main/product"]
+                or impact_results[before:] != [0, 1, 1]):
+            raise ValueError("impact selection did not follow the ranked dependencies")
 
         valid = catalog("main", leaf)
         malformed = [
@@ -178,7 +189,7 @@ def observe_graph_query(folder, artifact_sha256):
                 raise ValueError(f"invalid requirement did not exercise {expected}: {message}")
     return {"cases": len(cases), "edge_results": calls, "schema_results": schema_results,
             "header_results": header_results, "contract_results": contract_results, "requirement_results": row_results,
-            "artifact_sha256": artifact_sha256}
+            "impact_results": impact_results, "artifact_sha256": artifact_sha256}
 
 
 class QueryTests(unittest.TestCase):
