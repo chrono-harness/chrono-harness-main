@@ -1,0 +1,36 @@
+name: Verify CI release after registered files
+on:
+  pull_request:
+    branches: [dev]
+permissions:
+  contents: read
+jobs:
+  files:
+    uses: chrono-harness/chrono-harness-copier/.github/workflows/file-checks.yml@73b86fe7ff339a2b953b4112287d5aaea0236f91
+  observe:
+    if: always()
+    needs: files
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Read the native called-workflow result
+        env:
+          FILES_RESULT: ${{ needs.files.result }}
+        run: |
+          printf 'files=%s\n' "$FILES_RESULT"
+          test "$FILES_RESULT" = success
+  verify-release:
+    needs: files
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download and verify the published CI distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_REPO: chrono-harness/chrono-harness-ci
+          RELEASE_TAG: v0.1.19
+          RELEASE_SHA: e5ebcfa51676249402bcaad604daa717cf7f1605
+        run: |
+          test "$(gh api "repos/$RELEASE_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')" = "$RELEASE_SHA"
+          gh release download "$RELEASE_TAG" --repo "$RELEASE_REPO"
+          sha256sum --check SHA256SUMS
+          chmod +x chrono-ci-linux-x86_64
+          ./chrono-ci-linux-x86_64 --version
