@@ -39,9 +39,7 @@ chrono-test-git = ["0.1.7", "sha256:b5fd69432c7769af0066a06f9a20a84c047840d76481
 chrono-test-git-profile = ["0.1.7", "sha256:f7a96b96af167b8af5accb338205971f4677f5667a8a8af38a06ced920abc02b", "sha256:613a76d5c08ca70b1ad3f28bcf033173664fd6dfd78e7f9de3ce789c0ec2e3db"]
 chrono-worktree = ["0.1.25", "sha256:0f04a8c043a481bdea991676fe9d3ea6fba281169f0924432c3b0261d9141b72", "sha256:c1ffaf9b8dc45a594209bc5920a4d06b39728a9a0bbb919c4b6763e456bdc0ac"]
 VERSIONS
-for tool in $(cut -d ' ' -f 1 "$selection"); do
-    mise install "http:$tool"
-done
+mise install
 for program in $(jq -r '.tools[].program | select(startswith(".chrono-harness/bin/"))' .chrono-harness/config.json); do
     ln -sf "$(mise which "${program##*/}")" "$program"
 done
