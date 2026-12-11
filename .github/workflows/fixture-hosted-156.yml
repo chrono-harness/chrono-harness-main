@@ -1,0 +1,54 @@
+name: Original hosted commands
+on:
+  push:
+    branches: [fixture/156-hosted-commands]
+permissions:
+  contents: read
+jobs:
+  replay-and-install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare the two public commands against the fixed pre-migration versions
+        shell: bash
+        run: |
+          original="$RUNNER_TEMP/original"
+          mkdir -p "$original/.chrono-harness/ci"
+          for entry in .chrono-harness/check-installation.sh .chrono-harness/ci/bootstrap.sh; do
+            git show "61853e71ae9e08ccb9109c63ef5ab09df2210dd1:$entry" > "$original/$entry"
+          done
+          rustc --edition=2021 fixture/156/hosted_replay.rs -o "$RUNNER_TEMP/hosted-replay"
+          "$RUNNER_TEMP/hosted-replay" "$original" "$PWD" "$RUNNER_TEMP/replay-root"
+      - name: Install from the original CI command on the fresh runner
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sh .chrono-harness/ci/bootstrap.sh
+          cp .chrono-harness/state/tool-selection/versions.toml "$RUNNER_TEMP/first-receipt"
+          head -n 1 "$GITHUB_PATH" > "$RUNNER_TEMP/first-stage"
+          test -x "$(cat "$RUNNER_TEMP/first-stage")/mise"
+      - name: Run the original installation check with the published paths
+        shell: bash
+        run: sh .chrono-harness/check-installation.sh
+      - name: Reinstall and compare the receipt and staging directories
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sh .chrono-harness/ci/bootstrap.sh
+          cmp .chrono-harness/state/tool-selection/versions.toml "$RUNNER_TEMP/first-receipt"
+          stage=$(head -n 1 "$GITHUB_PATH")
+          test -x "$stage/mise"
+          test "$stage" != "$(cat "$RUNNER_TEMP/first-stage")"
+      - name: Run the original installation check after reinstalling
+        shell: bash
+        run: sh .chrono-harness/check-installation.sh
