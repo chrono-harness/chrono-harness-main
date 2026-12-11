@@ -1,0 +1,36 @@
+name: Original missing installer diagnostics
+on:
+  push:
+    branches: [fixture/156-missing-mise]
+permissions:
+  contents: read
+jobs:
+  observe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Capture the pre-migration public stderr and status
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/tool-path"
+          for name in uname mktemp rm grep; do
+            ln -s "$(command -v "$name")" "$RUNNER_TEMP/tool-path/$name"
+          done
+          for expected in 127 126; do
+            if test "$expected" = 126; then
+              touch "$RUNNER_TEMP/tool-path/mise"
+              chmod 644 "$RUNNER_TEMP/tool-path/mise"
+            fi
+            status=0
+            PATH="$RUNNER_TEMP/tool-path" /bin/sh .chrono-harness/install-tools.sh >"$RUNNER_TEMP/stdout" 2>"$RUNNER_TEMP/stderr" || status=$?
+            test ! -s "$RUNNER_TEMP/stdout"
+            cat "$RUNNER_TEMP/stderr"
+            echo "public exit $status"
+            test "$status" = "$expected"
+          done
