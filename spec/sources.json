@@ -3,7 +3,7 @@
   "repositories": {
     "chrono-harness/chrono-harness-cache": "4a921dcd84e4853a1103c21e74df858624e25c64",
     "chrono-harness/chrono-harness-ci": "844a97cca9190f666ad2c7ec4244d6c0954e5e16",
-    "chrono-harness/chrono-harness-copier": "c2569ee1cce9aac333a1366c4ecaf0ad5f5c2ba0",
+    "chrono-harness/chrono-harness-copier": "fefc225aa6b45ddd39e2e9242791146442b0fa97",
     "chrono-harness/chrono-harness-diagnostics": "91c4f8b4c9eee3ac51312f876012542fb9f7f9bc",
     "chrono-harness/chrono-harness-distribution": "26885bba35c883cbe2d0cb289c2c592da3976d1d",
     "chrono-harness/chrono-harness-example": "104d2ebac7930766db5ffecc9bf70f5dbdb5a870",
@@ -16,13 +16,13 @@
     "chrono-harness/chrono-harness-judge-filemap": "e64d096a50ac568ec4d1bbebcc501f135d1d99e8",
     "chrono-harness/chrono-harness-judge-mixed": "071de28a6037f8ef39bcbd5a07bcb96f33d91d4a",
     "chrono-harness/chrono-harness-judge-projects": "bc0ebc3f3c2300b552ec817dbb5a5b53b9db6f38",
-    "chrono-harness/chrono-harness-judge-registration": "9e358e3b2adcf08902273f06603a647cf3620422",
+    "chrono-harness/chrono-harness-judge-registration": "2a73ea2fe38a07484f9681f3888656a075ef3788",
     "chrono-harness/chrono-harness-judge-routes": "88a6d685ef3b38ed6d8550d39ff8c42f41b22d51",
     "chrono-harness/chrono-harness-judge-workflow": "6b91ac078e911565c9ebec0f6f28a7b103c876e2",
     "chrono-harness/chrono-harness-pr": "8e111f26a8a93e6bda865455d0f7c1bc07d65ef3",
     "chrono-harness/chrono-harness-runner": "32c5f7b75dcdbb8ac16df1ba5255b33c38c09beb",
     "chrono-harness/chrono-harness-spec": "921150ffc0b0195d9204f4774cff29ae3d175cd4",
-    "chrono-harness/chrono-harness-template": "7c8b0875776262b7004401285bac738c83e284df",
+    "chrono-harness/chrono-harness-template": "29cc1f6beb48eabcd32d64eb67e729c00994401e",
     "chrono-harness/chrono-harness-test-git": "745c74efef7e1a764f47dfdaa1a4647a5fed2e26",
     "chrono-harness/chrono-harness-worktree": "9baf812511963bee0f92dcdb30a77724652e3a0c"
   }
