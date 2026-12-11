@@ -75,8 +75,8 @@ pub fn installed_auto_merge_workflow() -> (source: &'static str) {
     include_str!("../../.github/workflows/dependabot-auto-merge.yml")
 }
 
-pub fn deployed_ci_bootstrap() -> (source: &'static str) {
-    include_str!("bootstrap.sh")
+pub fn deployed_ci_bootstrap() -> (&'static str, &'static str) {
+    (include_str!("bootstrap.sh"), include_str!("launch-hosted.sh"))
 }
 
 pub fn deployed_installation_check() -> (source: &'static str) {
