@@ -21,6 +21,16 @@ pub fn mise_manifest() -> (s: &'static str) {
     include_str!("../../.config/mise/conf.d/chrono-harness.toml")
 }
 
+/// The host check dispatches to the installed SPEC tool with the catalog check command.
+pub fn deployed_spec_check() -> (recipe: &'static str)
+    ensures recipe@ == r#"[tasks.spec-check]
+description = "Validate the entry repository catalog and pinned product index"
+run = "chrono-spec check"
+"#@,
+{
+    include_str!("../../.config/mise/conf.d/spec.toml")
+}
+
 /// The template renders these same rows into both mise platform tables.
 pub fn installed_asset(linux: bool) -> (fields: (&'static str, usize))
     ensures linux ==> fields.0@ == "linux-x86_64"@ && fields.1 == 1,

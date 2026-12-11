@@ -129,6 +129,13 @@ linux-x64 = { url = "https://github.com/chrono-harness/chrono-harness-pr/release
 macos-arm64 = { url = "https://github.com/chrono-harness/chrono-harness-pr/releases/download/v0.1.27-alpha.249/chrono-pr-macos-aarch64", checksum = "sha256:48bf0eeaa36ac3414a69e6d8bbebf79e9c00c78e7834574835329b5f0c5f265c" }
 
 
+[tools."http:chrono-spec"]
+version = "0.1.0-alpha.1"
+bin = "chrono-spec"
+[tools."http:chrono-spec".platforms]
+linux-x64 = { url = "https://github.com/chrono-harness/chrono-harness-spec/releases/download/v0.1.0-alpha.1/chrono-spec-linux-x86_64", checksum = "sha256:c4f48705a663969d3033a66e1131dc0bcafe96a90499895ad3e66b483a417a73" }
+macos-arm64 = { url = "https://github.com/chrono-harness/chrono-harness-spec/releases/download/v0.1.0-alpha.1/chrono-spec-macos-aarch64", checksum = "sha256:3bda1b36aab15adef09a0339cc436f6a9ec7184934f2c345ed5129ff2b09615b" }
+
 [tools."http:chrono-test-git"]
 version = "0.1.7"
 bin = "chrono-test-git"
