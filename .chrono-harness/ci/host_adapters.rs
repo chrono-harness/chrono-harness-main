@@ -93,15 +93,16 @@ pub fn installer_digest_matches(digest: &String) -> (accepted: bool)
     *digest == "1af37a735c729f84e8deb2abca8329f854e26673cbaca477002081e119d5269c".to_string()
 }
 
-pub fn deployed_roadmap() -> &'static str {
-    include_str!("../../.github/workflows/issue-roadmap.yml")
+/// Both deployed files are inputs to this proof compilation and its native test.
+pub fn deployed_roadmap() -> (&'static str, &'static str) {
+    (include_str!("../../.github/roadmap.cjs"), include_str!("../../.github/workflows/issue-roadmap.yml"))
 }
 
 /// The native caller hashes the actual UTF-8 bytes embedded above.
-pub fn roadmap_matches(workflow: &String) -> (accepted: bool)
-    ensures accepted == (workflow@ == "d5fa7bc7d8bdd30788eae23cb365100718e8ec421e3c6e05386fdf39ef1b6a0b"@),
+pub fn roadmap_matches(script: &String, workflow: &String) -> (accepted: bool)
+    ensures accepted == (script@ == "61e3449d4db208e7ffafc0386c7fc422a434663fedb287932fd43fe9124ef6fc"@ && workflow@ == "c97539603cf174d7e7dfcfa53eb36e6b6a593252e5630daf66b7c6f164eea404"@),
 {
-    *workflow == "d5fa7bc7d8bdd30788eae23cb365100718e8ec421e3c6e05386fdf39ef1b6a0b".to_string()
+    *script == "61e3449d4db208e7ffafc0386c7fc422a434663fedb287932fd43fe9124ef6fc".to_string() && *workflow == "c97539603cf174d7e7dfcfa53eb36e6b6a593252e5630daf66b7c6f164eea404".to_string()
 }
 }
 
@@ -271,7 +272,7 @@ mod native {
 
     #[test]
     fn release_verifier_requires_one_pinned_revision() {
-        let workflow = deployed_roadmap();
+        let (_, workflow) = deployed_roadmap();
         let prefix = "        uses: chrono-harness/chrono-harness-host-release@";
         let original = workflow.lines().find_map(|line| line.strip_prefix(prefix)).unwrap();
         let alternative = if original.starts_with('a') { "b".repeat(40) } else { "a".repeat(40) };
@@ -284,15 +285,17 @@ mod native {
 
     #[test]
     fn deployed_roadmap_matches_the_selected_template() {
-        let workflow = deployed_roadmap();
+        let (script, workflow) = deployed_roadmap();
+        let script_hash = roadmap_digest(script);
         let pinned = pinned_release_verifier(workflow)
             .expect("expected one fixed chrono-host-release revision throughout the roadmap");
         let workflow_hash = roadmap_digest(&pinned);
         assert!(
-            roadmap_matches(&workflow_hash),
-            "issue-roadmap.yml differs from the selected template"
+            roadmap_matches(&script_hash, &workflow_hash),
+            "roadmap.cjs or issue-roadmap.yml differs from the selected template"
         );
-        assert!(!roadmap_matches(&String::new()));
+        assert!(!roadmap_matches(&workflow_hash, &workflow_hash));
+        assert!(!roadmap_matches(&script_hash, &script_hash));
     }
     fn setup_matches(source: &str, instructions: bool) -> bool {
         let Ok(doc) = source.parse::<toml::Table>() else {
