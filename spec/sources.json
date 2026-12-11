@@ -10,7 +10,7 @@
     "chrono-harness/chrono-harness-host-bootstrap": "50ea702bcd362bdbd97e6f8b049cbdaeaa038646",
     "chrono-harness/chrono-harness-host-release": "d9cb4542a20686abbc713fc2fb1ec87169940a29",
     "chrono-harness/chrono-harness-inputs": "dead1cd66a3a4bcbb5b978b1a7b40a1f30923008",
-    "chrono-harness/chrono-harness-instructions": "63ee915cbdd71caa19053ad84036fb8d96371913",
+    "chrono-harness/chrono-harness-instructions": "8c2654ee9b687b15edfe5d50f4fedbbfbc416edb",
     "chrono-harness/chrono-harness-judge-ci": "f797f738dcd154345df74b1307201d055b24a0b6",
     "chrono-harness/chrono-harness-judge-cost": "f30a19f2575758fc86784c2b45ad2beb8e09bd55",
     "chrono-harness/chrono-harness-judge-filemap": "e64d096a50ac568ec4d1bbebcc501f135d1d99e8",
