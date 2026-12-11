@@ -80,18 +80,15 @@
     },
     {
       "id": "main/spec-tracking",
-      "title": "查询能力、依赖和交付版本",
-      "behavior": "维护者以产品和能力 ID 找到唯一负责仓，读取行为和验收条件，查询前置项、影响范围及公开版本的变更记录。",
+      "title": "从入口仓索引查询产品规格",
+      "behavior": "使用者从本仓的 spec/sources.json 取得各产品目录的固定提交。入口仓通过 mise 安装独立的 chrono-spec 查询这份索引。",
       "acceptance": [
-        "产品列表可定位 pr/run-watch；读取该条款能看到行为和验收条件。",
-        "缺失依赖、环和重复 ID 导致检查退出 2。",
-        "从 pr v0.1.22 查到 pr/run-watch，再从该 ID 找回同一公开标签和源码提交。索引尚未更新的公开 Release 也纳入反查。",
-        "已部署验证库的宿主用普通发行查询处理公开标签目录中的行，并实际调用该库。库替换或部署回执丢失时返回 2。未部署的检出仍可查询。",
-        "历史版本含无效规格目录时，反查分别给出受影响的公开版本、源码提交和错误，并列出其他有效版本的变更。",
-        "从现役目录移除能力后，历史交付仍可按该 ID 查询，并能定位曾定义该能力的固定提交。"
+        "从本仓登记入口按 ID 查询产品能力、依赖与反向影响，check 验证本仓目录及固定外部目录之间的引用。",
+        "从本仓用固定发行工具查询 pr v0.1.22 和 pr/run-watch，可定位相应发布记录、源码及行为证据。"
       ],
       "requires": [
-        "host-release/version-policy"
+        "spec/catalog-queries",
+        "spec/release-queries"
       ],
       "evidence": [
         "https://github.com/chrono-harness/chrono-harness-main/issues/90#issuecomment-7284460974",

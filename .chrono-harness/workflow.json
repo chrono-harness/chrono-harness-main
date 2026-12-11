@@ -33,7 +33,20 @@
     ],
     "evidence": ".chrono-harness/state/integration.json"
   },
-  "retirements": [],
+  "retirements": [
+    {
+      "kind": "script",
+      "id": "spec",
+      "replacement": null,
+      "reason": "The standalone chrono-spec release implements the queries. project:spec exposes the entry repository index."
+    },
+    {
+      "kind": "script",
+      "id": "spec-tests",
+      "replacement": null,
+      "reason": "The standalone product verifies its implementation. test:spec-tests validates this host index through the published CLI."
+    }
+  ],
   "migrations": [],
   "historical_profiles": []
 }

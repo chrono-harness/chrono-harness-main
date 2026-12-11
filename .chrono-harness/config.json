@@ -96,8 +96,8 @@
       "expected_version": null
     },
     {
-      "id": "python3",
-      "program": "python3",
+      "id": "chrono-spec",
+      "program": "chrono-spec",
       "resolution": "PATH-once",
       "version_argv": ["--version"],
       "expected_version": null

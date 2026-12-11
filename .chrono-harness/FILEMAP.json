@@ -21,9 +21,9 @@
     {"path": ".chrono-harness/workflow.json", "owner": "host", "surface": "judge-policy", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:host-installation"}], "verification": {"role": "data", "roots": []}},
     {"path": ".chrono-harness/worktree.json", "owner": "host", "surface": "judge-policy", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:host-installation"}], "verification": {"role": "data", "roots": []}},
     {"path": ".config/mise/conf.d/.gitignore", "owner": "host", "surface": "product", "cost": "unmeasured", "edges": [], "verification": {"role": "data", "roots": []}},
-    {"path": ".config/mise/conf.d/chrono-harness.toml", "owner": "host", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:host-installation"}], "verification": {"role": "program", "roots": [{"path": ".chrono-harness/ci/host_adapters.rs", "operation": "verify.host-adapters"}]}},
+    {"path": ".config/mise/conf.d/chrono-harness.toml", "owner": "host", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:host-installation"}, {"kind": "test-execution", "to": "test:spec-tests"}], "verification": {"role": "program", "roots": [{"path": ".chrono-harness/ci/host_adapters.rs", "operation": "verify.host-adapters"}]}},
     {"path": ".config/mise/conf.d/selected-chrono-harness.toml", "owner": "host", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:host-installation"}], "verification": {"role": "program", "roots": [{"path": ".chrono-harness/ci/host_adapters.rs", "operation": "verify.host-adapters"}]}},
-    {"path": ".config/mise/conf.d/spec.toml", "owner": "spec", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:spec-tests"}], "verification": {"role": "program", "roots": [{"path": "spec/entrypoints.rs", "operation": "verify.spec-entrypoints"}]}},
+    {"path": ".config/mise/conf.d/spec.toml", "owner": "spec-tests", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:spec-tests"}, {"kind": "test-execution", "to": "test:host-installation"}], "verification": {"role": "program", "roots": [{"path": ".chrono-harness/ci/host_adapters.rs", "operation": "verify.host-adapters"}]}},
     {"path": ".github/ISSUE_TEMPLATE/bug.yml", "owner": "host", "surface": "product", "cost": "unmeasured", "edges": [], "verification": {"role": "data", "roots": []}},
     {"path": ".github/ISSUE_TEMPLATE/documentation.yml", "owner": "host", "surface": "product", "cost": "unmeasured", "edges": [], "verification": {"role": "data", "roots": []}},
     {"path": ".github/ISSUE_TEMPLATE/enhancement.yml", "owner": "host", "surface": "product", "cost": "unmeasured", "edges": [], "verification": {"role": "data", "roots": []}},
@@ -34,7 +34,6 @@
     {"path": ".github/workflows/dependabot-auto-merge.yml", "owner": "host", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:host-installation"}], "verification": {"role": "program", "roots": [{"path": ".chrono-harness/ci/host_adapters.rs", "operation": "verify.host-adapters"}]}},
     {"path": ".github/workflows/harness-check.yml", "owner": "host", "surface": "judge-policy", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:host-installation"}], "verification": {"role": "program", "roots": [{"path": ".chrono-harness/ci/host_adapters.rs", "operation": "verify.host-adapters"}]}},
     {"path": ".github/workflows/issue-roadmap.yml", "owner": "host", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:host-installation"}], "verification": {"role": "program", "roots": [{"path": ".chrono-harness/ci/host_adapters.rs", "operation": "verify.host-adapters"}]}},
-    {"path": ".github/workflows/spec.yml", "owner": "spec", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:spec-tests"}], "verification": {"role": "program", "roots": [{"path": "spec/entrypoints.rs", "operation": "verify.spec-entrypoints"}]}},
     {"path": "AGENTS.md", "owner": "host", "surface": "instruction-policy", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:host-installation"}], "symlink": "CLAUDE.md", "verification": {"role": "data", "roots": []}},
     {"path": "CLAUDE.md", "owner": "host", "surface": "instruction-policy", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:host-installation"}], "verification": {"role": "data", "roots": []}},
     {"path": "README.md", "owner": "host", "surface": "documentation", "cost": "unmeasured", "edges": [], "verification": {"role": "data", "roots": []}},
@@ -42,27 +41,18 @@
     {"path": "docs/licenses/methodology-attribution.md", "owner": "host", "surface": "documentation", "cost": "unmeasured", "edges": [], "verification": {"role": "data", "roots": []}},
     {"path": "docs/licenses/trureturing-Apache-2.0.txt", "owner": "host", "surface": "documentation", "cost": "unmeasured", "edges": [], "verification": {"role": "data", "roots": []}},
     {"path": "docs/project-principles.md", "owner": "host", "surface": "documentation", "cost": "unmeasured", "edges": [], "verification": {"role": "data", "roots": []}},
-    {"path": "spec/catalog.json", "owner": "spec", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "runtime-input", "to": "script:spec"}], "verification": {"role": "data", "roots": []}},
-    {"path": "spec/catalog.py", "owner": "spec", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "runtime-input", "to": "script:spec"}], "verification": {"role": "program", "roots": [{"path": "spec/release_destination.rs", "operation": "verify.spec-release-destination"}]}},
-    {"path": "spec/entrypoints.rs", "owner": "spec-tests", "surface": "test", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:spec-tests"}], "verification": {"role": "specification", "roots": [{"path": "spec/entrypoints.rs", "operation": "verify.spec-entrypoints"}]}},
+    {"path": "spec/catalog.json", "owner": "spec", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "runtime-input", "to": "project:spec"}], "verification": {"role": "data", "roots": []}},
     {"path": "spec/graph.md", "owner": "spec", "surface": "documentation", "cost": "unmeasured", "edges": [], "verification": {"role": "data", "roots": []}},
-    {"path": "spec/prepare_release.py", "owner": "spec-tests", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:spec-tests"}], "verification": {"role": "program", "roots": [{"path": "spec/release_destination.rs", "operation": "verify.spec-release-destination"}]}},
-    {"path": "spec/query.py", "owner": "spec", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:spec-tests"}], "verification": {"role": "program", "roots": [{"path": "spec/release_destination.rs", "operation": "verify.spec-release-destination"}]}},
-    {"path": "spec/release_destination.rs", "owner": "spec", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:spec-tests"}], "verification": {"role": "program", "roots": [{"path": "spec/release_destination.rs", "operation": "verify.spec-release-destination"}]}},
-    {"path": "spec/releases.py", "owner": "spec", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "runtime-input", "to": "script:spec"}], "verification": {"role": "program", "roots": [{"path": "spec/release_destination.rs", "operation": "verify.spec-release-destination"}]}},
-    {"path": "spec/sources.json", "owner": "spec", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "runtime-input", "to": "script:spec"}], "verification": {"role": "data", "roots": []}},
-    {"path": "spec/test_query.py", "owner": "spec-tests", "surface": "test", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:spec-tests"}], "verification": {"role": "specification", "roots": [{"path": "spec/release_destination.rs", "operation": "verify.spec-release-destination"}]}},
-    {"path": "spec/test_releases.py", "owner": "spec-tests", "surface": "test", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:spec-tests"}], "verification": {"role": "specification", "roots": [{"path": "spec/release_destination.rs", "operation": "verify.spec-release-destination"}]}},
+    {"path": "spec/sources.json", "owner": "spec", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "runtime-input", "to": "project:spec"}], "verification": {"role": "data", "roots": []}},
     {"path": "spec/versions.md", "owner": "spec", "surface": "documentation", "cost": "unmeasured", "edges": [], "verification": {"role": "data", "roots": []}}
   ],
   "project_edges": [
-    {"from": "script:spec", "kind": "test-execution", "to": "test:spec-tests"},
-    {"from": "tool:chrono-harness", "kind": "test-execution", "to": "test:spec-tests"},
-    {"from": "tool:verus", "kind": "test-execution", "to": "test:spec-tests"}
+    {"from": "project:spec", "kind": "test-execution", "to": "test:spec-tests"},
+    {"from": "tool:chrono-spec", "kind": "test-execution", "to": "test:spec-tests"}
   ],
   "execution_plans": {
     "test:spec-tests": {
-      "operations": ["verify.spec-entrypoints", "verify.spec-release-destination", "observe.spec-release-destination", "test.spec"],
+      "operations": ["test.spec"],
       "timeout_seconds": 300,
       "output_limit_bytes": 2097152
     },
