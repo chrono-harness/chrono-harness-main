@@ -4,7 +4,7 @@
 
 ## 谁负责说明一份外部数据能支持什么决定？
 
-开发者从指令库的 `instructions/consumer-necessity` 查宿主采用的工程规则。涉及具体接口时，打开生产该事实与使用该事实的产品目录。入口仓的 `spec/sources.json` 固定这些目录的提交，可用 `python3 spec/query.py show 产品/能力 --format text` 阅读条款。[指令库](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/spec/catalog.json) · [SPEC 查询和归属](../spec/graph.md)
+开发者从指令库的 `instructions/consumer-necessity` 查宿主采用的工程规则。涉及具体接口时，打开生产该事实与使用该事实的产品目录。入口仓的 `spec/sources.json` 固定这些目录的提交，可用 `mise exec -- chrono-spec show 产品/能力 --format text` 阅读条款。[指令库](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/spec/catalog.json) · [SPEC 查询和归属](../spec/graph.md)
 
 | 读者遇到的问题 | 负责位置与原件 |
 | --- | --- |

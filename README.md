@@ -4,7 +4,7 @@ Chrono Harness 的目标是构建支持多个 agent 协作开发的 Harness。�
 
 本仓是整个 Chrono Harness 项目的开发入口。在这里提出开发需求时，默认范围是整个项目。按组件归属到负责仓实现和验收，跨仓目标在本仓路线图跟踪。[组件归属](#组件归属) · [贡献指南](docs/contributing.md)
 
-在产品仓的 `spec/catalog.json` 维护每项能力的行为、验收和依赖。在本仓运行 `python3 spec/query.py list pr` 可浏览 chrono-pr 的能力；用 `python3 spec/query.py show pr/run-watch` 阅读其中一项。[SPEC 协议与使用示例](spec/graph.md) · [版本管理与发布](spec/versions.md)
+在产品仓的 `spec/catalog.json` 维护每项能力的行为、验收和依赖。在本仓运行 `mise exec -- chrono-spec list pr` 可浏览 chrono-pr 的能力；用 `mise exec -- chrono-spec show pr/run-watch` 阅读其中一项。[SPEC 协议与使用示例](spec/graph.md) · [版本管理与发布](spec/versions.md)
 
 **[项目路线图与进度](https://github.com/chrono-harness/chrono-harness-main/issues/15)** · 查看本轮目标、已验收场景、当前工作和下一步。
 
@@ -277,6 +277,7 @@ chrono-worktree maintain -----+--> 主检出的维护进程取得独占租约
 | [chrono-harness-runner](https://github.com/chrono-harness/chrono-harness-runner) | 执行检查、管理子进程、发布检查报告，维护标识符校验及其证明 |
 | [chrono-harness-diagnostics](https://github.com/chrono-harness/chrono-harness-diagnostics) | 结构化错误和滚动日志 |
 | [chrono-harness-test-git](https://github.com/chrono-harness/chrono-harness-test-git) | 供组件测试使用的 Git 命令替身 |
+| [chrono-harness-spec](https://github.com/chrono-harness/chrono-harness-spec) | 查询固定产品目录、依赖图和发行记录 |
 | [chrono-harness-pr](https://github.com/chrono-harness/chrono-harness-pr) | 读取及操作绑定指定提交的 GitHub PR |
 | [chrono-harness-cache](https://github.com/chrono-harness/chrono-harness-cache) | 计划、恢复和封存缓存 |
 | [chrono-harness-instructions](https://github.com/chrono-harness/chrono-harness-instructions) | 生成宿主指南并提供默认规则和许可 |

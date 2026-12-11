@@ -1,7 +1,10 @@
-[tasks.spec-check]
-description = "Verify the versioned SPEC catalogs, dependency graph and release queries"
-run = ["python3 -B -m unittest discover -s spec", "python3 -B spec/query.py check"]
+[tools."http:chrono-spec"]
+version = "0.1.0-alpha.1"
+bin = "chrono-spec"
+[tools."http:chrono-spec".platforms]
+linux-x64 = { url = "https://github.com/chrono-harness/chrono-harness-spec/releases/download/v0.1.0-alpha.1/chrono-spec-linux-x86_64", checksum = "sha256:c4f48705a663969d3033a66e1131dc0bcafe96a90499895ad3e66b483a417a73" }
+macos-arm64 = { url = "https://github.com/chrono-harness/chrono-harness-spec/releases/download/v0.1.0-alpha.1/chrono-spec-macos-aarch64", checksum = "sha256:3bda1b36aab15adef09a0339cc436f6a9ec7184934f2c345ed5129ff2b09615b" }
 
-[tasks.spec-release-native-check]
-description = "Install the verified SPEC classifier and observe ordinary release queries"
-run = "python3 -B spec/prepare_release.py"
+[tasks.spec-check]
+description = "Validate the entry repository catalog and pinned product index"
+run = "chrono-spec check"
