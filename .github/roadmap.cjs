@@ -4,6 +4,7 @@ const { createInterface } = require('node:readline')
 async function run(github, request) {
   const child = childProcess.spawn('chrono-host-release', ['roadmap-client-v1'], {
     stdio: ['pipe', 'pipe', 'inherit'],
+    env: { ...process.env, CHRONO_ROADMAP_LANGUAGE: 'zh-CN' },
   })
   let failure
   child.on('error', error => { failure = error })
