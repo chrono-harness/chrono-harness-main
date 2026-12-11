@@ -2,6 +2,15 @@
 
 一份报告写完，谁会打开它？假如明天删掉生成它的代码，谁会失去什么？这两个问题要先于实现。一个真实的回答可能是「用户下一次打开 PR 时，需要看到哪条测试失败」。这就给了我们一个能验收的结果。仅仅知道「CI 会上传文件」，还要再问一句，谁会下载？
 
+## 谁负责说明一份外部数据能支持什么决定？
+
+开发者从指令库的 `instructions/consumer-necessity` 查宿主采用的工程规则。涉及具体接口时，打开生产该事实与使用该事实的产品目录。入口仓的 `spec/sources.json` 固定这些目录的提交，可用 `python3 spec/query.py show 产品/能力 --format text` 阅读条款。[指令库](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/spec/catalog.json) · [SPEC 查询和归属](../spec/graph.md)
+
+| 读者遇到的问题 | 负责位置与原件 |
+| --- | --- |
+| 第二次汇总可以沿用哪个执行结果？ | CI 的 `ci/collect-original-reports` 描述收集义务。示例仓同一运行的第二次汇总沿用了 25 份文件，新增业务执行为 0。该原件记录了提交、生产尝试和单元。[CI 验收记录](https://github.com/chrono-harness/chrono-harness-ci/issues/75#issuecomment-7240389595) |
+| 下载的文件如何匹配发布者选定的版本和平台？ | distribution 的 `distribution/verified-tool-install` 定义资产选择与校验。发布清单给出期望的资产，安装者读到的文件字节提供另一个输入。[分发产品合同](https://github.com/chrono-harness/chrono-harness-distribution/blob/26885bba35c883cbe2d0cb289c2c592da3976d1d/spec/catalog.json) |
+
 ## 第一次进仓库，能独自工作吗？
 
 每个仓库，包括工具仓，都从模板接入。人从 README 开始，agent 从根目录的 AGENTS.md 或 CLAUDE.md 开始。二者应能找到本仓做什么、怎样安装、改动后跑哪条检查。通用指令在上游维护，默认全部接纳。宿主可以按条关闭、只选几条，也可以追加自己的约定。上游通过模板的规则同步入口交付。[模板和选装](../README.md#在自己的项目中使用) · [公共指令](https://github.com/chrono-harness/chrono-harness-instructions)
