@@ -22,8 +22,10 @@ jobs:
           for name in uname mktemp rm grep; do
             ln -s "$(command -v "$name")" "$RUNNER_TEMP/tool-path/$name"
           done
-          for expected in 127 126; do
-            if test "$expected" = 126; then
+          for mode in missing denied; do
+            expected=127
+            if test "$mode" = denied; then
+              if test "$RUNNER_OS" = macOS; then expected=1; fi
               touch "$RUNNER_TEMP/tool-path/mise"
               chmod 644 "$RUNNER_TEMP/tool-path/mise"
             fi
