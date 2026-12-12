@@ -103,11 +103,11 @@ sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template
 
 ### 在 GitHub 上识别参与工作的 agent
 
-打开 Issue 或 PR，事件署名行显示发布者报告的 agent、完整会话 UUID 和模型。同一项工作可以有多个会话。可在本组织的真实记录里对照[根会话](https://github.com/chrono-harness/chrono-harness-instructions/issues/48#issuecomment-7159796617)和[子会话](https://github.com/chrono-harness/chrono-harness-instructions/issues/48#issuecomment-7159782902)。
+打开 Issue 或 PR，用署名行里的 `session` 定位原会话。Codex 直接记录 `CODEX_THREAD_ID`，可用 `codex resume <session>` 恢复。只有运行时未提供会话 ID 时才生成一次 UUIDv4。子会话用 `parent` 指向直接父会话。同一项工作下，多个会话共用 `task`，每个事件单独编号。
 
 新会话开始时，Agent 运行 `chrono-instructions machine` 并在首次回复中显示一次公开机器名。工具优先读取 `~/.chrono-harness/machine` 的一行别名，例如 `build-a`。缺少文件时，Rust 程序用系统主机名的 SHA-256 摘要生成四个以连字符连接的单词。它不查询网络，也不输出原主机名或 IP。相同主机名会得到同一个名称，改主机名后结果可能改变。要长期固定或区分同名设备，请为每台设备设置不同的公开别名。
 
-本机普通事件通过 `event-format` 生成，输入省略 `machine`，输出与预览相同。代发或重送沿用原值，另一台机器上的子 Agent 为新事件读取自己的名称。旧版工具缺少 `machine` 子命令时先升级，避免公开真实主机名。下面的命令从 GitHub 正文中读回 v6 的机器名，v2–v4 记录的机器名为 `unknown`。
+本机普通事件通过 `event-format` 生成，输入省略 `machine`，输出与预览相同。代发或重送沿用原值，另一台机器上的子 Agent 为新事件读取自己的名称。下面的命令从 GitHub 正文中读回机器名和会话 ID。
 
 ```sh
 gh api "repos/$OWNER/$REPO/pulls/$NUMBER" |
@@ -121,7 +121,7 @@ gh api "repos/$OWNER/$REPO/pulls/$NUMBER" |
   mise exec -- chrono-instructions event-read --trust "$TRUSTED_BINDINGS"
 ```
 
-受保护操作只采用成功验签且符合预期的身份。v2–v4 记录仍可用于关联工作，其签发者身份为未知。原对象作者、组织关系和实际操作凭据的权限须分别核实。运行 `chrono-instructions event-regex` 可查看已安装工具支持写出的普通事件版本。
+受保护操作只采用成功验签且符合预期的身份。原对象作者、组织关系和实际操作凭据的权限须分别核实。运行 `chrono-instructions event-regex` 可查看已安装工具支持写出的普通事件版本。
 
 事件写法、字段、正则和历史版本由[指令库的 GitHub 工作事件规范](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/README.md#github-工作事件)维护。宿主在 `.chrono-harness/rules.json` 选用规则，运行 `mise run harness-setup` 后可从根指南直接阅读所选正文。
 
