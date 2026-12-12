@@ -32,8 +32,8 @@ flowchart TD
     V -->|收集判官的结果| A["汇总包根部 check.json"]
 ```
 
-1. 在同一仓库、运行和候选内，分别核对[最新作业与实际生产尝试](https://github.com/chrono-harness/chrono-harness-ci/blob/184ec2d2ba1aa6c6e101017ca24d6ec907c72942/crates/ci/src/gather.rs#L1934)。重跑可能沿用较早尝试的成功产物。用生产回执确定原件身份，不能把最新尝试号直接填入原件路径。
-2. 按平台登记的摘要核对两个归档。用汇总包中 `gather.json` 记录的 `manifest_sha256` 核对清单。按单元查找唯一条目，核对路径和 SHA-256，再比较下载副本与单元包中原报告的长度和摘要。归档和归档内文件各有自己的摘要。[CI 还会核对生产回执中的摘要](https://github.com/chrono-harness/chrono-harness-ci/blob/184ec2d2ba1aa6c6e101017ca24d6ec907c72942/crates/ci/src/gather.rs#L2171)。
+1. 在同一仓库、运行和候选内，分别核对[最新作业与实际生产尝试](https://github.com/chrono-harness/chrono-harness-ci/blob/b3196f98e504d693ee3e3d77c8cb1bfb55e0b256/crates/ci/src/gather.rs#L1934)。重跑可能沿用较早尝试的成功产物。用生产回执确定原件身份，不能把最新尝试号直接填入原件路径。
+2. 按平台登记的摘要核对两个归档。用汇总包中 `gather.json` 记录的 `manifest_sha256` 核对清单。按单元查找唯一条目，核对路径和 SHA-256，再比较下载副本与单元包中原报告的长度和摘要。归档和归档内文件各有自己的摘要。[CI 还会核对生产回执中的摘要](https://github.com/chrono-harness/chrono-harness-ci/blob/b3196f98e504d693ee3e3d77c8cb1bfb55e0b256/crates/ci/src/gather.rs#L2171)。
 3. [收集判官](https://github.com/chrono-harness/chrono-harness-judge-ci/blob/e938749b8d2c798d2ce19c1a63678a861e99dbd7/crates/judge-ci/src/collect.rs#L755) 核对固定端点、计划与结果覆盖。再单独读汇总包根部的判定。[示例运行](https://github.com/chrono-harness/chrono-harness-example/issues/814#issuecomment-7653499924) 中两份报告各 2,309,761 字节，摘要一致。两个作业均为 `success`，收集为 `gathered-unjudged`，汇总报告为 `warn`。这次观察只覆盖该单元同次收集的字节。旧内联读取、失败诊断和[跨尝试复用](https://github.com/chrono-harness/chrono-harness-ci/issues/75#issuecomment-7240389595)各需对应证据。
 
 ## 哪些关系要无环
