@@ -89,8 +89,17 @@ pub fn deployed_tool_installer() -> (source: &'static str) {
     include_str!("../install-tools.sh")
 }
 
-pub fn deployed_retention_setup() -> (&'static str, &'static str) {
-    (include_str!("../setup-check-retention.sh"), include_str!("../retention.json"))
+pub fn deployed_retention_setup() -> (entry: &'static str)
+    ensures entry@ == r#"#!/bin/sh
+# Finish the atomic installation before reporting a signal to the caller.
+trap 'exit 1' HUP INT TERM
+(
+    trap '' HUP INT TERM
+    exec .chrono-harness/bin/chrono-harness retention --host-root . --install-default .chrono-harness/default-retention.json
+)
+"#@,
+{
+    include_str!("../setup-check-retention.sh")
 }
 
 pub fn installer_digest_matches(digest: &String) -> (accepted: bool)
@@ -118,10 +127,10 @@ mod native {
 
     #[test]
     fn fresh_install_uses_the_committed_retention_policy() {
-        let (installer, policy) = deployed_retention_setup();
-        let (_, payload) = installer.split_once("<<'JSON'\n").unwrap();
-        let (default, _) = payload.split_once("\nJSON\n").unwrap();
-        assert_eq!(default, policy.trim_end());
+        assert_eq!(
+            include_bytes!("../default-retention.json").as_slice(),
+            include_bytes!("../retention.json").as_slice()
+        );
     }
 
     #[test]
