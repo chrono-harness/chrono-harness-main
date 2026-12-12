@@ -140,6 +140,28 @@
         "https://github.com/chrono-harness/chrono-harness-main/pull/108",
         "https://github.com/chrono-harness/chrono-harness-main/actions/runs/46629786548"
       ]
+    },
+    {
+      "requirement": "main/spec-tracking",
+      "tag": "v1.3.0",
+      "change": "changed",
+      "state": "ready",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/pull/148",
+        "https://github.com/chrono-harness/chrono-harness-main/pull/169",
+        "https://github.com/chrono-harness/chrono-harness-main/issues/158#issuecomment-7650513565"
+      ]
+    },
+    {
+      "requirement": "main/native-tooling",
+      "tag": "v1.3.0",
+      "change": "changed",
+      "state": "ready",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/pull/161",
+        "https://github.com/chrono-harness/chrono-harness-main/pull/172",
+        "https://github.com/chrono-harness/chrono-harness-main/actions/runs/48966605548"
+      ]
     }
   ]
 }

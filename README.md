@@ -39,19 +39,19 @@ mise run harness-setup
 
 ### 复现已经过双平台检查的一组正式版
 
-需要和同事使用相同版本时，可以检出下面的固定模板。它选定 20 个产品的 21 个命令，包括 `chrono-cache v0.1.11`、`chrono-ci v0.1.11`、`chrono-distribution v0.1.10` 和 `chrono-worktree v0.1.23`。在新目录中运行以下命令，可在 macOS arm64 或 Linux x86_64 安装这组工具，查看实际版本，再运行模板自身的检查。
+需要和同事使用相同版本时，可以检出下面的固定模板。它选定 20 个产品的 21 个命令，包括 `chrono-ci v0.1.31`、`chrono-judge-routes v0.1.15`、`chrono-pr v0.1.33` 和 `chrono-worktree v0.1.29`。在新目录中运行以下命令，可在 macOS arm64 或 Linux x86_64 安装这组工具，查看实际版本，再运行模板自身的检查。
 
 ```sh
 git clone https://github.com/chrono-harness/chrono-harness-template.git
 cd chrono-harness-template
-git checkout --detach 250397e7b66ceb7366aba1589a68eb78c80a189c
+git checkout --detach 1b91934f02ae6774b0b34ec1af14a21b0ed9d409
 mise trust
 mise run harness-setup
 mise current
 sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template main "$(mise which chrono-pr)"
 ```
 
-固定模板中的 `tool_versions` 列出所有命令和精确版本。已有项目可在 Copier 的同名选项中为已选工具填写这些标签。公开安装件的 SHA-256、Ubuntu 和 macOS 的实际安装与宿主检查可从验收记录核对。[完整版本选择](https://github.com/chrono-harness/chrono-harness-template/blob/250397e7b66ceb7366aba1589a68eb78c80a189c/.chrono-harness/template-answers.yml) · [Ubuntu 和 macOS 安装验收](https://github.com/chrono-harness/chrono-harness-template/actions/runs/46675160558) · [v1.1.0 的历史组合](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0)
+固定模板中的 `tool_versions` 列出所有命令和精确版本。已有项目可在 Copier 的同名选项中为已选工具填写这些标签。公开安装件的 SHA-256、Ubuntu 和 macOS 的实际安装与宿主检查可从验收记录核对。[完整版本选择](https://github.com/chrono-harness/chrono-harness-template/blob/1b91934f02ae6774b0b34ec1af14a21b0ed9d409/.chrono-harness/template-answers.yml) · [Ubuntu 和 macOS 安装验收](https://github.com/chrono-harness/chrono-harness-template/issues/231) · [v1.2.0 的历史组合](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.2.0)
 
 ### 项目依赖与 GitHub Actions 的自动更新
 
@@ -150,7 +150,7 @@ copier 仓维护 copier.yml 和模板文件
         宿主开发者打开 AGENTS.md --> 链接到 CLAUDE.md，阅读规则和本地说明
 ```
 
-模板的根指南和使用说明都链接回本入口。以绿色模板为例，可以从它提交的答案查到 Copier 来源和所选工具，再从宿主的安装任务核对下载与规则同步的顺序。[绿色模板的选项](https://github.com/chrono-harness/chrono-harness-template/blob/250397e7b66ceb7366aba1589a68eb78c80a189c/.chrono-harness/template-answers.yml) · [本仓安装任务](.config/mise/conf.d/chrono-harness.toml)
+模板的根指南和使用说明都链接回本入口。以绿色模板为例，可以从它提交的答案查到 Copier 来源和所选工具，再从宿主的安装任务核对下载与规则同步的顺序。[绿色模板的选项](https://github.com/chrono-harness/chrono-harness-template/blob/1b91934f02ae6774b0b34ec1af14a21b0ed9d409/.chrono-harness/template-answers.yml) · [本仓安装任务](.config/mise/conf.d/chrono-harness.toml)
 
 ### 工具和证明的依赖在哪里改
 
