@@ -114,5 +114,33 @@
     "macos_sha256": "b54fe6d0d63ee7b9607866c3d063074a7d1b27f81289992f8a8bae2a6a2bd762"
   },
   "mise_settings_line": 103,
-  "registry_line": 263
+  "registry_line": 263,
+  "command_lines": {
+    "platform": 86,
+    "work": 93,
+    "downloads": 159,
+    "remove_empty": 81,
+    "remove_legacy": 254,
+    "cleanup_work": 96,
+    "cleanup_downloads": 97,
+    "bin": 262,
+    "link": 272,
+    "selection": 250,
+    "publish": 79,
+    "pages": 168,
+    "executable": 164,
+    "channel": 11,
+    "download_seed": 161,
+    "fetch_page": 179,
+    "digest_sha256sum": 88,
+    "digest_shasum": 89,
+    "verified_path": 70,
+    "version": 207,
+    "checksum": 208,
+    "other_checksum": 210,
+    "install_selected": 240,
+    "install_remaining": 242,
+    "binding_which": 72,
+    "installed_which": 244
+  }
 }
