@@ -7,13 +7,18 @@
 在入口仓安装工具后，以下命令会按固定索引列出单条验收、使用方、来源及读取缺口。
 
 ```sh
+mise exec -- chrono-spec graph cost.measure --reverse
 mise exec -- chrono-spec graph ci/collect-original-reports --relation acceptance
 mise exec -- chrono-spec graph ci/collect-original-reports --reverse --relation requires
 ```
 
-提供负责仓生成的片段时，用 `graph --fragment FILE` 查文档、规则、实现和测试关系。用 `plan --fragment FILE` 检查完整的等待关系。退出 1 时只能继续 order 内的操作。历史运行需要独立核对过的汇总包、原始单元报告和尝试身份。用 `trace` 从上面第一条命令返回的字节一致性条件查回输入。仅有目录时无法断言历史执行或实际采用。
+入口仓和索引中 hosts 指定的仓库按固定提交读取登记。参数有歧义时按提示选择完整标识。先核对 gaps，再沿返回边的 source 查看负责源。反向查询只改变遍历方向。登记证明有这项关系，真实使用要看执行回执。
 
-接收方用 `assess` 分开核对支持、反证和更正，用 `decide` 在同一预算内比较联合情形。使用 `adoption` 复核发行物和宿主进程实际用到的程序。输入合同、命令与外部假设见 [v0.1.3 图查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.3/docs/catalog.md) 和[发行查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.3/docs/versions.md)。
+变更前用 `mise exec -- chrono-spec plan --base "$BASE" --candidate "$HEAD"` 查询操作和等待，事后用 `--report "$REPORT"` 查实际顺序。退出 1 时只能继续 order 内的操作。显式的 graph 或 plan 片段供核对外部提供的独立关系使用。
+
+有 Actions 读取权限时，运行 `mise exec -- chrono-spec trace --repository "$REPO" --run "$RUN" --collection-attempt "$ATTEMPT"`，可加 `--failure-id` 或 `--input` 反查。查看 catalog.entries 的合同和使用方，再核对 trace 的操作、原生产尝试和判定。独立报告没有汇总副本，缺件时只使用已核实的部分。
+
+接收方用 `assess` 按命题和用途核对原件、反证和更正，用 `decide` 在同一实测窗口内比较可能影响行动的联合情形。stop 适用于已核实的范围与分辨率。acquire 给出可区分的事实和成本，hold 时查看缺口与重开条件。用 `adoption` 复核发行物和宿主进程实际用到的程序。输入合同和外部假设见 [v0.1.4 图查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.4/docs/catalog.md) 和[发行查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.4/docs/versions.md)。
 
 ## 从一条验收条件追到运行原件
 
