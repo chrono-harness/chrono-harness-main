@@ -1,0 +1,75 @@
+name: Qualify the original standalone installation command
+on:
+  push:
+    branches: [fixture/156-standalone-installer]
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare errors, receipts and late binding through the original public command
+        shell: bash
+        run: |
+          original="$RUNNER_TEMP/original"
+          mkdir -p "$original/.chrono-harness"
+          git show bb52725c863122ff2b37764a0c3e2263c3ce68bb:.chrono-harness/install-tools.sh > "$original/.chrono-harness/install-tools.sh"
+          rustc --edition 2021 fixture/156/standalone-qualify.rs -o "$RUNNER_TEMP/qualify"
+          "$RUNNER_TEMP/qualify" "$original" "$PWD" "$PWD/.chrono-harness" "$RUNNER_TEMP/public-fixture" "$PWD/fixture/156/disabled.json"
+      - name: Provide the same mise executable as the existing hosted bootstrap
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) asset=linux-x64; digest=9c12c24f5eac6b6357e5265e2629166cc3005459037f5d747680a99e375ff2ab ;;
+            macOS) asset=macos-arm64; digest=87b2bd5a1b88a612ee8856df23499404b115870b5a8a8e008763c7cd51c8d412 ;;
+          esac
+          dir="$RUNNER_TEMP/standalone-mise"
+          mkdir "$dir"
+          curl --fail --silent --show-error --location "https://github.com/jdx/mise/releases/download/v2026.11.12/mise-v2026.11.12-$asset" --output "$dir/mise"
+          (cd "$dir" && printf '%s  mise\n' "$digest" | shasum -a 256 -c -)
+          chmod 700 "$dir/mise"
+          "$dir/mise" trust
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: First install from the Rust-backed original command on a clean runner
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          test ! -e .chrono-harness/state/tool-selection/versions.toml
+          sh .chrono-harness/install-tools.sh
+          cp .chrono-harness/state/tool-selection/versions.toml "$RUNNER_TEMP/first.toml"
+          test "$(wc -l < "$RUNNER_TEMP/first.toml" | tr -d ' ')" = 21
+          for link in .chrono-harness/bin/*; do
+            test -L "$link" && test -x "$link"
+            echo "$link $(readlink "$link")"
+          done > "$RUNNER_TEMP/first-links"
+          mise bin-paths >> "$GITHUB_PATH"
+      - name: Compare receipts and links after the original shell installs the same selection
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          cp "$RUNNER_TEMP/original/.chrono-harness/install-tools.sh" .chrono-harness/install-tools.sh
+          sh .chrono-harness/install-tools.sh
+          cmp "$RUNNER_TEMP/first.toml" .chrono-harness/state/tool-selection/versions.toml
+          for link in .chrono-harness/bin/*; do echo "$link $(readlink "$link")"; done | diff -u "$RUNNER_TEMP/first-links" -
+          git restore -- .chrono-harness/install-tools.sh
+      - name: Reinstall through Rust and run the registered installation check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          sh .chrono-harness/install-tools.sh
+          cmp "$RUNNER_TEMP/first.toml" .chrono-harness/state/tool-selection/versions.toml
+          for link in .chrono-harness/bin/*; do echo "$link $(readlink "$link")"; done | diff -u "$RUNNER_TEMP/first-links" -
+          sh .chrono-harness/check-installation.sh
+          shasum -a 256 "$RUNNER_TEMP/first.toml"
