@@ -178,11 +178,23 @@ run = ".chrono-harness/bin/chrono-harness check"
 
 
 
+[tasks.harness-maintain-checks]
+
+description = "Maintain registered local check originals"
+run = "chrono-harness retention --host-root . --request .chrono-harness/maintain-checks.json"
+
+
 
 [tasks.harness-setup]
 description = "Install this repository's selected tools"
 
 
-run = ["sh .chrono-harness/install-tools.sh", "mise exec -- chrono-instructions sync-rules --host-root ."]
+run = [
+    "sh .chrono-harness/install-tools.sh",
+
+    "mise exec -- chrono-instructions sync-rules --host-root .",
+
+    "sh .chrono-harness/setup-check-retention.sh",
+]
 
 

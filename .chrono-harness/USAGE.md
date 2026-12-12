@@ -18,6 +18,14 @@
 
 用 `mise exec -- chrono-pr pr-reminders` 查看本地提醒，再运行 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
 
+## 本地检查的磁盘占用
+
+`mise run harness-setup` 只在缺少策略时初始化 [保留登记](retention.json)。本仓按产生时间给已登记的检查原件和诊断保留 24 小时。需要长期使用的结果应在窗口内送达持久存储并核实接收方可读。
+
+在产生这些原件的检出运行 `mise run harness-maintain-checks`。Runner 读取 [维护请求](maintain-checks.json)，核对成功报告 `.chrono-harness/state/collection/check.json` 的引用、读者及交接义务，再处理到期对象。检查输出中的记账错误、保护原因和实际删除字节。退出成功且删除量为零时，仍要区分正在使用、保留未到期和声明失配。物理余量以目标卷实测为准，APFS 共享块不能按副本长度相加。
+
+保留时间只决定资格。未接入调度的检出要通过上述命令触发维护。历史下载、独立克隆和未登记原件仍交给原生产者。删除关联检出前核对 Git 公共目录、租约、唯一提交和失败现场，尤其不要把存放其他仓库的 `.git` 目录当成缓存。
+
 ## 本仓验证
 
 [README.md](../README.md) 提供项目接入步骤、组件开发入口和历史发行链接。工具实现及发布在对应工具仓进行。

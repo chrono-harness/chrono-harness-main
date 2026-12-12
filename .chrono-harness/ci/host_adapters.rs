@@ -8,13 +8,15 @@ use vstd::prelude::*;
 verus! {
 /// Install host tools and refresh the rules when instructions are selected.
 pub fn setup_sequence(commands: &[String], instructions: bool) -> (accepted: bool)
-    ensures accepted == (commands.len() == (if instructions { 2usize } else { 1usize })
+    ensures accepted == (commands.len() == (if instructions { 3usize } else { 2usize })
         && commands@[0]@ == "sh .chrono-harness/install-tools.sh"@
-        && (!instructions || commands@[1]@ == "mise exec -- chrono-instructions sync-rules --host-root ."@)),
+        && (!instructions || commands@[1]@ == "mise exec -- chrono-instructions sync-rules --host-root ."@)
+        && commands@[commands@.len() - 1]@ == "sh .chrono-harness/setup-check-retention.sh"@),
 {
-    if commands.len() != (if instructions { 2usize } else { 1usize }) { return false; }
+    if commands.len() != (if instructions { 3usize } else { 2usize }) { return false; }
     commands[0] == "sh .chrono-harness/install-tools.sh".to_string() && (!instructions
         || commands[1] == "mise exec -- chrono-instructions sync-rules --host-root .".to_string())
+        && commands[commands.len() - 1] == "sh .chrono-harness/setup-check-retention.sh".to_string()
 }
 
 pub fn mise_manifest() -> (s: &'static str) {
@@ -87,6 +89,10 @@ pub fn deployed_tool_installer() -> (source: &'static str) {
     include_str!("../install-tools.sh")
 }
 
+pub fn deployed_retention_setup() -> (&'static str, &'static str) {
+    (include_str!("../setup-check-retention.sh"), include_str!("../retention.json"))
+}
+
 pub fn installer_digest_matches(digest: &String) -> (accepted: bool)
     ensures accepted == (digest@ == "d89d2fa564d212f9ec894b9c23e9682104de04dc54f1e3e6f1ed91608d8a1c0c"@),
 {
@@ -109,6 +115,14 @@ pub fn roadmap_matches(script: &String, workflow: &String) -> (accepted: bool)
 #[cfg(not(verus_keep_ghost))]
 mod native {
     use super::*;
+
+    #[test]
+    fn fresh_install_uses_the_committed_retention_policy() {
+        let (installer, policy) = deployed_retention_setup();
+        let (_, payload) = installer.split_once("<<'JSON'\n").unwrap();
+        let (default, _) = payload.split_once("\nJSON\n").unwrap();
+        assert_eq!(default, policy.trim_end());
+    }
 
     #[test]
     fn deployed_tool_installer_matches_the_registered_launcher() {
@@ -353,8 +367,11 @@ mod native {
             ),
             selected
         ));
-        let install_only =
-            "[tools]\n[tasks.harness-setup]\nrun = ['sh .chrono-harness/install-tools.sh']";
+        assert!(!setup_matches(
+            &original.replace("sh .chrono-harness/setup-check-retention.sh", "true"),
+            selected
+        ));
+        let install_only = "[tools]\n[tasks.harness-setup]\nrun = ['sh .chrono-harness/install-tools.sh', 'sh .chrono-harness/setup-check-retention.sh']";
         assert!(setup_matches(install_only, false));
         assert!(!setup_matches(install_only, true));
         let reverse = "[tools.'http:chrono-instructions']\n[tasks.harness-setup]\nrun=['mise exec -- chrono-instructions sync-rules --host-root .','sh .chrono-harness/install-tools.sh']";

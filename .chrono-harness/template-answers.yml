@@ -20,6 +20,8 @@ dependabot_updates:
     schedule:
         interval: daily
 dev_branch: dev
+expire_local_check_slots:
+- .chrono-harness/state/collection/check.json
 features:
 - cache
 - ci
@@ -44,7 +46,7 @@ features:
 - verus
 generate_check: true
 github_templates: true
-local_check_retention: false
+local_check_retention: true
 manage_roadmap: true
 native_check_keep_seconds: 0
 project_guide: ''
