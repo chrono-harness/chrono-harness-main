@@ -23,7 +23,7 @@
     {
       "command": "chrono-harness",
       "repository": "chrono-harness/chrono-harness-runner",
-      "selector": "stable"
+      "selector": "v0.1.44-alpha.1"
     },
     {
       "command": "chrono-host-bootstrap",
@@ -38,7 +38,7 @@
     {
       "command": "chrono-inputs",
       "repository": "chrono-harness/chrono-harness-inputs",
-      "selector": "stable"
+      "selector": "v0.1.21-alpha.2"
     },
     {
       "command": "chrono-instructions",
