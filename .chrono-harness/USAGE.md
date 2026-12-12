@@ -6,7 +6,7 @@
 
 [组织协作规范](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md)
 
-首次检出运行 `mise trust` 和 `mise run harness-setup`。本仓默认从 `stable` 安装组织工具，本仓用 `tool_versions` 固定 `chrono-judge-ci` 为 `v0.1.25`。固定配方读取 [.config/mise/conf.d/chrono-harness.toml](../.config/mise/conf.d/chrono-harness.toml)。模板答案 `tool_versions` 可以为每个工具选择 stable、preview 或精确标签。临时运行 `CHRONO_TOOL_CHANNEL=preview mise run harness-setup` 会为已选组织工具安装各自最新测试版，也可以把 `preview` 换成 `stable` 或精确的 `v` 标签。再次运行普通安装即可恢复本仓选择。CI 通过 `.chrono-harness/ci/bootstrap.sh` 调用同一安装器。各分支、标签和 detached HEAD 使用相同规则。动态选版的版本和两平台 SHA-256 保存在 `.chrono-harness/state/tool-selection/versions.toml`，mise 从检出中的 `.config/mise/conf.d/selected-chrono-harness.toml` 读取下载配置。
+首次检出运行 `mise trust` 和 `mise run harness-setup`。本仓默认从 `stable` 安装组织工具，本仓用 `tool_versions` 固定 `chrono-judge-ci` 为 `v0.1.26`。固定配方读取 [.config/mise/conf.d/chrono-harness.toml](../.config/mise/conf.d/chrono-harness.toml)。模板答案 `tool_versions` 可以为每个工具选择 stable、preview 或精确标签。临时运行 `CHRONO_TOOL_CHANNEL=preview mise run harness-setup` 会为已选组织工具安装各自最新测试版，也可以把 `preview` 换成 `stable` 或精确的 `v` 标签。再次运行普通安装即可恢复本仓选择。CI 通过 `.chrono-harness/ci/bootstrap.sh` 调用同一安装器。各分支、标签和 detached HEAD 使用相同规则。动态选版的版本和两平台 SHA-256 保存在 `.chrono-harness/state/tool-selection/versions.toml`，mise 从检出中的 `.config/mise/conf.d/selected-chrono-harness.toml` 读取下载配置。
 
 刷新根指南使用 `mise run harness-setup`。`.chrono-harness/rules.json` 可用 `all` 配合 `exclude`，或 `only` 配合 `include` 逐项选择规则 ID，`off` 关闭继承。
 
@@ -14,7 +14,7 @@
 
 添加项目文件时，在 [FILEMAP.json](FILEMAP.json) 登记路径、负责方和直接依赖，在 [projects.json](projects.json) 登记原生检查执行的操作。未登记的新文件会导致检查失败。
 
-维护者在本仓运行 `mise exec -- chrono-spec list` 浏览能力，运行 `mise run spec-check` 核对本仓目录与固定产品索引。mise 在本机平台安装独立产品仓的固定发行资产，按登记的 SHA-256 核对下载。查询、发布记录与证明由 [chrono-harness-spec](https://github.com/chrono-harness/chrono-harness-spec) 维护。[七项查询](../spec/graph.md) · [版本记录](../spec/versions.md)
+维护者在本仓运行 `mise exec -- chrono-spec list` 浏览能力，运行 `mise run spec-check` 核对本仓目录与固定产品索引。mise 在本机平台安装独立产品仓的固定发行资产，按登记的 SHA-256 核对下载。查询、发布记录与证明由 [chrono-harness-spec](https://github.com/chrono-harness/chrono-harness-spec) 维护。[目录和图查询](../spec/graph.md) · [版本记录](../spec/versions.md)
 
 用 `mise exec -- chrono-pr pr-reminders` 查看本地提醒，再运行 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
 

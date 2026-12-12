@@ -2,6 +2,19 @@
 
 在本仓运行 `mise run spec-check` 验证[固定产品索引](sources.json)。目录协议、查询和离线用法由工具仓维护。[chrono-spec 目录协议](https://github.com/chrono-harness/chrono-harness-spec/blob/dev/docs/catalog.md)
 
+## 用生产命令查询
+
+在入口仓安装工具后，以下命令会按固定索引列出单条验收、使用方、来源及读取缺口。
+
+```sh
+mise exec -- chrono-spec graph ci/collect-original-reports --relation acceptance
+mise exec -- chrono-spec graph ci/collect-original-reports --reverse --relation requires
+```
+
+提供负责仓生成的片段时，用 `graph --fragment FILE` 查文档、规则、实现和测试关系。用 `plan --fragment FILE` 检查完整的等待关系。退出 1 时只能继续 order 内的操作。历史运行需要独立核对过的汇总包、原始单元报告和尝试身份。用 `trace` 从上面第一条命令返回的字节一致性条件查回输入。仅有目录时无法断言历史执行或实际采用。
+
+接收方用 `assess` 分开核对支持、反证和更正，用 `decide` 在同一预算内比较联合情形。使用 `adoption` 复核发行物和宿主进程实际用到的程序。输入合同、命令与外部假设见 [v0.1.3 图查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.3/docs/catalog.md) 和[发行查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.3/docs/versions.md)。
+
 ## 从一条验收条件追到运行原件
 
 重跑后，维护者要判断某个单元的报告能否沿用。先在入口仓运行下面的命令，读出固定版本的验收条件、说明和证据链接。
@@ -58,7 +71,7 @@ flowchart TD
 
 ## 跨仓查询的设计和验收基线
 
-[路线图 #179](https://github.com/chrono-harness/chrono-harness-main/issues/179) 要让程序复现上述判断。以下约定描述目标行为。现有 `show` 只显示产品目录，`impact` 只反查产品前置。两者都不会下载并认证运行原件。
+[路线图 #179](https://github.com/chrono-harness/chrono-harness-main/issues/179) 的三个用例以以下行为为验收基线。`show` 只显示产品目录，`impact` 只反查产品前置。两者都不会下载并认证运行原件。
 
 ### 三个使用场景
 
