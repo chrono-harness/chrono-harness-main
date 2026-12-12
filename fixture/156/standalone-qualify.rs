@@ -49,7 +49,7 @@ fn observe(root: &Path, source: &Path, seeds: &Path, disabled: &str, case: &str)
     fs::write(&receipt, "original receipt\n").unwrap();
     fs::write(&legacy, "original projection\n").unwrap();
     for tool in TOOLS {
-        if case == "missing jq" && *tool == "jq" {continue;}
+        if case == format!("missing {tool}") || (case == "missing grep for exact tag" && *tool=="grep") {continue;}
         symlink(system_command(tool), links.join(tool)).unwrap();
     }
     match case {
@@ -81,6 +81,8 @@ fn observe(root: &Path, source: &Path, seeds: &Path, disabled: &str, case: &str)
     match case {
         "unsafe channel" => {command.env("CHRONO_TOOL_CHANNEL", "bad name");}
         "invalid tag" => {command.env("CHRONO_TOOL_CHANNEL", "v1");}
+        "missing grep for exact tag" => {command.env("CHRONO_TOOL_CHANNEL", "v1.2.3");}
+        "missing curl for enabled tool" => {command.env("QUALIFY_DISABLED", "[]");}
         _ => {}
     }
     let command = command.output().unwrap();
@@ -100,11 +102,12 @@ fn main() {
     for case in ["healthy", "missing mise", "mise without execute bit", "unsafe channel", "invalid tag",
                  "failed install", "unexpected selection entry", "bin symlink", "existing regular binding",
                  "missing jq", "absent registry", "empty registry", "malformed registry", "wrong registry entry",
-                 "partial binding"] {
+                 "partial binding","missing uname","missing mktemp","missing rm","missing mkdir","missing ln",
+                 "missing cat","missing mv","missing grep","missing grep for exact tag","missing curl for enabled tool"] {
         let baseline = observe(dir,original,assets,&disabled,case);
         let rust = observe(dir,candidate,assets,&disabled,case);
         assert_eq!(baseline,rust,"{case}");
-        assert_eq!(rust.command.status.success(),case == "healthy","{case}");
+        assert_eq!(rust.command.status.success(),matches!(case,"healthy"|"missing cat"|"missing mv"|"missing grep"),"{case}");
         if case == "failed install" {assert_eq!(rust.receipt.as_deref(),Some(b"original receipt\n".as_slice()));}
         if case == "partial binding" {assert!(rust.receipt.is_none() && rust.binding.is_some());}
         println!("{case}: exit {}",rust.command.status);
