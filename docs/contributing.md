@@ -58,6 +58,21 @@ done
 
 两个标签都应解析为同一提交，两条祖先检查应分别退出 0。两个 Release 的 `isDraft` 均为 `false`，`isPrerelease` 依次为 `true` 和 `false`，各含一份摘要相同的安装清单。组合版 `v1.1.0` 两次解析均为 `27daacdae4ec41a0afcc1645979f848fc619036c`。[组合预览](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0-alpha.1) · [组合正式版和双平台验收](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0)
 
+### 首次接入检查后怎样复核跨版本删除
+
+从未登记的版本直接晋升时，先核对旧版是否有 `.chrono-harness/ci/check.json`。缺少登记且范围内又删除过文件时，不能把 `adoption_base` 改成旧标签来代替被删文件的登记。按首次接入提交分段，保留接入前各次落地检查、首次登记的原始报告，以及从该登记到候选的检查结果。
+
+例如，`v1.2.0` 没有登记，后来迁出的 SPEC 工作流和五个 Python 文件在 [#122](https://github.com/chrono-harness/chrono-harness-main/pull/122) 有过登记。[首次接入检查](https://github.com/chrono-harness/chrono-harness-main/actions/runs/47005300066) 使用当时的开发分支基线。复核后续删除时，在包含候选的分支上派发已登记的 Harness check，给出首次登记和候选的完整提交。
+
+```sh
+gh workflow run harness-check.yml --ref dev \
+  -f base=1563c9845c08e31608889761e3d785e963211baf \
+  -f candidate=91b1a2ddf15bf107e4759a9cc76919ba7bab23e9 \
+  -f initial=false
+```
+
+在[这次复验](https://github.com/chrono-harness/chrono-harness-main/actions/runs/48973444119)的 `check.json` 中核对 `request.base`、`request.candidate` 与 `response.status`。这份报告只覆盖所列区间。后续已有登记的两个端点继续按实际推送的前后提交检查。
+
 ## 更新组织路线图
 
 跨仓工作优先复用[置顶路线图](https://github.com/chrono-harness/chrono-harness-main/issues/15)中链接的负责事项。子事项开关由 GitHub 自动展示。某项能力取得验收、原有验收失效或当前优先工作改变时，在同次交付中更新路线图，列出产品能力 ID、实际检查的范围、日期和负责仓的原始结果。维护者从[产品 SPEC 协议](../spec/graph.md)找到当前行为及验收条件，从产品发行记录核对交付版本。
