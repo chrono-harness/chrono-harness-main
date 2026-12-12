@@ -38,7 +38,7 @@
     {
       "command": "chrono-inputs",
       "repository": "chrono-harness/chrono-harness-inputs",
-      "selector": "stable"
+      "selector": "v0.1.21-alpha.3"
     },
     {
       "command": "chrono-instructions",
