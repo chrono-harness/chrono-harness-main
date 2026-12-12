@@ -56,4 +56,4 @@ roadmap_actions_lock: false
 strict_host_adapters: {}
 tool_install_channels: stable
 tool_versions:
-    chrono-judge-ci: v0.1.19
+    chrono-judge-ci: v0.1.24
