@@ -88,9 +88,9 @@ pub fn deployed_tool_installer() -> (source: &'static str) {
 }
 
 pub fn installer_digest_matches(digest: &String) -> (accepted: bool)
-    ensures accepted == (digest@ == "1af37a735c729f84e8deb2abca8329f854e26673cbaca477002081e119d5269c"@),
+    ensures accepted == (digest@ == "d89d2fa564d212f9ec894b9c23e9682104de04dc54f1e3e6f1ed91608d8a1c0c"@),
 {
-    *digest == "1af37a735c729f84e8deb2abca8329f854e26673cbaca477002081e119d5269c".to_string()
+    *digest == "d89d2fa564d212f9ec894b9c23e9682104de04dc54f1e3e6f1ed91608d8a1c0c".to_string()
 }
 
 /// Both deployed files are inputs to this proof compilation and its native test.
@@ -111,7 +111,7 @@ mod native {
     use super::*;
 
     #[test]
-    fn deployed_tool_installer_matches_the_selected_template() {
+    fn deployed_tool_installer_matches_the_registered_launcher() {
         use sha2::{Digest, Sha256};
         let digest = Sha256::digest(deployed_tool_installer().as_bytes())
             .iter()
@@ -119,7 +119,7 @@ mod native {
             .collect::<String>();
         assert!(
             installer_digest_matches(&digest),
-            "install-tools.sh differs from the selected template"
+            "install-tools.sh differs from the registered launcher"
         );
     }
 
