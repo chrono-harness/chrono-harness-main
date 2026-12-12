@@ -8,13 +8,15 @@ use vstd::prelude::*;
 verus! {
 /// Install host tools and refresh the rules when instructions are selected.
 pub fn setup_sequence(commands: &[String], instructions: bool) -> (accepted: bool)
-    ensures accepted == (commands.len() == (if instructions { 2usize } else { 1usize })
+    ensures accepted == (commands.len() == (if instructions { 3usize } else { 2usize })
         && commands@[0]@ == "sh .chrono-harness/install-tools.sh"@
-        && (!instructions || commands@[1]@ == "mise exec -- chrono-instructions sync-rules --host-root ."@)),
+        && (!instructions || commands@[1]@ == "mise exec -- chrono-instructions sync-rules --host-root ."@)
+        && commands@[commands@.len() - 1]@ == "sh .chrono-harness/setup-check-retention.sh"@),
 {
-    if commands.len() != (if instructions { 2usize } else { 1usize }) { return false; }
+    if commands.len() != (if instructions { 3usize } else { 2usize }) { return false; }
     commands[0] == "sh .chrono-harness/install-tools.sh".to_string() && (!instructions
         || commands[1] == "mise exec -- chrono-instructions sync-rules --host-root .".to_string())
+        && commands[commands.len() - 1] == "sh .chrono-harness/setup-check-retention.sh".to_string()
 }
 
 pub fn mise_manifest() -> (s: &'static str) {
@@ -353,8 +355,11 @@ mod native {
             ),
             selected
         ));
-        let install_only =
-            "[tools]\n[tasks.harness-setup]\nrun = ['sh .chrono-harness/install-tools.sh']";
+        assert!(!setup_matches(
+            &original.replace("sh .chrono-harness/setup-check-retention.sh", "true"),
+            selected
+        ));
+        let install_only = "[tools]\n[tasks.harness-setup]\nrun = ['sh .chrono-harness/install-tools.sh', 'sh .chrono-harness/setup-check-retention.sh']";
         assert!(setup_matches(install_only, false));
         assert!(!setup_matches(install_only, true));
         let reverse = "[tools.'http:chrono-instructions']\n[tasks.harness-setup]\nrun=['mise exec -- chrono-instructions sync-rules --host-root .','sh .chrono-harness/install-tools.sh']";
