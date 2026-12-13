@@ -6,6 +6,8 @@ Chrono Harness 的目标是构建支持多个 agent 协作开发的 Harness。�
 
 在产品仓的 `spec/catalog.json` 维护每项能力的行为、验收和依赖。在本仓运行 `mise exec -- chrono-spec list pr` 可浏览 chrono-pr 的能力；用 `mise exec -- chrono-spec show pr/run-watch` 阅读其中一项。[SPEC 协议与使用示例](spec/graph.md) · [版本管理与发布](spec/versions.md)
 
+多个 agent 交接时，可以在宿主登记已确认的行为、验收条件或接口文件。开始改动前先查基线的 `contract_freeze`，保留冻结目标，继续修改实现。[冻结契约的接入条件与示例](spec/graph.md#冻结契约)
+
 **[项目路线图与进度](https://github.com/chrono-harness/chrono-harness-main/issues/15)** · 查看本轮目标、已验收场景、当前工作和下一步。
 
 第一次参与开发，可以从一个小问题读起：一份报告写完，谁会打开它？[项目的长期取舍](docs/project-principles.md)
