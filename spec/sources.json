@@ -2,7 +2,7 @@
   "schema": 1,
   "repositories": {
     "chrono-harness/chrono-harness-cache": "c67930e4033da91332393851051237d4df593a74",
-    "chrono-harness/chrono-harness-ci": "45021dbe8f463840cf9a072b3ca2f1c5ac33ae6b",
+    "chrono-harness/chrono-harness-ci": "2fd949e2129d06b1d255c9ee2768831ceb7f111f",
     "chrono-harness/chrono-harness-copier": "d21ba114c221ef8d0caa87f20c226c8a1380a917",
     "chrono-harness/chrono-harness-diagnostics": "be1f55f6286b4064b0e9c97355d95ead4da6f305",
     "chrono-harness/chrono-harness-distribution": "91258680716c1a2baef3d87bc52d4eec4c45769f",
@@ -16,13 +16,13 @@
     "chrono-harness/chrono-harness-judge-filemap": "195776d56db13bd21ff63300f3349806b58e261f",
     "chrono-harness/chrono-harness-judge-mixed": "33c1095ecbbff686e4a982a31f320b94c112b25d",
     "chrono-harness/chrono-harness-judge-projects": "766fef79ec1cfcfddf6cc2dfc54985e56d238cb5",
-    "chrono-harness/chrono-harness-judge-registration": "7befd2643706315739cfa612486c338bf2014b0e",
+    "chrono-harness/chrono-harness-judge-registration": "2501094d788944f85dae19c426130540ab68fd11",
     "chrono-harness/chrono-harness-judge-routes": "ba17dbeb3088b8aefd4789718b319829a2ffd992",
     "chrono-harness/chrono-harness-judge-workflow": "1b7e734082795951f28f1981a10223800059fd3a",
     "chrono-harness/chrono-harness-pr": "f8f1f0b974c7cee247b3aac96ef1ff3372cf090a",
-    "chrono-harness/chrono-harness-runner": "13f3e63ef7bc6afa6e84f4c513a6f71d0611e243",
-    "chrono-harness/chrono-harness-spec": "affb7d4026d75ca0407415304d9047efd58cbc7b",
-    "chrono-harness/chrono-harness-template": "d4fb979fb74871f07de234ed5bbc1abc4801781d",
+    "chrono-harness/chrono-harness-runner": "0edafc48222aff490a4ab592464a8cf07a486d2a",
+    "chrono-harness/chrono-harness-spec": "ea07bf0c6d25d7b68981637aa46814c1c59f1a6c",
+    "chrono-harness/chrono-harness-template": "5d94fc2684100e8583cba1ee432c32fa8fb21d58",
     "chrono-harness/chrono-harness-test-git": "b0a5307b0499e2d9a9cbbc0324f0345c7e489837",
     "chrono-harness/chrono-harness-worktree": "b145e32e8fedb3969df4b9b709d176613467ad15"
   },
@@ -48,7 +48,7 @@
     "chrono-harness/chrono-harness-pr": "zh-CN",
     "chrono-harness/chrono-harness-runner": "zh-CN",
     "chrono-harness/chrono-harness-spec": "en",
-    "chrono-harness/chrono-harness-template": "zh-CN",
+    "chrono-harness/chrono-harness-template": "en",
     "chrono-harness/chrono-harness-test-git": "zh-CN",
     "chrono-harness/chrono-harness-worktree": "zh-CN"
   }

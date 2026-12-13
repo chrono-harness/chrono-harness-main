@@ -18,7 +18,7 @@ mise exec -- chrono-spec graph ci/collect-original-reports --reverse --relation 
 
 有 Actions 读取权限时，运行 `mise exec -- chrono-spec trace --repository "$REPO" --run "$RUN" --collection-attempt "$ATTEMPT"`，可加 `--failure-id` 或 `--input` 反查。查看 catalog.entries 的合同和使用方，再核对 trace 的操作、原生产尝试和判定。独立报告没有汇总副本，缺件时只使用已核实的部分。
 
-接收方用 `assess` 按命题和用途核对原件、反证和更正，用 `decide` 在同一实测窗口内比较可能影响行动的联合情形。stop 适用于已核实的范围与分辨率。acquire 给出可区分的事实和成本，hold 时查看缺口与重开条件。用 `adoption` 复核发行物和宿主进程实际用到的程序。输入合同和外部假设见 [v0.1.5 图查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.5/docs/catalog.md) 和[发行查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.5/docs/versions.md)。
+接收方用 `assess` 按命题和用途核对原件、反证和更正，用 `decide` 在同一实测窗口内比较可能影响行动的联合情形。stop 适用于已核实的范围与分辨率。acquire 给出可区分的事实和成本，hold 时查看缺口与重开条件。用 `adoption` 复核发行物和宿主进程实际用到的程序。输入合同和外部假设见 [v0.1.6 图查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.6/docs/catalog.md) 和[发行查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.6/docs/versions.md)。
 
 ## 从一条验收条件追到运行原件
 
