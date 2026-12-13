@@ -1,6 +1,6 @@
 # SPEC 目录与依赖图
 
-在本仓运行 `mise run spec-check` 验证[固定产品索引](sources.json)。目录协议、查询和离线用法由工具仓维护。[chrono-spec 目录协议](https://github.com/chrono-harness/chrono-harness-spec/blob/dev/docs/catalog.md)
+在本仓运行 `mise run spec-check` 验证[固定产品索引](sources.json)。检查覆盖入口提交和索引登记的宿主。绑定失效或来源缺失时，按诊断中的仓库和条件回查。目录协议、查询和离线用法由工具仓维护。[chrono-spec 目录协议](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.7/docs/catalog.md)
 
 ## 用生产命令查询
 
@@ -14,11 +14,11 @@ mise exec -- chrono-spec graph ci/collect-original-reports --reverse --relation 
 
 入口仓和索引中 hosts 指定的仓库按固定提交读取登记。参数有歧义时按提示选择完整标识。先核对 gaps，再沿返回边的 source 查看负责源。反向查询只改变遍历方向。登记证明有这项关系，真实使用要看执行回执。
 
-变更前用 `mise exec -- chrono-spec plan --base "$BASE" --candidate "$HEAD"` 查询操作和等待，事后用 `--report "$REPORT"` 查实际顺序。退出 1 时只能继续 order 内的操作。显式的 graph 或 plan 片段供核对外部提供的独立关系使用。
+变更前用 `mise exec -- chrono-spec plan --base "$BASE" --candidate "$HEAD"` 预测受影响的选测范围，事后用 `--report "$REPORT"` 核对实际操作顺序。退出 1 时只能继续 order 内的操作。显式的 graph 或 plan 片段供核对外部提供的独立关系使用。
 
-有 Actions 读取权限时，运行 `mise exec -- chrono-spec trace --repository "$REPO" --run "$RUN" --collection-attempt "$ATTEMPT"`，可加 `--failure-id` 或 `--input` 反查。查看 catalog.entries 的合同和使用方，再核对 trace 的操作、原生产尝试和判定。独立报告没有汇总副本，缺件时只使用已核实的部分。
+有 Actions 读取权限时，运行 `mise exec -- chrono-spec trace --repository "$REPO" --run "$RUN" --collection-attempt "$ATTEMPT"`，可加 `--failure-id` 或 `--input` 反查。查看 catalog.entries 的合同和使用方，再核对 trace 的操作、原生产尝试和判定。独立报告没有汇总副本，缺件时只使用已核实的部分。 若判官在进程启动前拒绝，trace.status 可以是 resolved。此时从 judgment.failure 读取原判定，操作列表可以为空。
 
-接收方用 `assess` 按命题和用途核对原件、反证和更正，用 `decide` 在同一实测窗口内比较可能影响行动的联合情形。stop 适用于已核实的范围与分辨率。acquire 给出可区分的事实和成本，hold 时查看缺口与重开条件。用 `adoption` 复核发行物和宿主进程实际用到的程序。输入合同和外部假设见 [v0.1.6 图查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.6/docs/catalog.md) 和[发行查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.6/docs/versions.md)。
+接收方用 `assess` 按命题和用途核对原件、反证和更正，用 `decide` 在同一实测窗口内比较可能影响行动的联合情形。显式结果表的 caller-table 仅供对照。需要范围授权时使用规则并核对 scope_source 为 receiver-grant。stop 适用于已核实的范围与分辨率。acquire 给出可区分的事实和成本，hold 时查看缺口与重开条件。用 `adoption` 复核发行物和宿主进程实际用到的程序。输入合同和外部假设见 [v0.1.7 图查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.7/docs/catalog.md) 和[发行查询](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.7/docs/versions.md)。
 
 ## 从一条验收条件追到运行原件
 
