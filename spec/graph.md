@@ -2,6 +2,28 @@
 
 在本仓运行 `mise run spec-check` 验证[固定产品索引](sources.json)。检查覆盖入口提交和索引登记的宿主。绑定失效或来源缺失时，按诊断中的仓库和条件回查。目录协议、查询和离线用法由工具仓维护。[chrono-spec 目录协议](https://github.com/chrono-harness/chrono-harness-spec/blob/v0.1.7/docs/catalog.md)
 
+## 冻结契约
+
+例如，一个 agent 改变了失败时的返回值，又把对应的验收条件改成了新值。即使测试通过，调用方仍依赖原行为。维护者可以事先冻结这条 SPEC，或单独冻结记录返回值的接口文件和验收样例。
+
+**接入条件**　各宿主分别选择冻结目标。先确认本地与 CI 使用包含 [登记判官 #354](https://github.com/chrono-harness/chrono-harness-judge-registration/pull/354) 的版本，并且实际检查会比对两端登记。入口仓原来固定的 v0.1.48 会拒绝新字段。[发行与采用进度](https://github.com/chrono-harness/chrono-harness-main/issues/232)
+
+在 `.chrono-harness/FILEMAP.json` 根对象添加下列字段，保留已有的文件登记。例中只冻结 `main/behavioral-acceptance` 的行为、验收列表和前置依赖，其他条款、证据链接和实现仍可改动。整文件冻结时只填 `path`。路径相对于宿主根目录，目标须已登记。
+
+```json
+{
+  "contract_freeze": [
+    {"path": "spec/catalog.json", "requirement": "main/behavioral-acceptance"}
+  ]
+}
+```
+
+1. **冻结**。在独立候选上运行宿主登记的检查。入口仓用 `mise run harness-check`。首次加入时检查目标是否存在且唯一。声明进入目标分支后，从该基线开始保护。
+2. **接手**。先读基线清单。修改实现，运行原有行为测试。若出现 `E_CONTRACT_FREEZE`，按路径和 ID 查明改动，保留契约并修正实现。删除声明、换路径或同时改测试无法解除保护。
+3. **演进**。需求确实变化时，先在原行加入 `"thaw": {"reason": "拆分两类失败", "impact": "调用方需分别处理两个返回值"}`，保持契约不变。等这项变更单独合入后再改契约、迁移调用方和测试，并在迁移时移除 `thaw` 重新冻结。保留 `thaw` 会继续处于解冻状态。同一 PR 里分两次提交仍按原基线检查。
+
+冻结只约束明确登记的文件或条款。判官不会从实现推断接口语义，也不会验证解冻理由的真实性。跨仓接口由生产方冻结定义，调用方继续用行为测试核对自己实际采用的版本。[完整登记约定](https://github.com/chrono-harness/chrono-harness-judge-registration/blob/169fc7fc7ac351ec03513d0264ae16aef502dc56/README.md#冻结契约)
+
 ## 用生产命令查询
 
 在入口仓安装工具后，以下命令会按固定索引列出单条验收、使用方、来源及读取缺口。
