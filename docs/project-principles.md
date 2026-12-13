@@ -51,11 +51,21 @@ Git 保存源码和项目约定。中断后可以从一次干净检出重来。�
 
 需求在负责仓开 Issue，写出使用方与通过条件。PR、检查和交付保留 agent、会话、模型和固定提交。并行的几个 agent 可以各有署名。等待用事件；PR 冲突、换了 head，或 CI 结束，收到相应变化再行动。下次会话从 GitHub 重查，本地提醒只帮忙记住要查哪个 PR。[协作约定](contributing.md)
 
-已安装 GitHub CLI 的 `gh-webhook` 扩展、且当前账号能订阅该仓时，可以在推送候选前运行下面的命令。将仓库名换成负责仓。GitHub 通过 WebSocket 将事件交给本地标准输出。
+**只等一次已知的 Actions 运行。** 在负责仓核对 [仓库配置](../.chrono-harness/pr.json)，保存运行 ID、完整提交 SHA 和已知的尝试编号（attempt）。没有可用通知时，用原运行 ID 和 SHA 启动一次阻塞等待。
+
+```sh
+mise exec -- chrono-pr run-watch --run "$run_id" --head-sha "$head_sha"
+```
+
+命令按首次读到的 attempt 取回结果。用返回的 `repository`、`run_id`、`observed_head` 和 `run.attempt` 核对原记录，再看 `outcome` 和 `run.jobs`。同一提交重跑也会改变 attempt。若编号已变，按原编号在 GitHub 上查看原尝试。提交不符（退出 4）、证据不足（退出 2）或无法确认原尝试时，保留原记录，原检查结果仍未知。[成功和失败的实际读数](https://github.com/chrono-harness/chrono-harness-main/issues/237)
+
+**等尚未分配运行 ID 的事件。** 已安装 GitHub CLI 的 `gh-webhook` 扩展、且当前账号能订阅该仓时，可以在推送候选前运行下面的命令。将仓库名换成负责仓。GitHub 通过 WebSocket 将事件交给本地标准输出。
 
 ```sh
 gh webhook forward --repo chrono-harness/chrono-harness-worktree --events workflow_run,pull_request,release
 ```
+
+**通知中断后。** [gh-webhook v0.2.0](https://github.com/cli/gh-webhook/issues/43) 遇到 `1006 unexpected EOF` 可能直接退出。断线只说明通知流中断，重连也可能漏掉完成事件。确认原等待已结束后，若能定位原运行，按上面的命令核实。不要重发工作流或同时启动第二个等待。PR 是否可合并仍须核对固定 head 上的全部必需检查。
 
 例如，收到 `workflow_run.completed` 后，用事件中的仓库、运行 ID、attempt、SHA 和 conclusion 找到这次执行，再读取所需的作业输出与工件。PR 的合并事件给出落地提交，可据此接收 dev 的 push 检查。如果 GitHub 返回 `Hook already exists on this repository`，先找持有原订阅的任务接收事件。无法交接时保留待验的 PR 或运行 ID，将结果留为未知。完成自己的接收任务后退出命令。[CLI 扩展](https://github.com/cli/gh-webhook) · [worktree 落地运行](https://github.com/chrono-harness/chrono-harness-worktree/actions/runs/46281182510)
 
