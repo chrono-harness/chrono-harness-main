@@ -24,7 +24,7 @@
     "chrono-harness/chrono-harness-spec": "aad7dbf201614786b22ea32627c5b691f85f7bf4",
     "chrono-harness/chrono-harness-template": "e241e1d2183dccbf988a05f5307bcf0453107ed8",
     "chrono-harness/chrono-harness-test-git": "a4150b3ba72874184361e6e2f38247a2919e3076",
-    "chrono-harness/chrono-harness-worktree": "d1f2eecbdf8077afc19160df5a365fe4f4146236"
+    "chrono-harness/chrono-harness-worktree": "0c76a6fd59923b0435f1968739ba885ae63a8091"
   },
   "hosts": {
     "chrono-harness/chrono-harness-cache": "zh-CN",
