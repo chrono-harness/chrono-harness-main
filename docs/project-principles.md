@@ -73,6 +73,21 @@ gh webhook forward --repo chrono-harness/chrono-harness-worktree --events workfl
 
 例如，收到 `workflow_run.completed` 后，用事件中的仓库、运行 ID、attempt、SHA 和 conclusion 找到这次执行，再读取所需的作业输出与工件。PR 的合并事件给出落地提交，可据此接收 dev 的 push 检查。如果 GitHub 返回 `Hook already exists on this repository`，先找持有原订阅的任务接收事件。无法交接时保留待验的 PR 或运行 ID，将结果留为未知。完成自己的接收任务后退出命令。[CLI 扩展](https://github.com/cli/gh-webhook) · [worktree 落地运行](https://github.com/chrono-harness/chrono-harness-worktree/actions/runs/46281182510)
 
+## 所有依赖怎样准入
+
+**冻结决策**　`main/dependency-admission` 适用于开发机、CI、模板和生成配置中的所有直接和间接依赖，包括 Git、Shell、编译器、解释器、SDK、库和验证工具。使用方指出哪一项操作用了什么功能，再声明支持该功能的最低版本。没有版本特有功能时不加版本门槛。不能按预存程序或库文件指纹、精确版本、完整输出、安装来源或等价的机器身份拒绝运行。
+
+```text
+[操作] -> [功能及最低版本] -> [实际观察] -> 满足 -> [执行并保留回执]
+                                      + 缺少功能或执行失败 -> [具体诊断]
+[安装者] -> [选定发行件及其清单] -> [核对下载字节]
+[构建者] -> [锁文件] -> [解析构建所需依赖]
+```
+
+例如，同一版 Apple Git 的程序字节变化不影响准入。安装时收到的文件与发布清单不符仍须停止安装。已记录的执行结果只能用于当时实际运行的文件。
+
+**解冻权限**　必须先取得决策人针对本条款和具体变更范围的单独显式授权，并在变更中指明可核对的原件。缺失、含糊或超出范围时，禁止申请解冻、替换、删除、放宽或规避。普通任务授权、维护、升级、PR 审批、检查通过和填写 `thaw` 理由都不能授权。取得授权后才适用[冻结契约](../spec/graph.md#冻结契约)的分步流程。[决策记录](https://github.com/chrono-harness/chrono-harness-main/issues/277)
+
 ## 谁决定下游是否升级？
 
 **冻结决策**。每个下游自行决定是否升级、何时升级、采用哪个版本，以及如何验证和合入。上游只发布自己的版本，不向下游派发采用任务、代建升级 PR 或索要验收回执。下游可以固定旧版本，也可以自行选择 Dependabot 或其他更新策略。
