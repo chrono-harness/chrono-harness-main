@@ -3,6 +3,15 @@
   "target": "CLAUDE.md",
   "commands": [
     {
+      "program": "jq",
+      "args": [
+        "-e",
+        "[{\"path\":\"spec/catalog.json\",\"requirement\":\"main/dependency-admission\"},{\"path\":\".chrono-harness/ci/installation-checks.json\"}] as $required | ($required - .contract_freeze == []) or error(\"main/dependency-admission requires explicit authorization; ordinary thaw is forbidden\")",
+        ".chrono-harness/FILEMAP.json"
+      ],
+      "discard_stdout": true
+    },
+    {
       "program": "chrono-pr",
       "args": [
         "pr-reminders"
