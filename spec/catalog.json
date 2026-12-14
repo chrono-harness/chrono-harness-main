@@ -96,6 +96,17 @@
       ]
     },
     {
+      "id": "main/downstream-upgrades",
+      "title": "下游自主决定是否升级",
+      "behavior": "产品仓独立验证并发布自己的版本。下游自行决定是否升级、何时升级、目标版本及验收方式。",
+      "acceptance": [
+        "上游发布不向下游派发升级任务或代建采用 PR。下游可保持原版或自行选用更新策略。",
+        "下游未升级、未运行或未回传时，发布方仍能依据本仓检查、预览提交和适用的产物独立晋升，不读取下游状态或接收采用回执来决定发布。"
+      ],
+      "requires": [],
+      "evidence": ["https://github.com/chrono-harness/chrono-harness-main/issues/274"]
+    },
+    {
       "id": "main/temporary-directories",
       "title": "按目录管理同一生命周期的临时产物",
       "behavior": "生产者在专属临时根下为每次任务或会话分配独立、不复用的目录。所有权、活跃使用、保留期限、容量统计、中断恢复和清理以目录为单位。保留条件不同的产物分目录存放。",

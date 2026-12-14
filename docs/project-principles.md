@@ -73,7 +73,13 @@ gh webhook forward --repo chrono-harness/chrono-harness-worktree --events workfl
 
 例如，收到 `workflow_run.completed` 后，用事件中的仓库、运行 ID、attempt、SHA 和 conclusion 找到这次执行，再读取所需的作业输出与工件。PR 的合并事件给出落地提交，可据此接收 dev 的 push 检查。如果 GitHub 返回 `Hook already exists on this repository`，先找持有原订阅的任务接收事件。无法交接时保留待验的 PR 或运行 ID，将结果留为未知。完成自己的接收任务后退出命令。[CLI 扩展](https://github.com/cli/gh-webhook) · [worktree 落地运行](https://github.com/chrono-harness/chrono-harness-worktree/actions/runs/46281182510)
 
-开发先进 dev。正式版从已验证的候选晋升 main。用户可在任何分支选正式版、测试版或确切版本，每次安装按所选通道解析。项目依赖与 Actions 交给 Dependabot，必需检查通过后自动合入 dev。路线图上把「已合入」「已发布」「使用方已经用过」写清楚，读者才能判断自己现在可以做什么。[版本与更新](../README.md#在自己的项目中使用) · [实时路线图](https://github.com/chrono-harness/chrono-harness-main/issues/15)
+## 谁决定下游是否升级？
+
+**冻结决策**。每个下游自行决定是否升级、何时升级、采用哪个版本，以及如何验证和合入。上游只发布自己的版本，不向下游派发采用任务、代建升级 PR 或索要验收回执。下游可以固定旧版本，也可以自行选择 Dependabot 或其他更新策略。
+
+例如，Copier 维护者按本仓检查和预览提交发布正式版。Example 即使没有升级、没有运行模板渲染，Copier 也能完成发布。Example 何时更改模板版本由 Example 决定。任何仓库都不能用跨仓查询或手工转交回执恢复这道前置条件。
+
+这项决定登记在 `main/downstream-upgrades`。仅在维护者明确改变决定后，才按[冻结契约](../spec/graph.md#冻结契约)办理变更。[决策记录](https://github.com/chrono-harness/chrono-harness-main/issues/274) · [原发布方案的历史记录](https://github.com/chrono-harness/chrono-harness-main/issues/128)
 
 ## 怎样知道一条规矩值得信？
 

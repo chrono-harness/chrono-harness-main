@@ -25,19 +25,19 @@
 | 来源 | 何时发布 | Git 标签 | GitHub Release |
 | --- | --- | --- | --- |
 | `dev` | 合入开发分支并通过负责仓登记的检查，选定该提交做测试版 | `vX.Y.Z-alpha.N`，N 由发布流程分配，同一目标版本的后续预览递增 | 公开预发行，勾选 **Pre-release** |
-| `main` | 预览通过登记的下游验收，将同一固定提交晋升到正式分支 | `vX.Y.Z`，沿用已验收预览的版本核心 | 公开正式发行，清除 **Pre-release** |
+| `main` | 产品仓按登记完成预览验收，将同一固定提交晋升到正式分支 | `vX.Y.Z`，沿用已验收预览的版本核心 | 公开正式发行，清除 **Pre-release** |
 
 **怎样选 X.Y.Z。** 按 SemVer 2.0.0，以该产品上一个正式版的公共接口为基准。例如从 `1.4.2` 出发，兼容修复用 `1.4.3`，兼容新增或弃用公开功能用 `1.5.0`，不兼容变更用 `2.0.0`。多项变更一起发时取影响最大的一项。`0.x` 产品按本仓计划选版，并为接口变化说明受影响的用户、替代方案和迁移步骤。[语义化版本 2.0.0](https://semver.org/lang/zh-CN/) · [产品版本与规格记录](../spec/versions.md)
 
-**从 Issue 到发布。** 从最新 `dev` 开短期分支。单项功能、修复和文档用 `feature/`，规则、门控及稳定性验证用 `integration/`。例如 Issue #42 的修复可以用 `feature/42-report-pr-conflicts`，提交与 PR 标题写 `fix(pr): 冲突时立即结束等待`。在 PR 正文关联 Issue，运行负责仓的登记检查（本入口仓为 `mise run harness-check`），向 `dev` 提 PR。收到完成事件后核对落地 SHA 和 push 检查，再按上表发布。紧急修复同样要核对候选内的变更范围。下游验收失败时，修复进入 `dev`，使用新的预发行号重新验收。已公开版本的标签和资产保留原样，正式版出错时用新版本交付修复。[提交和 PR 的完整命名约定](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md#pr-和交付)
+**从 Issue 到发布。** 从最新 `dev` 开短期分支。单项功能、修复和文档用 `feature/`，规则、门控及稳定性验证用 `integration/`。例如 Issue #42 的修复可以用 `feature/42-report-pr-conflicts`，提交与 PR 标题写 `fix(pr): 冲突时立即结束等待`。在 PR 正文关联 Issue，运行负责仓的登记检查（本入口仓为 `mise run harness-check`），向 `dev` 提 PR。收到完成事件后核对落地 SHA 和 push 检查，再按上表发布。紧急修复同样要核对候选内的变更范围。预览验收失败时，修复进入 `dev`，使用新的预发行号重新验收。已公开版本的标签和资产保留原样，正式版出错时用新版本交付修复。[提交和 PR 的完整命名约定](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md#pr-和交付)
 
-手动晋升正式版前，先读产品仓的 `AGENTS.md`、发布登记和工作流，分别确认启动工作流的 ref、发布器选择预览源码的方式和真实下游的验收要求。chrono-harness-pr 和 chrono-harness-copier 的 `Release` 都从各自的 `dev` 派发，由发布器根据真实下游的验收选定预览标签和源码提交。其他仓（含 fixture）按各自登记选择派发 ref。[chrono-harness-pr 正式发布运行](https://github.com/chrono-harness/chrono-harness-pr/actions/runs/46131895417) · [chrono-harness-copier 正式发布运行](https://github.com/chrono-harness/chrono-harness-copier/actions/runs/46132228312)
+晋升前先读产品仓的 `AGENTS.md`、发布登记和工作流。按登记选择派发 ref 和已公开的预览标签，核对本仓成功的检查、源码和适用的产物摘要。不得根据下游当前分支、采用 PR 或工作流回执选择预览。即使所有下游都留在旧版本，产品仓也能独立完成发布。[下游自主升级决策](project-principles.md#谁决定下游是否升级)
 
 派发前先查目标版本和预览源码是否已有发布运行。来源相同就接续原运行。若运行因派发 ref 错误而失败，按产品仓登记的 ref 重新派发。
 
-使用标签触发发布的组件（例如 instructions）在工作流中检出标签提交，调用 `chrono-host-release check-pushed-tag`。公开组合版前，在入口仓的发布检出中也可用同一判官。先取回当前 `origin/dev`、`origin/main` 和本次标签，检出该标签，再运行 `mise exec -- chrono-host-release check-pushed-tag "$tag"`。测试版提交必须在开发分支历史中，正式版提交必须等于此时的 `origin/main`。拒绝时按诊断修正发布来源，再继续该仓的发布步骤。[组件的标签发布入口](https://github.com/chrono-harness/chrono-harness-instructions/blob/v0.1.14/.github/workflows/release.yml) · [判官实现](https://github.com/chrono-harness/chrono-harness-host-release/blob/v0.1.0-alpha.24/crates/host-release/src/identity.rs)
+使用标签触发发布的组件在工作流中检出标签提交，调用 `chrono-host-release check-pushed-tag`。公开组合版前，在入口仓的发布检出中也可用同一判官。先取回当前 `origin/dev`、`origin/main` 和本次标签，检出该标签，再运行 `mise exec -- chrono-host-release check-pushed-tag "$tag"`。测试版提交必须在开发分支历史中，正式版提交必须等于此时的 `origin/main`。拒绝时按诊断修正发布来源，再继续该仓的发布步骤。[组件的标签发布入口](https://github.com/chrono-harness/chrono-harness-instructions/blob/v0.1.14/.github/workflows/release.yml) · [判官实现](https://github.com/chrono-harness/chrono-harness-host-release/blob/v0.1.0-alpha.24/crates/host-release/src/identity.rs)
 
-下游用独立工作流验收时，在产品 Issue 里同时链接采用 PR 和验收运行。核对 PR 的实际合并提交、工作流检出的业务提交，以及各平台作业的结果。例如，example 采用 judge-projects v0.1.14 后，工作流从 `92332673fe1b` 读取验收程序，从 `cfcec15163fd` 检出已合入的业务代码，macOS 和 Ubuntu 各执行了正常、两种错误及恢复四组输入。[采用 PR](https://github.com/chrono-harness/chrono-harness-example/pull/653) · [工作流的两个检出](https://github.com/chrono-harness/chrono-harness-example/blob/92332673fe1bf5d101d257fc3d424f0ea50f2001/.github/workflows/portable-full.yml) · [双平台结果](https://github.com/chrono-harness/chrono-harness-example/actions/runs/46219477862)
+下游自行管理版本、依赖更新和验收。需要升级时，由下游选择自己的更新入口、验证平台和合入条件。其采用记录留在下游，不作为上游的发布输入。
 
 ### 核对一次组合版晋升
 
