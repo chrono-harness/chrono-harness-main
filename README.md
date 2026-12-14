@@ -75,7 +75,7 @@ sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template
 
 在负责产品的仓库开 Issue。仓库的 **Issues → Milestones** 显示目标版本和仍开放的事项。跨仓目标可以将各产品自己的 Issue 登记为子事项，GitHub 会从它们的实际开关状态计算进度。[Copier 路线图](https://github.com/chrono-harness/chrono-harness-copier/issues/6) · [chrono-pr 发行试点](https://github.com/chrono-harness/chrono-harness-pr/issues/5)
 
-要为产品接入自动发布，先核对本仓的发布工作流。chrono-pr 和 Copier 已能在 `dev` 检查成功后发布预览。以标签启动发布的工具可从 instructions 试点查看接入步骤。Copier 与 example 跟踪下一步：收到预览后提出采用 PR，实际渲染通过后，用该次运行的提交和结果触发正式晋升。[版本自动发布路线图与各仓验收](https://github.com/chrono-harness/chrono-harness-main/issues/128)
+**下游自主升级（冻结决策）**。发布方根据本仓检查和已公开的预览决定是否晋升。每个使用方自行决定是否升级、升级时间和目标版本。上游不向下游派发升级任务，不代开采用 PR，也不要求下游升级或回传结果。下游可以保留当前版本，或通过自己选用的更新策略跟进。[长期约定](docs/project-principles.md#谁决定下游是否升级) · [决策记录](https://github.com/chrono-harness/chrono-harness-main/issues/274)
 
 ```text
 产品仓 Issue（使用方、验收项、目标版本）
@@ -90,7 +90,7 @@ sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template
 发布者选取通过检查的提交，打 vX.Y.Z-alpha.N 标签并公开预发行
   |
   v
-下游安装这次预览，按产品登记的平台和业务入口验收
+发布方核对本仓检查、已公开的预览标签、固定提交和适用的产物摘要
   |
   +-- 失败 --> 在产品 Issue 留下输入与原结果
   |              +--> 修复合入 dev --> 发布下一个预览，重新验收

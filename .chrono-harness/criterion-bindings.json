@@ -120,6 +120,12 @@
   {"requirement":"main/spec-tracking","criterion":"c54ed1dfaa4b137aef06205c4a5840ad129f0b00","kind":"host","path":".config/mise/conf.d/chrono-harness.toml","owner":"host"},
   {"requirement":"main/spec-tracking","criterion":"c54ed1dfaa4b137aef06205c4a5840ad129f0b00","kind":"document","path":"spec/versions.md","owner":"spec"},
 
+  {"requirement":"main/downstream-upgrades","criterion":"ca975a8187a9eca276c3b556e47f6071d9e43c03","kind":"document","path":"README.md","owner":"host"},
+  {"requirement":"main/downstream-upgrades","criterion":"ca975a8187a9eca276c3b556e47f6071d9e43c03","kind":"document","path":"docs/project-principles.md","owner":"host"},
+  {"requirement":"main/downstream-upgrades","criterion":"ca975a8187a9eca276c3b556e47f6071d9e43c03","kind":"host","path":".chrono-harness/FILEMAP.json","owner":"host"},
+  {"requirement":"main/downstream-upgrades","criterion":"59d7159c8f4ff16c78bb17fb36a5a8919c4e52c5","kind":"document","path":"docs/contributing.md","owner":"host"},
+  {"requirement":"main/downstream-upgrades","criterion":"59d7159c8f4ff16c78bb17fb36a5a8919c4e52c5","kind":"document","path":"docs/project-principles.md","owner":"host"},
+  {"requirement":"main/downstream-upgrades","criterion":"59d7159c8f4ff16c78bb17fb36a5a8919c4e52c5","kind":"host","path":".chrono-harness/FILEMAP.json","owner":"host"},
   {"requirement":"main/temporary-directories","criterion":"1242c9246f7b08aecadb5c318238e0790c911059","kind":"document","path":"docs/project-principles.md","owner":"host"},
   {"requirement":"main/temporary-directories","criterion":"1242c9246f7b08aecadb5c318238e0790c911059","kind":"host","path":".chrono-harness/FILEMAP.json","owner":"host"},
   {"requirement":"main/temporary-directories","criterion":"1242c9246f7b08aecadb5c318238e0790c911059","kind":"rule","rule":"artifact.cleanup","repository":"chrono-harness/chrono-harness-instructions","sha256":"9ccb4292defb365e1725a93697e5a3106edb451d23a050fc1ee4f47a952fbcff"},
