@@ -3,7 +3,7 @@
   "repositories": {
     "chrono-harness/chrono-harness-cache": "15b444ce822e2d9bd508c74d4717b2e3c6917065",
     "chrono-harness/chrono-harness-ci": "7ab9e8c6b709dee86652fc75863acfafd142d8db",
-    "chrono-harness/chrono-harness-copier": "154914b652eef78465dbe68ccb75b032170dadce",
+    "chrono-harness/chrono-harness-copier": "2db6b0e281671a915a6a613337c228a2c3c9d842",
     "chrono-harness/chrono-harness-diagnostics": "7ecbe9f30319297806d9f2c78ffba38fcc786225",
     "chrono-harness/chrono-harness-distribution": "720203e0218f1c01d76baf1b97d36a2d9bfcd679",
     "chrono-harness/chrono-harness-example": "238ed9abf88d2e84ddb8f345f27d285261f2e70d",
