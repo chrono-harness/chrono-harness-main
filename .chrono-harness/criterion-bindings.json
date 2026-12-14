@@ -95,7 +95,7 @@
   {"requirement":"main/native-tooling","criterion":"1e315cd9b6100f5b8b38ed7397257940020786f4","kind":"host","path":".chrono-harness/ci/check.json","owner":"host"},
   {"requirement":"main/native-tooling","criterion":"1e315cd9b6100f5b8b38ed7397257940020786f4","kind":"document","path":"spec/graph.md","owner":"spec"},
   {"requirement":"main/native-tooling","criterion":"1e315cd9b6100f5b8b38ed7397257940020786f4","kind":"document","path":"README.md","owner":"host"},
-  {"requirement":"main/native-tooling","criterion":"1e315cd9b6100f5b8b38ed7397257940020786f4","kind":"rule","rule":"artifact.results","repository":"chrono-harness/chrono-harness-instructions","sha256":"075f32457917e4fe5c461d9ac8f042a691bee56e0aded4b44fc78b61514caf29"},
+  {"requirement":"main/native-tooling","criterion":"1e315cd9b6100f5b8b38ed7397257940020786f4","kind":"rule","rule":"artifact.results","repository":"chrono-harness/chrono-harness-instructions","sha256":"45ffa40695ded998be08f27a8bb8e05555d772dec391cb3e13f6e17e49f57ebb"},
 
   {"requirement":"main/policy-changes","criterion":"beb09b832a3744236a547dc7470aa21baea93aa0","kind":"host","path":"CLAUDE.md","owner":"host"},
   {"requirement":"main/policy-changes","criterion":"beb09b832a3744236a547dc7470aa21baea93aa0","kind":"host","path":".chrono-harness/rules.json","owner":"host"},
@@ -131,7 +131,7 @@
   {"requirement":"main/temporary-directories","criterion":"96d5eb97d3de31a67477f065c2750b41bc916e42","kind":"rule","rule":"artifact.cleanup","repository":"chrono-harness/chrono-harness-instructions","sha256":"9ccb4292defb365e1725a93697e5a3106edb451d23a050fc1ee4f47a952fbcff"},
   {"requirement":"main/temporary-directories","criterion":"602633a1ece84dca5f09bd1ac6aa72f739a9f921","kind":"document","path":"docs/project-principles.md","owner":"host"},
   {"requirement":"main/temporary-directories","criterion":"602633a1ece84dca5f09bd1ac6aa72f739a9f921","kind":"host","path":".chrono-harness/FILEMAP.json","owner":"host"},
-  {"requirement":"main/temporary-directories","criterion":"602633a1ece84dca5f09bd1ac6aa72f739a9f921","kind":"rule","rule":"artifact.results","repository":"chrono-harness/chrono-harness-instructions","sha256":"075f32457917e4fe5c461d9ac8f042a691bee56e0aded4b44fc78b61514caf29"},
+  {"requirement":"main/temporary-directories","criterion":"602633a1ece84dca5f09bd1ac6aa72f739a9f921","kind":"rule","rule":"artifact.results","repository":"chrono-harness/chrono-harness-instructions","sha256":"45ffa40695ded998be08f27a8bb8e05555d772dec391cb3e13f6e17e49f57ebb"},
 
   {"requirement":"main/verification-terms","criterion":"70fd89ca26dec7631cd53f4b40f6a285a01d4e9b","kind":"host","path":".chrono-harness/FILEMAP.json","owner":"host"},
   {"requirement":"main/verification-terms","criterion":"70fd89ca26dec7631cd53f4b40f6a285a01d4e9b","kind":"host","path":".chrono-harness/ci/check.json","owner":"host"},
