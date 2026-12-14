@@ -122,6 +122,12 @@
 
   {"requirement":"main/downstream-upgrades","criterion":"ca975a8187a9eca276c3b556e47f6071d9e43c03","kind":"document","path":"README.md","owner":"host"},
   {"requirement":"main/downstream-upgrades","criterion":"ca975a8187a9eca276c3b556e47f6071d9e43c03","kind":"document","path":"docs/project-principles.md","owner":"host"},
+  {"requirement":"main/dependency-admission","criterion":"b45f8f489c6760dc5a38c997c269ddab983226b1","kind":"document","path":"docs/project-principles.md","owner":"host"},
+  {"requirement":"main/dependency-admission","criterion":"b45f8f489c6760dc5a38c997c269ddab983226b1","kind":"host","path":".chrono-harness/FILEMAP.json","owner":"host"},
+  {"requirement":"main/dependency-admission","criterion":"bbf92d170c660937c9bed9d1823c26462c419179","kind":"document","path":"docs/project-principles.md","owner":"host"},
+  {"requirement":"main/dependency-admission","criterion":"bbf92d170c660937c9bed9d1823c26462c419179","kind":"host","path":".chrono-harness/FILEMAP.json","owner":"host"},
+  {"requirement":"main/dependency-admission","criterion":"ce1f260850280618f644f4f15a9729ac0a91973e","kind":"document","path":"docs/project-principles.md","owner":"host"},
+  {"requirement":"main/dependency-admission","criterion":"ce1f260850280618f644f4f15a9729ac0a91973e","kind":"host","path":".chrono-harness/FILEMAP.json","owner":"host"},
   {"requirement":"main/downstream-upgrades","criterion":"ca975a8187a9eca276c3b556e47f6071d9e43c03","kind":"host","path":".chrono-harness/FILEMAP.json","owner":"host"},
   {"requirement":"main/downstream-upgrades","criterion":"59d7159c8f4ff16c78bb17fb36a5a8919c4e52c5","kind":"document","path":"docs/contributing.md","owner":"host"},
   {"requirement":"main/downstream-upgrades","criterion":"59d7159c8f4ff16c78bb17fb36a5a8919c4e52c5","kind":"document","path":"docs/project-principles.md","owner":"host"},
