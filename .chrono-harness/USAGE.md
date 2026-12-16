@@ -20,7 +20,7 @@
 
 ## 本地检查的磁盘占用
 
-在本地主检出执行 `mise run harness-setup` 时，安装器会用已提交的[固定版本](maintenance-worker.toml)登记两小时一次的维护。CI 和关联检出不安装服务。使用 `CHRONO_WORKTREE_TIMER=off mise run harness-setup` 跳过这次安装。需要停用已经登记的服务时，在该仓运行 `mise exec -- chrono-worktree host-maintenance-uninstall --host-root . --label-prefix chrono.worktree`。
+在本地主检出执行 `mise run harness-setup` 时，安装器会用已提交的[固定版本](maintenance-worker.toml)登记两小时一次的维护。CI 和关联检出不安装服务。`CHRONO_WORKTREE_TIMER=off mise run harness-setup` 只跳过这次安装，已登记的服务会继续运行。需要停用时，在该仓运行 `mise exec -- chrono-worktree host-maintenance-uninstall --host-root . --label-prefix chrono.worktree`。
 
 用 `mise exec -- chrono-worktree status` 查看登记和使用保护。关联工作树按[空闲策略](cleanup.json)连续六小时无活动后，由下一次成功维护先保全再回收。仍有受保护原件、正在使用或身份未知的检出会继续保留。只能通过已登记的使用租约识别只读访问。
 
