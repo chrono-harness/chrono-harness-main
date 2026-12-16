@@ -21,8 +21,14 @@ pub fn setup_sequence(commands: &[String], instructions: bool) -> (accepted: boo
         && commands[commands.len() - 1] == "sh .chrono-harness/setup-maintenance.sh".to_string()
 }
 
-pub fn deployed_maintenance_setup() -> (entry: &'static str) {
+pub fn deployed_maintenance() -> (source: &'static str) {
     include_str!("../setup-maintenance.sh")
+}
+
+pub fn maintenance_digest_matches(digest: &String) -> (accepted: bool)
+    ensures accepted == (digest@ == "43cbb0841c3ba7a5b56982de8ec3c6a8b89bdf0ae5efc811103936bbf03e76fe"@),
+{
+    *digest == "43cbb0841c3ba7a5b56982de8ec3c6a8b89bdf0ae5efc811103936bbf03e76fe".to_string()
 }
 
 pub fn mise_manifest() -> (s: &'static str) {
@@ -150,6 +156,11 @@ mod native {
             installer_digest_matches(&digest),
             "install-tools.sh differs from the registered launcher"
         );
+        let timer = Sha256::digest(deployed_maintenance().as_bytes())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
+        assert!(maintenance_digest_matches(&timer), "setup-maintenance.sh differs from the selected template");
     }
 
     fn when_selected(condition: &str, installed: &str, pinned: &str) -> String {
