@@ -69,6 +69,7 @@
   ],
   "project_edges": [
     {"from": "project:spec", "kind": "test-execution", "to": "test:spec-tests"},
+    {"from": "tool:chrono-provider-instructions", "kind": "test-execution", "to": "test:spec-tests"},
     {"from": "tool:chrono-spec", "kind": "test-execution", "to": "test:spec-tests"}
   ],
   "execution_plans": {
