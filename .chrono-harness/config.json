@@ -96,6 +96,13 @@
       "expected_version": null
     },
     {
+      "id": "chrono-provider-instructions",
+      "program": "chrono-provider-instructions",
+      "resolution": "PATH-once",
+      "version_argv": ["--version"],
+      "expected_version": null
+    },
+    {
       "id": "chrono-spec",
       "program": "chrono-spec",
       "resolution": "PATH-once",
