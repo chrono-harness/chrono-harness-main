@@ -20,6 +20,10 @@
 
 ## 本地检查的磁盘占用
 
+在本地主检出执行 `mise run harness-setup` 时，安装器会用已提交的[固定版本](maintenance-worker.toml)登记两小时一次的维护。CI 和关联检出不安装服务。使用 `CHRONO_WORKTREE_TIMER=off mise run harness-setup` 跳过这次安装。需要停用已经登记的服务时，在该仓运行 `mise exec -- chrono-worktree host-maintenance-uninstall --host-root . --label-prefix chrono.worktree`。
+
+用 `mise exec -- chrono-worktree status` 查看登记和使用保护。关联工作树按[空闲策略](cleanup.json)连续六小时无活动后，由下一次成功维护先保全再回收。恢复分支位于本地 `retained/` 下，核对维护回执中的原 HEAD、暂存区和工作区引用。保留原件、使用中或身份未知的检出会继续保留。
+
 `mise run harness-setup` 只在缺少策略时初始化 [保留登记](retention.json)。本仓按产生时间给已登记的检查原件和诊断保留 24 小时。需要长期使用的结果应在窗口内送达持久存储并核实接收方可读。
 
 在产生这些原件的检出运行 `mise run harness-maintain-checks`。Runner 读取 [维护请求](maintain-checks.json)，核对成功报告 `.chrono-harness/state/collection/check.json` 的引用、读者及交接义务，再处理到期对象。检查输出中的记账错误、保护原因和实际删除字节。退出成功且删除量为零时，仍要区分正在使用、保留未到期和声明失配。物理余量以目标卷实测为准，APFS 共享块不能按副本长度相加。

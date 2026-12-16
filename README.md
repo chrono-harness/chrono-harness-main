@@ -268,7 +268,13 @@ chrono-worktree maintain -----+--> 主检出的维护进程取得独占租约
 
 本仓的 `pr-open`、`pr-status` 和 `pr-watch` 在 GitHub 确认当前提交有合并冲突时立即退出，退出码为 1。需要继续查看必需检查时，在本次命令加 `--allow-conflict`。例如 `mise exec -- chrono-pr pr-status --pr "$pr" --head-sha "$head_sha" --allow-conflict` 会保留冲突状态，并按 CI 结果返回。
 
-主仓的维护由业务事件唤醒。每个协调者只让一个进程执行维护，处理完队列就退出。到期只改变产物的删除资格。租约已释放、源码已保全的产物在下一次成功处理它的轮次回收。如果机器长期没有业务事件，也没有显式维护，实际占用可以超过保留窗口。[worktree 维护规范](https://github.com/chrono-harness/chrono-harness-worktree/blob/dev/spec/catalog.json)
+采用[两小时定时维护](https://github.com/chrono-harness/chrono-harness-worktree/issues/389)的主检出在登录会话中由 launchd 或 systemd 唤醒。不同项目和独立克隆的清理先取得同一个系统根目录上的文件锁，再取得本项目和各目标的租约。业务操作仍能并行。这个锁覆盖共享同一个系统根目录的参与进程，无法协调具有独立根目录的容器或绕过协议的程序。
+
+工作树的空闲窗口为六小时。首次纳管从可靠观察开始计时，之后还要核对工作区文件、Git 索引、HEAD 和活跃使用者。举例来说，昨晚创建的工作树在今天 10 点编辑过，最早到 16 点才有资格回收。实际释放取决于下一次成功维护，机器休眠、锁竞争、保全失败和诊断保留都可能推迟它。主检出及未纳管的工作树不会被自动认领。
+
+回收前，维护程序把原提交、独有历史、暂存内容和当前源码保存到本地恢复分支，读回核对后再移除检出。恢复时从维护回执查看各个引用。原开发分支不会被推进，也不会自动推送远端。不能保全的忽略文件会阻止整树移除。需要离机备份的工作仍应单独交付。
+
+临时文件按生产者登记的专属任务目录回收。任务成功、交接完毕且最后一名读者退出后可立即释放。遗留目录要核对内部活动及六小时窗口。诊断和检查原件继续遵循各自的保留策略。维护不会扫描系统临时目录认领其他应用的文件。[整机维护路线图与验收](https://github.com/chrono-harness/chrono-harness-main/issues/284)
 
 示例宿主的 dev 分支已采用正式发行的事件维护服务。macOS 用户可安装 launchd 套接字，Linux 用户可安装 systemd 用户套接字。在 macOS 和 Ubuntu 上，三个并行业务事件按同一把锁依次得到处理。工作树和 Python 缓存到期后，在下一次业务事件触发的维护中实际回收。已转存的副本仍可读回，有效的 PR 提醒也继续保留。[示例安装说明](https://github.com/chrono-harness/chrono-harness-example/blob/d2b64f871ed82740460cc6af66c950a9c9313be0/README.md) · [双平台验收](https://github.com/chrono-harness/chrono-harness-example/actions/runs/45703563177)
 
