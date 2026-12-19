@@ -1,4 +1,4 @@
-[简体中文](PULL_REQUEST_TEMPLATE.zh-CN.md)
+[简体中文](PULL_REQUEST_TEMPLATE/PULL_REQUEST_TEMPLATE.zh-CN.md)
 
 ## Changes and related issues
 

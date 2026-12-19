@@ -1,4 +1,4 @@
-[English](PULL_REQUEST_TEMPLATE.md)
+[English](../PULL_REQUEST_TEMPLATE.md)
 
 ## 变更与关联事项
 

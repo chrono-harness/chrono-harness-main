@@ -2,6 +2,8 @@
 
 [English](contributing.md) · [项目原则](project-principles.zh-CN.md) · [组件归属](../README.zh-CN.md#组件归属)
 
+新建 PR 时默认使用[英文模板](../.github/PULL_REQUEST_TEMPLATE.md)。在新建 PR 的网址中加入查询参数 `template=PULL_REQUEST_TEMPLATE.zh-CN.md` 即可选择[中文模板](../.github/PULL_REQUEST_TEMPLATE/PULL_REQUEST_TEMPLATE.zh-CN.md)。
+
 先到负责这项行为的仓库，读该仓的 `AGENTS.md`，确认选用的规则、目标分支和检查命令。指令库的[共用贡献约定](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md)维护 Issue 分类、工作分支正则、提交与拉取请求（PR）标题的写法。
 
 [安排事项](#事项归属和排期) · [开发与发行](#开发与发行分支) · [复核组合版](#核对一次组合版晋升) · [复核删除](#首次接入检查后怎样复核跨版本删除) · [更新路线图](#更新组织路线图)

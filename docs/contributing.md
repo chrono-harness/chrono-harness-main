@@ -2,6 +2,8 @@
 
 [中文](contributing.zh-CN.md) · [Project principles](project-principles.md) · [Component ownership](../README.md#component-ownership)
 
+The [English pull request template](../.github/PULL_REQUEST_TEMPLATE.md) opens by default. To use the [Chinese template](../.github/PULL_REQUEST_TEMPLATE/PULL_REQUEST_TEMPLATE.zh-CN.md), add `template=PULL_REQUEST_TEMPLATE.zh-CN.md` to the new pull request URL's query parameters.
+
 <a name="在-chrono-harness-组织贡献"></a>
 
 Start in the repository that owns the behavior. Read its `AGENTS.md` for the selected rules, target branch and checks. The Instructions repository maintains the [shared conventions](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md) for issue categories, branch patterns, commits and pull request (PR) titles.
