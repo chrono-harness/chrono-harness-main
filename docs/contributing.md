@@ -1,47 +1,85 @@
-# 在 chrono-harness 组织贡献
+# Contributing to Chrono Harness
 
-开始工作时，从负责仓的 `AGENTS.md` 读取该仓选用的规则与检查命令。Issue 分类、工作分支正则、提交与 PR 标题的写法由指令库维护。[共用贡献约定](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md)
+[中文](contributing.zh-CN.md) · [Project principles](project-principles.md) · [Component ownership](../README.md#component-ownership)
 
-## 事项归属和排期
+The [English pull request template](../.github/PULL_REQUEST_TEMPLATE.md) opens by default. To use the [Chinese template](../.github/PULL_REQUEST_TEMPLATE/PULL_REQUEST_TEMPLATE.zh-CN.md), add `template=PULL_REQUEST_TEMPLATE.zh-CN.md` to the new pull request URL's query parameters.
 
-产品事项在负责仓建立。跨仓目标在入口仓的路线图关联各产品的事项，由各仓交付和验收。网页表单带入所选类别的主标签，CLI 和 API 使用同一套标签。排期使用 GitHub Milestone。路线图用 P0 表示当前故障或交付阻塞，P1 表示缺少的能力，P2 表示依赖上游交付的验收。正文给出阻塞关系。
+<a name="在-chrono-harness-组织贡献"></a>
 
-发布工作流按运行 ID 管理 `release-failure` 事项。同次运行重试成功由工作流关闭，后续版本修复时引用原故障单和成功运行。正文首个运行标记供工作流定位该事项。
+Start in the repository that owns the behavior. Read its `AGENTS.md` for the selected rules, target branch and checks. The Instructions repository maintains the [shared conventions](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md) for issue categories, branch patterns, commits and pull request (PR) titles.
 
-新功能、工程任务和路线图使用「提出改进」表单，缺陷修复使用「报告缺陷」表单。研发 Issue 正文必须为每个可观察的验收结果写一行 `- [ ]` 任务项，至少一项。通过 CLI 或 API 创建时也使用相同格式。逐项取得验收结果后，在正文勾选对应项。跨仓路线图的每一项可以链接负责仓的 Issue 或验收结果。
+[Plan an issue](#plan-an-issue) · [Develop and release](#development-and-release-branches) · [Verify a bundle](#verify-a-bundle-promotion) · [Check deletions](#check-deletions-across-the-first-registration) · [Update the roadmap](#update-the-roadmap)
 
-### 怎样用 ASCII 图解释一次交接
+<a name="事项归属和排期"></a>
 
-写文档、Issue 或 PR 时，先挑读者要回答的问题。想知道「改哪个仓」，画关系或架构，标出谁维护配置、谁产生文件、谁读取它。想知道「升级后哪一步变了」，沿同一个输入并列画出改动前后的路径，标出行为发生变化的位置。想知道「失败后谁接手」，画流程，在分支上写触发条件，在末端写读者能观察到的结果。选能回答问题的画法即可，简单的改动可以直接用文字说明。
+## Plan an issue
 
-例如，读者想判断一份成本报告能否用于当前 PR。沿图应能找到改动文件的基线与候选提交、同时读取两份报告的判官，以及沿用旧报告时的报错位置。图旁链接相应的版本、工作流或验收记录，方便读者核对箭头上的文件和条件。[README 中的文件变更与判官报告](../README.md#文件变更与判官报告)
+Open the product issue in the owning repository. For work across repositories, link each owner's issue from a roadmap here. Each owner implements and verifies its part. A child issue describes scope. In the body, identify which results must arrive before other work can start.
 
-## 开发与发行分支
+1. Choose the [enhancement form](../.github/ISSUE_TEMPLATE/enhancement.yml) for features, engineering tasks and roadmaps or the [bug form](../.github/ISSUE_TEMPLATE/bug.yml) for defects. The web form sets the primary label. Use the same `enhancement` or `bug` label through the CLI or API.
+2. In every development issue, write at least one `- [ ]` task in the body, one per observable acceptance result. Use this format in all three interfaces. Roadmap items can link to the owner's issue or evidence.
+3. Schedule work with a GitHub Milestone. On a roadmap, P0 means a current failure or delivery blocker, P1 a missing capability and P2 a check that depends on an upstream delivery.
+4. Each agent comments when it starts, stating the part it owns. Check off each result in the original body once verified. If work remains, say what is missing and who can pick it up. Once all criteria pass, link the evidence and confirm the issue is closed as completed.
 
-新增、修改或退役公开行为时，在实现 PR 中同步修改负责仓的 `spec/catalog.json`。沿用原条款 ID，登记发生变化的前置条件、可观察的验收和该产品的目标版本。实现进入发行后，以公开 Release 标签所指提交的登记为准。需要更新跨仓视图时，向入口仓提交对应产品的新固定引用，检查完整依赖图。[条款与索引](../spec/graph.md) · [版本选择、预览和正式交付](../spec/versions.md)
+Release workflows track `release-failure` issues by run ID. Preserve the first run marker in the body so the workflow can find the issue. A successful retry of that run closes it automatically. For a fix in a later release, reference both the original failure and the successful run.
 
-各产品沿用 Gitflow 的两个长期分支，开发分支名为 `dev`，正式发行分支名为 `main`。各仓独立选版，组合版另有版本号，发行附件 `selection.json` 固定本次组合使用的组件版本。[Gitflow 原始分支模型](https://nvie.com/posts/a-successful-git-branching-model/) · [产品版本政策](https://github.com/chrono-harness/chrono-harness-host-release/blob/dev/spec/catalog.json)
+<a name="怎样用-ascii-图解释一次交接"></a>
 
-| 来源 | 何时发布 | Git 标签 | GitHub Release |
+### Explain a handoff with an ASCII diagram
+
+Choose the diagram to match the reader's decision. For ownership, show who maintains the configuration, produces the file and reads it. For an upgrade, trace the same input before and after the change. For recovery, label each branch with its trigger and end with an observable result. A simple change with no handoff can often fit in a sentence.
+
+For example, can this PR use an existing cost report? Follow `message.txt` through the [Example change and three rejection cases](https://github.com/chrono-harness/chrono-harness-example/pull/41).
+
+```text
+Base + candidate commits (message.txt changed)
+  -> FILEMAP reads both registrations and the changed paths
+     -> impact report selects test:example
+        +-> cost reads the impact report -> cost report --+
+        +------------------------------------------------> mixed checks both reports
+                                                           |-- same commits and paths -> accept
+                                                           +-- missing cost report, stale
+                                                               binding or omitted path -> reject
+```
+
+Link the versions, workflow or original results next to the diagram. A reviewer can then check exactly where `mixed` would reject a report from another change.
+
+<a name="开发与发行分支"></a>
+
+## Development and release branches
+
+Products follow the two long-lived branches in [Gitflow](https://nvie.com/posts/a-successful-git-branching-model/). Develop on `dev` and publish stable releases from `main`. Each product sets its own version. A bundle has a separate version and ships `selection.json` to pin its component versions. See the [product version policy](https://github.com/chrono-harness/chrono-harness-host-release/blob/dev/spec/catalog.json).
+
+### Take a change from issue to merge
+
+1. Branch from the latest `dev`. Use `feature/` for an independently deliverable feature, fix or documentation change. Use a fresh `integration/` branch for rules, gates, stability or changes that must be verified together.
+2. For issue #42, for example, use `feature/42-report-pr-conflicts` and title the fix and PR `fix(pr): stop waiting as soon as the PR conflicts`. Follow the [commit and PR conventions](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md#pr-和交付).
+3. If you add, change or retire public behavior, update the owner's `spec/catalog.json` in the implementation PR. Preserve existing clause IDs. Record changed prerequisites, observable acceptance criteria and the target product version. Keep the [Chinese translation](../spec/catalog.zh-CN.json) in sync. Use [the canonical catalog](../spec/catalog.json) for criterion identities and bindings. Check the [frozen requirements](../spec/graph.md#frozen-requirements) before editing protected text.
+4. Check the full scope of the candidate, including emergency fixes. Run the owner's registered checks (`mise run harness-check` here). Open the PR against `dev` and link the issue in the body. Use `Refs #42` if acceptance still depends on a push check or release.
+5. After the merge event, verify the commit SHA that actually landed and its push checks. The [guide to run evidence](project-principles.md#how-do-we-track-progress) explains how to identify a specific attempt.
+
+Once the change ships, use the catalog at the public release tag as the record of that version. To refresh the cross-repository view, submit the product's new pinned revision here and check the complete dependency graph. See [SPEC clauses and the index](../spec/graph.md) and [release records](../spec/versions.md).
+
+### Choose a version and promote a preview
+
+Compare the public API with the product's last stable release under [SemVer 2.0.0](https://semver.org/). From `1.4.2`, a compatible fix gives `1.4.3`, a compatible public addition or deprecation gives `1.5.0`, and a breaking change gives `2.0.0`. Use the largest applicable change. For `0.x` products, follow the repository's plan and document affected users, alternatives and migration steps for interface changes.
+
+| Source | When to publish | Tag | GitHub Release |
 | --- | --- | --- | --- |
-| `dev` | 合入开发分支并通过负责仓登记的检查，选定该提交做测试版 | `vX.Y.Z-alpha.N`，N 由发布流程分配，同一目标版本的后续预览递增 | 公开预发行，勾选 **Pre-release** |
-| `main` | 产品仓按登记完成预览验收，将同一固定提交晋升到正式分支 | `vX.Y.Z`，沿用已验收预览的版本核心 | 公开正式发行，清除 **Pre-release** |
+| `dev` | Select a merged commit that passed the owner's registered checks. | `vX.Y.Z-alpha.N`. The release process assigns an increasing N for each preview of that target. | Public, **Pre-release** selected |
+| `main` | After the registered preview checks pass, promote the same commit to `main`. | `vX.Y.Z` with the accepted preview's version core | Public, **Pre-release** cleared |
 
-**怎样选 X.Y.Z。** 按 SemVer 2.0.0，以该产品上一个正式版的公共接口为基准。例如从 `1.4.2` 出发，兼容修复用 `1.4.3`，兼容新增或弃用公开功能用 `1.5.0`，不兼容变更用 `2.0.0`。多项变更一起发时取影响最大的一项。`0.x` 产品按本仓计划选版，并为接口变化说明受影响的用户、替代方案和迁移步骤。[语义化版本 2.0.0](https://semver.org/lang/zh-CN/) · [产品版本与规格记录](../spec/versions.md)
+Before promotion, read the product's `AGENTS.md`, release configuration and workflow. Before dispatch, check for an existing run with the same target version and preview source. Use the registered dispatch ref and published preview tag. Verify the product's successful checks, source commit and applicable artifact digests. [Each downstream chooses whether and when to upgrade](project-principles.md#who-decides-when-to-upgrade), which version to use, how to update, where to test and when to merge. Keep adoption records downstream. Never select a preview based on downstream branches, adoption PRs or workflow receipts. A product can ship even if every consumer stays on the old version.
 
-**从 Issue 到发布。** 从最新 `dev` 开短期分支。单项功能、修复和文档用 `feature/`，规则、门控及稳定性验证用 `integration/`。例如 Issue #42 的修复可以用 `feature/42-report-pr-conflicts`，提交与 PR 标题写 `fix(pr): 冲突时立即结束等待`。在 PR 正文关联 Issue，运行负责仓的登记检查（本入口仓为 `mise run harness-check`），向 `dev` 提 PR。收到完成事件后核对落地 SHA 和 push 检查，再按上表发布。紧急修复同样要核对候选内的变更范围。预览验收失败时，修复进入 `dev`，使用新的预发行号重新验收。已公开版本的标签和资产保留原样，正式版出错时用新版本交付修复。[提交和 PR 的完整命名约定](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md#pr-和交付)
+- **An existing run covers this target version and preview source.** Continue that run. If the wrong dispatch ref caused the failure, dispatch again with the registered ref.
+- **Preview verification fails.** Fix the issue on `dev` and verify a new prerelease number. Keep published tags and assets intact. Deliver a stable fix in a new version.
+- **A tag triggers the release.** The [component workflow](https://github.com/chrono-harness/chrono-harness-instructions/blob/v0.1.14/.github/workflows/release.yml) checks out the tagged commit and calls `chrono-host-release check-pushed-tag`. Before publishing a bundle, you can use the [same check](https://github.com/chrono-harness/chrono-harness-host-release/blob/v0.1.0-alpha.24/crates/host-release/src/identity.rs) in this repository's release checkout. Fetch the current `origin/dev`, `origin/main` and tag, check out the tag and run `mise exec -- chrono-host-release check-pushed-tag "$tag"`. A preview commit must belong to the history of `origin/dev`. A stable commit must equal the current `origin/main` tip. On rejection, correct the source identified in the diagnostic before continuing.
 
-晋升前先读产品仓的 `AGENTS.md`、发布登记和工作流。按登记选择派发 ref 和已公开的预览标签，核对本仓成功的检查、源码和适用的产物摘要。不得根据下游当前分支、采用 PR 或工作流回执选择预览。即使所有下游都留在旧版本，产品仓也能独立完成发布。[下游自主升级决策](project-principles.md#谁决定下游是否升级)
+<a name="核对一次组合版晋升"></a>
 
-派发前先查目标版本和预览源码是否已有发布运行。来源相同就接续原运行。若运行因派发 ref 错误而失败，按产品仓登记的 ref 重新派发。
+### Verify a bundle promotion
 
-使用标签触发发布的组件在工作流中检出标签提交，调用 `chrono-host-release check-pushed-tag`。公开组合版前，在入口仓的发布检出中也可用同一判官。先取回当前 `origin/dev`、`origin/main` 和本次标签，检出该标签，再运行 `mise exec -- chrono-host-release check-pushed-tag "$tag"`。测试版提交必须在开发分支历史中，正式版提交必须等于此时的 `origin/main`。拒绝时按诊断修正发布来源，再继续该仓的发布步骤。[组件的标签发布入口](https://github.com/chrono-harness/chrono-harness-instructions/blob/v0.1.14/.github/workflows/release.yml) · [判官实现](https://github.com/chrono-harness/chrono-harness-host-release/blob/v0.1.0-alpha.24/crates/host-release/src/identity.rs)
-
-下游自行管理版本、依赖更新和验收。需要升级时，由下游选择自己的更新入口、验证平台和合入条件。其采用记录留在下游，不作为上游的发布输入。
-
-### 核对一次组合版晋升
-
-在本仓检出中，用 Git 和已登录的 GitHub CLI 核对组合版 `v1.1.0`。将下面两个标签换成另一对已发布标签，也可复核相应的组合版。
+Use Git and an authenticated GitHub CLI in this repository. The example checks [the preview](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0-alpha.1) and [the stable bundle with two-platform verification](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0). Substitute another published pair to audit a different release.
 
 ```sh
 preview=v1.1.0-alpha.1
@@ -56,13 +94,19 @@ for tag in "$preview" "$stable"; do
 done
 ```
 
-两个标签都应解析为同一提交，两条祖先检查应分别退出 0。两个 Release 的 `isDraft` 均为 `false`，`isPrerelease` 依次为 `true` 和 `false`，各含一份摘要相同的安装清单。组合版 `v1.1.0` 两次解析均为 `27daacdae4ec41a0afcc1645979f848fc619036c`。[组合预览](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0-alpha.1) · [组合正式版和双平台验收](https://github.com/chrono-harness/chrono-harness-main/releases/tag/v1.1.0)
+Both tags should resolve to the same commit (`27daacdae4ec41a0afcc1645979f848fc619036c` for `v1.1.0`). Each ancestry check should exit 0. A later merge can move `main` forward, so this historical check tests ancestry. The publication check above compares the tip at release time.
 
-### 首次接入检查后怎样复核跨版本删除
+For both releases, expect `isDraft` to be `false`. In order, `isPrerelease` should be `true` then `false`. Each `selection` array should contain one digest, identical across both releases.
 
-从未登记的版本直接晋升时，先核对旧版是否有 `.chrono-harness/ci/check.json`。缺少登记且范围内又删除过文件时，不能把 `adoption_base` 改成旧标签来代替被删文件的登记。按首次接入提交分段，保留接入前各次落地检查、首次登记的原始报告，以及从该登记到候选的检查结果。
+<a name="首次接入检查后怎样复核跨版本删除"></a>
 
-例如，`v1.2.0` 没有登记，后来迁出的 SPEC 工作流和五个 Python 文件在 [#122](https://github.com/chrono-harness/chrono-harness-main/pull/122) 有过登记。[首次接入检查](https://github.com/chrono-harness/chrono-harness-main/actions/runs/47005300066) 使用当时的开发分支基线。复核后续删除时，在包含候选的分支上派发已登记的 Harness check，给出首次登记和候选的完整提交。
+### Check deletions across the first registration
+
+If a promotion spans the introduction of Harness checks, inspect the old version for `.chrono-harness/ci/check.json`. If it is missing and the interval includes deletions, setting `adoption_base` to the old tag cannot recover the deleted files' registrations. Split the evidence at the first registered commit.
+
+1. Retain each push check before adoption and the original report from first registration.
+2. Check the interval from first registration to the candidate. For example, `v1.2.0` had no registration. [PR #122](https://github.com/chrono-harness/chrono-harness-main/pull/122) registered a SPEC workflow and five Python files that later moved out. The [first check](https://github.com/chrono-harness/chrono-harness-main/actions/runs/47005300066) used the development baseline at the time.
+3. To recheck those deletions, dispatch the registered **Harness check** on a branch containing the candidate. This example starts a workflow with both full commit IDs.
 
 ```sh
 gh workflow run harness-check.yml --ref dev \
@@ -71,8 +115,10 @@ gh workflow run harness-check.yml --ref dev \
   -f initial=false
 ```
 
-在[这次复验](https://github.com/chrono-harness/chrono-harness-main/actions/runs/48973444119)的 `check.json` 中核对 `request.base`、`request.candidate` 与 `response.status`。这份报告只覆盖所列区间。后续已有登记的两个端点继续按实际推送的前后提交检查。
+In the resulting `check.json`, compare `request.base` and `request.candidate` with the requested commits and inspect `response.status`. The [recorded recheck](https://github.com/chrono-harness/chrono-harness-main/actions/runs/48973444119) covers only that interval. For later pushes with two registered endpoints, use the actual before and after commits.
 
-## 更新组织路线图
+<a name="更新组织路线图"></a>
 
-跨仓工作优先复用[置顶路线图](https://github.com/chrono-harness/chrono-harness-main/issues/15)中链接的负责事项。子事项开关由 GitHub 自动展示。某项能力取得验收、原有验收失效或当前优先工作改变时，在同次交付中更新路线图，列出产品能力 ID、实际检查的范围、日期和负责仓的原始结果。维护者从[产品 SPEC 协议](../spec/graph.md)找到当前行为及验收条件，从产品发行记录核对交付版本。
+## Update the roadmap
+
+Reuse the owners' issues linked from the [pinned roadmap](https://github.com/chrono-harness/chrono-harness-main/issues/15) where possible. GitHub displays whether each child issue is open or closed. When a capability passes acceptance, earlier evidence becomes invalid or priorities change, update the roadmap in the same delivery. Include the capability ID, scope actually checked, date and original result from the owner. Verify current behavior and acceptance against the [product SPEC](../spec/graph.md) and the delivered version against the product's release record.

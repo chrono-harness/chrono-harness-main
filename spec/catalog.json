@@ -4,87 +4,87 @@
   "requirements": [
     {
       "id": "main/behavioral-acceptance",
-      "title": "按具体行为验收产品",
-      "behavior": "产品条款列出可观察的成功、失败或边界结果。维护者在登记入口比较实际输入和输出，并记录覆盖范围。",
+      "title": "Verify products against observable behavior",
+      "behavior": "Product requirements describe observable outcomes for success, failure or boundary cases. Maintainers compare actual inputs and outputs at the registered entry point and record what they covered.",
       "acceptance": [
-        "单项测试只计入它实际执行的条款和平台，未运行或超出覆盖的行为保持待核实。",
-        "按影响范围选测时核对基线、候选及有效输入的完整性和局部性。"
+        "A test counts only for the requirements and platforms it exercises. Behavior outside that scope or never exercised remains unverified.",
+        "When selecting tests by impact, check both completeness and locality for the baseline, candidate and effective inputs."
       ],
       "requires": []
     },
     {
       "id": "main/component-ownership",
-      "title": "产品与宿主分别维护自己的输入和实现",
-      "behavior": "各产品仓维护可独立构建的源码、配对测试和相应规范。宿主在 .chrono-harness/ 选择工具、政策及操作。 本仓是整个项目的开发入口。未限定范围的开发需求按整个项目处理，跨仓目标在入口跟踪，每项实现和验收由负责仓交付。",
+      "title": "Products and hosts each maintain their own inputs and implementations",
+      "behavior": "Each product repository maintains independently buildable source code, matching tests and specifications. Each host selects tools, policies and operations in .chrono-harness/. This repository is the development entry point for the entire project. Development requests cover the whole project unless the requester limits the scope. Track cross-repository goals here. The responsible repository delivers each implementation and verifies it against its acceptance criteria.",
       "acceptance": [
-        "每个独立 Rust 项目可从自己的 manifest 构建和测试，专属测试以声明的依赖调用真实生产库。",
-        "工具绑定可追到可执行文件、版本与摘要。受管指南可由登记的指令源重建，块外的宿主文字保留。",
-        "产品的构建只读已声明输入，宿主的稳定性要求在宿主工作流登记，产物和临时状态在各自登记的位置管理。",
-        "参与同一开发事项的 agent 可从入口找到负责仓，在 Issue 说明各自的分工，并按验收清单记录结果。"
+        "Each independent Rust project builds and runs tests from its own manifest. Dedicated tests call the production library through a declared dependency.",
+        "Each tool binding identifies the executable, version and digest. The registered instruction sources can regenerate managed guides while preserving host text outside the managed blocks.",
+        "Product builds read only declared inputs. Hosts register stability requirements in their workflows and manage artifacts and temporary state in their respective registered locations.",
+        "Agents working on the same task can find the responsible repository here, describe their respective roles in the issue and record results against its acceptance checklist."
       ],
       "requires": []
     },
     {
       "id": "main/consumer-driven-change",
-      "title": "由实际使用方界定改动",
-      "behavior": "宿主登记每项能力的生产者、调用入口、输入、输出用途和可观察验收，沿明确依赖在已有授权内交付。",
+      "title": "Let actual consumers determine the scope of a change",
+      "behavior": "Hosts register the producer, invocation point, inputs, intended use of outputs and observable acceptance criteria for each capability. Delivery follows explicit dependencies within existing authorization.",
       "acceptance": [
-        "外部采用能定位使用仓、版本或提交、调用位置、接口及行为证据。证据不足时显示未知。",
-        "开发者按需求、审计、重构、开发推进。沿登记的唯一入口核对候选、修好失败并验收实际使用方。",
-        "失败只阻断依赖它的工作，保留原错和恢复条件。无已知用途的新机制须先核对实际需求。",
-        "改变当前接口时一并迁移现役消费者、登记与测试。十分明确已被替代或需求已取消的功能才能退役。"
+        "Evidence of external adoption identifies the consuming repository, version or commit, call site, interface and observed behavior. Report adoption as unknown when evidence is insufficient.",
+        "Developers establish requirements, audit existing work, refactor and then implement. They check the candidate through the single registered entry point, fix failures and verify the result with actual consumers.",
+        "A failure blocks only dependent work. Preserve the original error and the conditions for recovery. Confirm an actual need before adding a mechanism with no known use.",
+        "When changing an interface, migrate active consumers, registrations and tests together. Retire a feature only when clear evidence shows that a replacement has taken over or the requirement has been withdrawn."
       ],
       "requires": []
     },
     {
       "id": "main/coverage-claims",
-      "title": "按原始结果界定实现覆盖",
-      "behavior": "对实现、局部证明、集成、真实宿主采用分别陈述已验证范围。每项完整性主张需要相应范围的实际证据。",
+      "title": "Base coverage claims on original results",
+      "behavior": "Report separately what has been verified for the implementation, local proofs, integration and adoption by real hosts. Each claim of completeness requires actual evidence covering that scope.",
       "acceptance": [
-        "进程回执仅证明其覆盖的输入与终态。跨中断恢复、自有任务加入及保留清理分别给出验证。",
-        "工作树维护按实际登记、租约、所有权和证据保全核对回收。仅释放缓存不足以声明整树可回收。",
-        "语言登记、局部 Verus 证明、日志、异常链、缓存投影或单个平台构建分别标记采用和验证边界。"
+        "A process receipt establishes only the inputs and final state it covers. Provide separate verification for recovery across interruptions, joining all owned tasks, and retention and cleanup.",
+        "Before reclaiming a worktree, check its actual registration, leases, ownership and preservation of evidence. Releasing a cache alone cannot establish that the whole worktree is safe to reclaim.",
+        "For each language registration, local Verus proof, log, error chain, cache projection or single-platform build, state the limits of both adoption and verification."
       ],
       "requires": []
     },
     {
       "id": "main/methodology-sources",
-      "title": "标明采用的工程方法及许可",
-      "behavior": "对外部方法保留作者、固定来源、许可和实际修改说明；项目在各自负责仓维护当前接口、判据与实现。",
+      "title": "Credit the engineering methods in use and identify their licenses",
+      "behavior": "For external methods, preserve the author, pinned source, license and description of actual changes. Each responsible project repository maintains its current interfaces, criteria and implementation.",
       "acceptance": [
-        "第三方派生指令随分发可核对原始版权、Apache-2.0 许可及修改说明。",
-        "登记、证据身份、完成等待和工作树保护均由本项目自己的入口和行为验收决定。"
+        "Recipients of derived third-party instructions can verify the original copyright, Apache-2.0 license and description of changes in the distribution.",
+        "The project’s own entry points and behavioral acceptance criteria determine registration, evidence identity, how to wait for completion and how to protect worktrees."
       ],
       "requires": []
     },
     {
       "id": "main/native-tooling",
-      "title": "在原生工具中维护工程控制逻辑",
-      "behavior": "依赖规划、回执判断、重试和资源生命周期由实际负责的原生 Rust 工具执行。引导 shell 负责平台、固定参数、下载校验和启动。",
+      "title": "Keep engineering controls in native tools",
+      "behavior": "The native Rust tool responsible for each operation handles dependency planning, receipt evaluation, retries and resource lifecycles. The bootstrap shell handles platform selection, fixed arguments, download verification and startup.",
       "acceptance": [
-        "每批迁移验证原入口的成功、失败与边界，现役调用方和测试一并迁移。",
-        "普通宿主可以安装原生工具，业务 Python、外部接口和工具开发环境的依赖分别登记。",
-        "共享产物的生产和消费分别有实际回执；移除桥接前核对其现役使用方。"
+        "For each migration batch, verify success, failure and boundary cases at the original entry point. Migrate active callers and tests together.",
+        "Standard hosts can install the native tools. Register dependencies for application Python code, external interfaces and tool development environments separately.",
+        "Obtain separate execution receipts for production and consumption of shared artifacts. Check which active consumers use a bridge before removing it."
       ],
       "requires": []
     },
     {
       "id": "main/policy-changes",
-      "title": "根据使用结果与成本修改宿主规则",
-      "behavior": "维护者按用户结果、合同兑现和交付成本审查规则变更，沿本宿主已登记的入口应用规则。",
+      "title": "Revise host rules based on outcomes and cost",
+      "behavior": "Maintainers evaluate rule changes against user outcomes, fulfillment of contracts and delivery costs. They apply rules through the host’s registered entry points.",
       "acceptance": [
-        "变更前记录生产者、消费者、收益与预算的单位和观察窗口。失败尝试计入总成本，未知收益仅支持有界实验。",
-        "运行事实来自原程序。成本判官列出已登记维度和未知值，政策调整可追到实际影响和宿主采用。"
+        "Before a change, record producers, consumers, units for benefits and budgets, and the observation window. Count failed attempts toward total cost. Unknown benefits justify only a bounded experiment.",
+        "The original program supplies runtime facts. The cost judge lists registered dimensions and unknown values. Policy changes are traceable to actual effects and host adoption."
       ],
       "requires": []
     },
     {
       "id": "main/spec-tracking",
-      "title": "从入口仓索引查询产品规格",
-      "behavior": "使用者从本仓的 spec/sources.json 取得各产品目录的固定提交。入口仓通过 mise 安装独立的 chrono-spec 查询这份索引。",
+      "title": "Query product specifications through the entry repository’s index",
+      "behavior": "Users obtain the pinned commit for each product catalog from spec/sources.json in this repository. The entry repository uses mise to install the standalone chrono-spec tool to query this index.",
       "acceptance": [
-        "从本仓登记入口按 ID 查询产品能力、依赖与反向影响，check 验证本仓目录及固定外部目录之间的引用。",
-        "从本仓用固定发行工具查询 pr v0.1.22 和 pr/run-watch，可定位相应发布记录、源码及行为证据。"
+        "From this repository’s registered entry point, look up capabilities, dependencies and reverse impact by ID. The check command validates references across the local catalog and pinned external catalogs.",
+        "From this repository, use the pinned release of the tool to query pr v0.1.22 and pr/run-watch and locate the corresponding release records, source code and behavioral evidence."
       ],
       "requires": [
         "spec/catalog-queries",
@@ -97,7 +97,7 @@
     },
     {
       "id": "main/dependency-admission",
-      "title": "所有依赖按所需功能和最低版本准入",
+      "title": "Admit all dependencies by required features and minimum version (see spec/graph.md#dependency-admission)",
       "behavior": "所有组织组件、模板、生成配置和检查入口沿用同一决定。工具的安装选择与宿主是否具备所需能力分开判断。",
       "acceptance": [
         "开发机和 CI 的直接、间接依赖一律按实际使用功能声明最低版本。不得按预存机器指纹、精确版本、完整版本文本或等价的安装身份拒绝满足要求的依赖。",
@@ -109,7 +109,7 @@
     },
     {
       "id": "main/downstream-upgrades",
-      "title": "下游自主决定是否升级",
+      "title": "Downstream projects decide whether to upgrade (see spec/graph.md#downstream-upgrades)",
       "behavior": "产品仓独立验证并发布自己的版本。下游自行决定是否升级、何时升级、目标版本及验收方式。",
       "acceptance": [
         "上游发布不向下游派发升级任务或代建采用 PR。下游可保持原版或自行选用更新策略。",
@@ -120,7 +120,7 @@
     },
     {
       "id": "main/temporary-directories",
-      "title": "按目录管理同一生命周期的临时产物",
+      "title": "Group temporary artifacts by lifecycle and manage each directory as a unit (see spec/graph.md#temporary-directories)",
       "behavior": "生产者在专属临时根下为每次任务或会话分配独立、不复用的目录。所有权、活跃使用、保留期限、容量统计、中断恢复和清理以目录为单位。保留条件不同的产物分目录存放。",
       "acceptance": [
         "同一目录从一个文件增至大量文件，生命周期登记数量与成员数无关。不得为清理逐个登记成员、生成文件清单或计算内容摘要。实际删除和计量可以遍历成员。",
@@ -132,12 +132,12 @@
     },
     {
       "id": "main/verification-terms",
-      "title": "区分目标、运行与采用",
-      "behavior": "规范给出期望行为，报告给出实际输入、范围和结果。维护者用相同术语核对一项保证。",
+      "title": "Distinguish goals, execution and adoption",
+      "behavior": "Specifications describe expected behavior. Reports give actual inputs, scope and results. Maintainers use consistent terms to check each guarantee.",
       "acceptance": [
-        "DELTA 固定基线与候选并包含登记关系变化；影响闭包只沿明确依赖展开。",
-        "报告区分 full、scoped 和 initial，只有输入、政策、执行物、环境等价且确定时才声明同判。",
-        "实现、测试、运行、落地与下游采用可以分别追到相应的原件。"
+        "DELTA pins the baseline and candidate and includes changes to registered relationships. The impact closure follows only explicit dependencies.",
+        "Reports distinguish full, scoped and initial checks. Claim identical judgments only when inputs, policies, executables and environments are equivalent and evaluation is deterministic.",
+        "Implementation, testing, execution, landing and downstream adoption can each be traced to their own original records."
       ],
       "requires": []
     }

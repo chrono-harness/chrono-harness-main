@@ -1,0 +1,43 @@
+# chrono-harness-main 使用说明
+
+[English](USAGE.md) · [仓库接入](#接入与选版) · [验证](#检查与查询) · [磁盘维护](#本地检查的磁盘占用)
+
+本仓是整个 Chrono Harness 项目的开发入口。开发需求默认按整个项目处理，具体改动和验收按 [组件归属](../README.zh-CN.md#组件归属) 在负责仓完成。
+
+开发分支为 `dev`，正式分支为 `main`。本仓选装 `cache`、`ci`、`diagnostics`、`distribution`、`harness`、`host-bootstrap`、`host-release`、`inputs`、`instructions`、`judge-ci`、`judge-cost`、`judge-filemap`、`judge-mixed`、`judge-projects`、`registration`、`judge-routes`、`judge-workflow`、`pr`、`test-git`、`worktree`、`verus`。
+
+[组织协作规范](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.zh-CN.md)
+
+## 接入与选版
+
+首次检出运行 `mise trust` 和 `mise run harness-setup`。[模板答案](template-answers.yml)和[安装请求](installer/request.json)固定本仓采用的检查与查询工具版本。其余选装工具跟随 `stable`。独立安装的 `chrono-spec` 由 mise 配方固定。固定配方读取 [.config/mise/conf.d/chrono-harness.toml](../.config/mise/conf.d/chrono-harness.toml)。模板答案 `tool_versions` 可以为每个工具选择 stable、preview 或精确标签。临时运行 `CHRONO_TOOL_CHANNEL=preview mise run harness-setup` 会为已选组织工具安装各自最新测试版，也可以把 `preview` 换成 `stable` 或精确的 `v` 标签。再次运行普通安装即可恢复本仓选择。CI 通过 `.chrono-harness/ci/bootstrap.sh` 调用同一安装器。各分支、标签和 detached HEAD 使用相同规则。动态选版的版本和两平台 SHA-256 保存在 `.chrono-harness/state/tool-selection/versions.toml`，mise 从检出中的 `.config/mise/conf.d/selected-chrono-harness.toml` 读取下载配置。
+
+英文根指南见 [CLAUDE.md](../CLAUDE.md)，中文对照见 [CLAUDE.zh-CN.md](../CLAUDE.zh-CN.md)。刷新根指南使用 `mise run harness-setup`。`.chrono-harness/rules.json` 可用 `all` 配合 `exclude`，或 `only` 配合 `include` 逐项选择规则 ID，`off` 关闭继承。
+
+## 检查与查询
+
+在有提交的开发分支上运行 `mise run harness-check`。本地和 GitHub Actions 都由登记的原生检查读取固定基线和候选提交。指南、规则选择和安装等输入会选中 `test:host-installation`，其中登记了业务命令 `chrono-instructions rules --host-root .`。结果和操作回执保存在 `.chrono-harness/state/`。
+
+添加项目文件时，在 [FILEMAP.json](FILEMAP.json) 登记路径、负责方和直接依赖，在 [projects.json](projects.json) 登记原生检查执行的操作。未登记的新文件会导致检查失败。
+
+维护者在本仓运行 `mise exec -- chrono-spec list` 浏览能力，运行 `mise run spec-check` 核对本仓目录与固定产品索引。mise 在本机平台安装独立产品仓的固定发行资产，按登记的 SHA-256 核对下载。查询、发布记录与证明由 [chrono-harness-spec](https://github.com/chrono-harness/chrono-harness-spec) 维护。[目录和图查询](../spec/graph.zh-CN.md) · [版本记录](../spec/versions.zh-CN.md)
+
+执行 PR 操作时，按返回的提醒跟进相关事项。用 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
+
+## 本地检查的磁盘占用
+
+在本地主检出执行 `mise run harness-setup` 时，安装器会用已提交的[固定版本](maintenance-worker.toml)登记两小时一次的维护。CI 和关联检出不安装服务。`CHRONO_WORKTREE_TIMER=off mise run harness-setup` 只跳过这次安装，已登记的服务会继续运行。需要停用时，在该仓运行 `mise exec -- chrono-worktree host-maintenance-uninstall --host-root . --label-prefix chrono.worktree`。
+
+用 `mise exec -- chrono-worktree status` 查看登记和使用保护。关联工作树按[空闲策略](cleanup.json)连续六小时无活动后，由下一次成功维护先保全再回收。仍有受保护原件、正在使用或身份未知的检出会继续保留。只能通过已登记的使用租约识别只读访问。
+
+恢复分支位于本地 `retained/` 下。根据维护回执的 `source_preservation` 读取原提交 `original_ref`、暂存区 `index_ref` 和工作区 `retained_ref`。只在新的空目录中按[示例仓恢复步骤](https://github.com/chrono-harness/chrono-harness-example/blob/4f6083cd8f3e1ee8147cf6ff7ed9ef2041fd7d55/README.zh-CN.md#L50)还原，核对 `git status`、两组差异和未跟踪文件。原开发分支保持不变。
+
+`mise run harness-setup` 只在缺少策略时初始化 [保留登记](retention.json)。本仓按产生时间给已登记的检查原件和诊断保留 24 小时。需要长期使用的结果应在窗口内送达持久存储并核实接收方可读。
+
+在产生这些原件的检出运行 `mise run harness-maintain-checks`。Runner 读取 [维护请求](maintain-checks.json)，核对成功报告 `.chrono-harness/state/collection/check.json` 的引用、读者及交接义务，再处理到期对象。检查输出中的记账错误、保护原因和实际删除字节。退出成功且删除量为零时，仍要区分正在使用、保留未到期和声明失配。物理余量以目标卷实测为准，APFS 共享块不能按副本长度相加。
+
+保留时间只决定资格。未接入调度的检出要通过上述命令触发维护。历史下载、独立克隆和未登记原件仍交给原生产者。删除关联检出前核对 Git 公共目录、租约、唯一提交和失败现场，尤其不要把存放其他仓库的 `.git` 目录当成缓存。
+
+## 本仓验证
+
+[README.zh-CN.md](../README.zh-CN.md) 提供项目接入步骤、组件开发入口和历史发行链接。工具实现及发布在对应工具仓进行。

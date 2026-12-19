@@ -1,3 +1,6 @@
+[env]
+CHRONO_INSTRUCTIONS_LOCALE = "en"
+
 # Resolve and verify the selected tools before task execution installs anything.
 [settings.task]
 run_auto_install = false
@@ -59,11 +62,11 @@ linux-x64 = { url = "https://github.com/chrono-harness/chrono-harness-inputs/rel
 macos-arm64 = { url = "https://github.com/chrono-harness/chrono-harness-inputs/releases/download/v0.1.24/chrono-inputs-macos-aarch64", checksum = "sha256:7292f0f94613edbb5d7a04b4c6941cf7ae528a8d073f3382040188e1a57601f7" }
 
 [tools."http:chrono-instructions"]
-version = "0.1.23"
+version = "0.1.24"
 bin = "chrono-instructions"
 [tools."http:chrono-instructions".platforms]
-linux-x64 = { url = "https://github.com/chrono-harness/chrono-harness-instructions/releases/download/v0.1.23/chrono-instructions-linux-x86_64", checksum = "sha256:c62d3a4a23dbebcab34d220eae0753bbd802b3dc97e8e5dd2ebf69dafe1c07d8" }
-macos-arm64 = { url = "https://github.com/chrono-harness/chrono-harness-instructions/releases/download/v0.1.23/chrono-instructions-macos-aarch64", checksum = "sha256:b2d1c11141027004734baef0136755753bf499fc4ec5c13675ccfc238b10a8cb" }
+linux-x64 = { url = "https://github.com/chrono-harness/chrono-harness-instructions/releases/download/v0.1.24/chrono-instructions-linux-x86_64", checksum = "sha256:65cd3ed9c5c97f1787e0ed1ceaf3f5e51102de52bc98955b9ee0e4e872bcc541" }
+macos-arm64 = { url = "https://github.com/chrono-harness/chrono-harness-instructions/releases/download/v0.1.24/chrono-instructions-macos-aarch64", checksum = "sha256:b6488944b3cb9c2440b4b4c090aca4a2d44a2190c3b4d1d27636ce452cabbfc4" }
 
 [tools."http:chrono-judge-ci"]
 version = "0.1.28"
