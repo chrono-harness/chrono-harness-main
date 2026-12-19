@@ -24,7 +24,7 @@ mise exec -- chrono-spec graph ci/collect-original-reports --reverse --relation 
 
 If a short name is ambiguous, choose the full identifier from the diagnostic. Read `gaps` first. Follow each returned edge’s `source` to its owner. A reverse query traverses the same edges in the opposite direction. Registration establishes the relationship. To verify actual use, check execution receipts.
 
-The query reads registrations at fixed commits for the entry repository and the repositories in `hosts`. The entry guide uses Instructions v0.1.23. External snapshots use different rules. The [index](sources.json) selects `chrono-provider-instructions` through `provider_instructions`, and [mise](../.config/mise/conf.d/chrono-harness.toml) pins that tool to v0.1.21. Each path checks its own rules, selection and guide digests. Recheck the rule version when changing snapshots. Preserve errors for a missing tool or a guide mismatch.
+The query reads registrations at fixed commits for the entry repository and the repositories in `hosts`. The entry guide uses Instructions v0.1.24. External snapshots use different rules. The [index](sources.json) selects `chrono-provider-instructions` through `provider_instructions`, and [mise](../.config/mise/conf.d/chrono-harness.toml) pins that tool to v0.1.21. Each path checks its own rules, selection and guide digests. Recheck the rule version when changing snapshots. Preserve errors for a missing tool or a guide mismatch.
 
 ### Compare the plan with the run
 
