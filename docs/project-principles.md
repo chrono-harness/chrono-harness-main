@@ -1,105 +1,174 @@
-# 在 Chrono Harness 里怎样做决定
+# How Chrono Harness makes decisions
 
-一份报告写完，谁会打开它？假如明天删掉生成它的代码，谁会失去什么？这两个问题要先于实现。一个真实的回答可能是「用户下一次打开 PR 时，需要看到哪条测试失败」。这就给了我们一个能验收的结果。仅仅知道「CI 会上传文件」，还要再问一句，谁会下载？
+[中文](project-principles.zh-CN.md) · [Contributing](contributing.md) · [Component ownership](../README.md#component-ownership)
 
-## 谁负责说明一份外部数据能支持什么决定？
+<a name="在-chrono-harness-里怎样做决定"></a>
 
-开发者从指令库的 `instructions/consumer-necessity` 查宿主采用的工程规则。涉及具体接口时，打开生产该事实与使用该事实的产品目录。入口仓的 `spec/sources.json` 固定这些目录的提交，可用 `mise exec -- chrono-spec show 产品/能力 --format text` 阅读条款。[指令库](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/spec/catalog.json) · [SPEC 查询和归属](../spec/graph.md)
+Who will open a report? What would they lose if we stopped producing it tomorrow? “When I open my pull request, I need to see which test failed” gives us a result we can verify. “CI uploads the file” leaves a question open. Who downloads it?
 
-| 读者遇到的问题 | 负责位置与原件 |
+[Evidence](#what-can-external-data-prove) · [First checkout](#can-a-new-contributor-work-independently) · [Recovery](#who-handles-a-failure) · [Reproduction](#how-can-the-next-maintainer-reproduce-and-fix-the-problem) · [Cleanup](#what-should-remain-after-a-task) · [Run evidence](#how-do-we-track-progress) · [Dependencies](#which-dependencies-can-run) · [Upgrades](#who-decides-when-to-upgrade) · [Testing a rule](#how-can-we-tell-whether-a-rule-works)
+
+<a name="谁负责说明一份外部数据能支持什么决定"></a>
+
+## What can external data prove?
+
+Start with the decision the reader needs to make. Look up `instructions/consumer-necessity` in the [Instructions catalog](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/spec/catalog.json) for the engineering rule the host adopts. For a specific interface, check the catalogs of both the producer and the consumer. The [index](../spec/sources.json) pins their commits. From this repository, run `mise exec -- chrono-spec show ci/collect-original-reports --format text`, substituting the relevant `product/capability` ID. See [SPEC queries and ownership](../spec/graph.md).
+
+| Decision | Source and limits of the evidence |
 | --- | --- |
-| 第二次汇总可以沿用哪个执行结果？ | CI 的 `ci/collect-original-reports` 描述收集义务。示例仓同一运行的第二次汇总沿用了 25 份文件，新增业务执行为 0。该原件记录了提交、生产尝试和单元。[CI 验收记录](https://github.com/chrono-harness/chrono-harness-ci/issues/75#issuecomment-7240389595) |
-| 下载的文件如何匹配发布者选定的版本和平台？ | distribution 的 `distribution/verified-tool-install` 定义资产选择与校验。发布清单给出期望的资产，安装者读到的文件字节提供另一个输入。[分发产品合同](https://github.com/chrono-harness/chrono-harness-distribution/blob/26885bba35c883cbe2d0cb289c2c592da3976d1d/spec/catalog.json) |
+| Which results can a second collection reuse? | `ci/collect-original-reports` defines CI's duties. In the [Example run](https://github.com/chrono-harness/chrono-harness-ci/issues/75#issuecomment-7240389595), a second collection reused 25 files from the same run and executed zero additional product operations. The originals identify the commit, producing attempt and unit. |
+| Did the installer get the publisher's chosen version for this platform? | [`distribution/verified-tool-install`](https://github.com/chrono-harness/chrono-harness-distribution/blob/26885bba35c883cbe2d0cb289c2c592da3976d1d/spec/catalog.json) defines asset selection and verification. The release manifest identifies the expected asset. The installer supplies the other input by reading the bytes it received. |
 
-## 第一次进仓库，能独自工作吗？
+To establish actual adoption, identify the consuming repository, revision, call site, interface and observed behavior. Leave missing facts unknown. Audit the existing implementation against the requirement, refactor at the owner where needed, then develop and verify through the consumer's registered entry point. When an interface changes, migrate active callers, registrations and tests together. Retire a capability only when its requirement has ended or a verified replacement covers the contract and active users have migrated.
 
-每个仓库，包括工具仓，都从模板接入。人从 README 开始，agent 从根目录的 AGENTS.md 或 CLAUDE.md 开始。二者应能找到本仓做什么、怎样安装、改动后跑哪条检查。通用指令在上游维护，默认全部接纳。宿主可以按条关闭、只选几条，也可以追加自己的约定。上游通过模板的规则同步入口交付。[模板和选装](../README.md#在自己的项目中使用) · [公共指令](https://github.com/chrono-harness/chrono-harness-instructions)
+<a name="第一次进仓库能独自工作吗"></a>
 
-工具各自建仓、构建、验证、发布。本仓是地图。打开地图应当能找到修工具的地方，安装一个工具应当只需要它公开的发行件和接口。跨仓源码路径、依赖相邻检出的构建脚本，会让搬走一个仓库就足以弄坏另一个。共享工具、依赖和证明配方各在负责处定义一次。模板默认选中工具，项目可以取消用不到的项。[组件与接口](../README.md#仓库如何配合)
+## Can a new contributor work independently?
 
-## 谁接住一次失败？
+Every repository, including each tool repository, starts from the template. A person opens the [README](../README.md). An agent reads `AGENTS.md` or `CLAUDE.md` at the root. Either route should explain the repository's purpose, how to install it and which check to run after a change.
 
-程序离故障最近。它知道哪次读写失败、处理了多少、哪一步已经生效。它应把这些事实、原始异常及其原因链交给调用者，清理自己持有的资源。AI 有更广的上下文，可以看另一个任务是否仍在写、磁盘上什么可以回收、失败是否总落在同一行。把判断交给知道答案的一方。
+The template's rule sync delivers [shared instructions](https://github.com/chrono-harness/chrono-harness-instructions) from upstream. Hosts accept all rules by default. They can exclude individual rules, select a subset and add local conventions. The template selects tools by default. Hosts can deselect the ones they do not use.
 
-读固定输入时断了网，AI 可以在原期限内退避后再读，核对版本和摘要。一批编译进程把内存用尽，先等竞争者退出，或在登记的资源约束内减少同批并发。磁盘满时，先按业务目录回收已到期且无人使用的产物，确认腾出了空间，再接着写。程序因输入不合法而报错，修输入或解析器。一个错误号，常常对应几种不同的下一步。
+This repository maps [components to owners](../README.md#component-ownership). Each tool has its own repository, build, checks and releases. Its public artifacts and interfaces should suffice for installation. A build that reads source from a neighboring checkout can break when that checkout moves. Define shared tools, dependencies and proof procedures once at their owners.
 
-把有副作用的操作想成一次转账。没拿到回执，钱可能已经到账。先用原操作身份查账。查实已经生效，就接着验收。查实旧操作已经终结且没有生效，或服务对同一标识保证去重，才有安全重放的依据。AI 自主做授权内的处置，保留第一次失败。相同原因反复出现，就在产生处修复并留下能重现它的用例。原结果查不清时写「未知」，继续独立的工作。
+<a name="谁接住一次失败"></a>
 
-这个差别在工作树里发生过。目录已经建好，通知用的管道却断了。旧程序退出 101，调用方连新目录的报告都没收到。修复后，调用方能读到已建目录和原始报告。另一次调度验收让两个任务同时争用输出目录，再换成两个独立目录，直接观察哪个任务应该等。[管道断开的实际结果](https://github.com/chrono-harness/chrono-harness-worktree/issues/93#issuecomment-7212452241) · [九组并发调度](https://github.com/chrono-harness/chrono-harness-judge-projects/issues/79#issuecomment-7201831317)
+## Who handles a failure?
 
-## 遇到问题，下一位维护者怎样重现并修好它？
+The program knows which read or write failed, how far it got and what already took effect. It releases its resources and gives the caller those facts, the original exception and its chain of causes. An AI agent can also see whether another task is still writing, which files can be reclaimed and whether the same line keeps failing. Preserve the first failure and act within the existing authorization and budget.
 
-在负责仓的 Issue 里写清谁受影响、从哪个入口做了什么、预期和实际结果。附上能重现问题的最小输入、版本或提交，以及程序返回的原始错误和退出码。保留一个应当继续成功的相邻用例。例如同一提交上的两个已完成运行，旧版 `run-watch` 读 push 返回 0，读 workflow_run 返回 2。用同一对运行验证修复，就能同时检查新能力和既有行为。[原始对照与公开安装件的结果](https://github.com/chrono-harness/chrono-harness-pr/issues/110)
+| Observation | Next step |
+| --- | --- |
+| A connection drops while reading fixed input. | Back off within the original deadline, retry that read and verify the version and digest. |
+| A batch of compilers exhausts memory. | Wait for competing tasks to finish or reduce concurrency within the registered resource limits. |
+| The disk fills up. | Reclaim expired, unused outputs in their task directories. Check that space is available before resuming the write. |
+| A program rejects invalid input. | Correct the input or fix the parser, depending on the contract. |
 
-沿失败的调用找到实际作判断的组件，在那里做最小修复。先用原输入验证，再走真实使用方平时采用的入口，记录它安装的版本和观察到的结果。首次安装使工作区变脏时，就从修复提交重新克隆，依次运行安装、查看 Git 状态、执行登记检查。这能区分本地已有状态与新用户每次都会遇到的问题。[全新检出的验收](https://github.com/chrono-harness/chrono-harness-test-git/issues/69#issuecomment-7260952471)
+A missing receipt for a write is like a missing receipt for a bank transfer. The money may already have arrived. Look up the original operation before trying again.
 
-依赖更新没有产生 PR 时，先找产生事件的作业。核对目标分支、依赖生态、上游发布时间，再读机器人对该版本的选择结果。judge-ci 的 Cargo 更新来自周末发布，原来的 `daily` 只在工作日扫描。维护者把这个生态改为每天执行的原生 cron，并同步模板答案。合入后 8 秒，GitHub 就创建了新的扫描作业。Copier 对 mise-action v5.4.0 的扫描则明确报告了 3 天冷却期。后续应按扫描原件分别处理调度缺口、更新故障和供应链策略。具备网页权限的维护者也可以在对应生态的更新记录中使用 **Check for updates**。[judge-ci 配置与真实更新](https://github.com/chrono-harness/chrono-harness-judge-ci/pull/124) · [Copier 扫描原件](https://github.com/chrono-harness/chrono-harness-copier/actions/runs/46314924157)
+```text
+Caller -> service records for the original request ID
+  |-- effect confirmed -> verify the result
+  |-- finished without effect, or service still guarantees atomic deduplication
+  |     -> transient failure and budget left? -> yes -> replay the same key and input
+  |                                          -> no  -> keep the failure and recovery conditions
+  +-- otherwise unknown -> keep the original handle, wait and continue independent work
+```
 
-如果漏掉的是已合并 PR 的落地检查，维护者可以在 Copier 仓用 PR 编号恢复。命令从 GitHub 核实真实的自动合并、两个父提交和原 CodeQL run/attempt，再复用现有检查或调用宿主工作流。恢复发出后，打开实际作业，核对受检 SHA 和原始产物。judge-ci #88 的九项检查、Copier #108 的落地作业都通过了这条恢复路径。验收自动触发要跟到平台实际送达的事件。judge-ci 的两次机器人合并都产生了成功的 CodeQL，但漏掉了下游运行。修复后的宿主接收普通 PR 检查的完成事件，在受保护的 dev 历史中核实实际合并及其父提交，再检出该提交执行检查。两个真实 Dependabot PR 都自动走完了这条路径。[两次自动落地检查与原始产物](https://github.com/chrono-harness/chrono-harness-judge-ci/issues/89#issuecomment-7263696960) · [维护命令与用法](https://github.com/chrono-harness/chrono-harness-copier/blob/707bdb974fb34b35e4e0c8ff571d10dec0f72d41/README.md) · [judge-ci 原件](https://github.com/chrono-harness/chrono-harness-judge-ci/issues/89#issuecomment-7263281318) · [Copier 落地作业](https://github.com/chrono-harness/chrono-harness-copier/actions/runs/46314931506)
+If the cause recurs, fix it at the source and keep a reproducer. A worktree directory once existed even though its notification pipe had broken. The old program exited 101 before the caller received its report. [After the fix](https://github.com/chrono-harness/chrono-harness-worktree/issues/93#issuecomment-7212452241), the caller could identify the created directory and read the original report. In [nine scheduling cases](https://github.com/chrono-harness/chrono-harness-judge-projects/issues/79#issuecomment-7201831317), running two tasks first with a shared output directory and then with separate directories showed when a task had to wait.
 
-多个仓可以并行检查。遇到并发错误，先找出共同写入的位置。三个检出同时安装工具时，两个安装都在删除同一套 mise 缓存里的文件时报错。原进程退出后，依次执行这两个安装就成功了。另一次，`chrono-pr pr-open` 写入本地提醒时，两个仓的检查正在核对最终快照，均报告 `untracked nonartifact input: .chrono-harness/pr-reminders.sqlite3`。维护者可以先完成检查再开 PR。已经有待跟进的 PR 时，保留原检出里的提醒，从相同提交的独立干净检出运行原检查。两个仓都用这种方式通过了检查。[失败、相同输入与恢复结果](https://github.com/chrono-harness/chrono-harness-main/issues/76#issuecomment-7261801943)
+<a name="遇到问题下一位维护者怎样重现并修好它"></a>
 
-收尾时，在 Issue 或 PR 里链接原始失败、修复提交和验收结果。把下次仍会用到的判断、操作和适用条件写进负责仓已有的使用说明；多个宿主会重复遇到的取舍写在项目原则中，并链接一份实际验收。下一位维护者应能照文档找到输入、判断结果并知道从哪里恢复。
+## How can the next maintainer reproduce and fix the problem?
 
-## 一项工作结束，桌上该留下什么？
+In the owner's issue, identify the affected user, entry point, steps, expected and actual results. Attach the smallest reproducing input, version or commit, original error and exit code. Keep a nearby case that should still work. For two completed runs on one commit, the old `run-watch` returned 0 for `push` and 2 for `workflow_run`. [Rechecking the pair with the public release](https://github.com/chrono-harness/chrono-harness-pr/issues/110) tested both the fix and the existing behavior.
 
-Git 保存源码和项目约定。中断后可以从一次干净检出重来。任务的中间文件放在对应工作树，工作树结束时按业务目录回收。共用的安装包交给安装器的缓存。日志有滚动窗口，PR 的本地提醒也要过期。GitHub 缓存已有平台清理，直接用它。每多保留一份输出，写清谁要读、最晚何时读、谁来删。
+Follow the failed call to the component that made the decision. Make the smallest fix there, verify the original input, then try the consumer's usual entry point. Record the installed version and observed outcome. When first installation leaves a dirty checkout, [clone the fixed commit afresh](https://github.com/chrono-harness/chrono-harness-test-git/issues/69#issuecomment-7260952471), install, inspect Git status and run the registered check. That separates pre-existing local state from a problem every new user will see.
 
-一次编译即使写出十万个中间文件，也只管理这次编译的专属目录。生产者分配新目录，使用者共同持有目录的使用保护。最后一个读者退出且任务成功后，生产者整目录回收。清理时删除文件、统计占用仍需访问目录成员。管理器无需预先保存十万个文件名或逐个核对摘要。
+### No dependency update PR appeared
 
-不同期限的结果分开存放。例如，编译缓存可重建，供另一个任务读取的报告要单独交接，失败诊断要遵守宿主的保留窗口。中断后，维护者核对目录归属和活跃使用，保留尚待诊断的原件。任何路径上的链接都不能把清理范围扩大到目录外。共享缓存继续交给缓存所有者。具体边界见 [main/temporary-directories](../spec/catalog.json) 和[冻结规则](../spec/graph.md#冻结契约)。
+Find the job responsible for the event. Check the target branch, ecosystem and upstream release time, then read the bot's decision for that version.
 
-有价值的成果在窗口内送到选定的持久存储，核实对方已收到。清理前核对实际路径、活跃使用方和未保全的独有工作。[业务目录的回收](https://github.com/chrono-harness/chrono-harness-main/issues/30)
+- **Schedule gap.** A judge-ci Cargo update shipped on a weekend. The old `daily` schedule scanned only on weekdays. Maintainers switched that ecosystem to a native cron schedule covering every day and updated the template answers. GitHub created a scan job eight seconds after merge. See the [configuration and actual update](https://github.com/chrono-harness/chrono-harness-judge-ci/pull/124).
+- **Supply chain policy.** [Copier's scan](https://github.com/chrono-harness/chrono-harness-copier/actions/runs/46314924157) explicitly reported a three-day cooldown for mise-action v5.4.0. Use the scan record to distinguish policy delays and scheduling gaps from update failures. Maintainers with web access can use **Check for updates** in that ecosystem's update history.
 
-## 进度怎样让人看明白？
+### A merged PR has no push check
 
-需求在负责仓开 Issue，写出使用方与通过条件。PR、检查和交付保留 agent、会话、模型和固定提交。并行的几个 agent 可以各有署名。等待用事件；PR 冲突、换了 head，或 CI 结束，收到相应变化再行动。下次会话从 GitHub 重查，本地提醒只帮忙记住要查哪个 PR。[协作约定](contributing.md)
+In the Copier repository, use the [maintenance command](https://github.com/chrono-harness/chrono-harness-copier/blob/707bdb974fb34b35e4e0c8ff571d10dec0f72d41/README.md) with the PR number. It verifies the actual automatic merge, both parents and the original CodeQL run and attempt on GitHub. It reuses an existing check or invokes the host workflow. Inspect the actual job, checked SHA and original artifacts. This recovered [nine checks for judge-ci #88](https://github.com/chrono-harness/chrono-harness-judge-ci/issues/89#issuecomment-7263281318) and [Copier #108's push job](https://github.com/chrono-harness/chrono-harness-copier/actions/runs/46314931506).
 
-**只等一次已知的 Actions 运行。** 在负责仓核对 [仓库配置](../.chrono-harness/pr.json)，保存运行 ID、完整提交 SHA 和已知的尝试编号（attempt）。没有可用通知时，用原运行 ID 和 SHA 启动一次阻塞等待。
+To verify automatic triggering, follow events GitHub actually delivered. Two bot merges in judge-ci had successful CodeQL runs but no follow-up runs. The fixed host receives completion events for ordinary PR checks, verifies the merge and parents in protected `dev` history, then checks out and checks that commit. [Two real Dependabot PRs](https://github.com/chrono-harness/chrono-harness-judge-ci/issues/89#issuecomment-7263696960) completed the automatic path.
+
+### Parallel checks interfere
+
+Look for a shared write location before reducing concurrency across repositories. [Two incidents](https://github.com/chrono-harness/chrono-harness-main/issues/76#issuecomment-7261801943) illustrate different remedies.
+
+- Three checkouts installed tools together. Two installers failed deleting files in the same mise cache. Once the original processes exited, running those two installations in sequence succeeded.
+- While `chrono-pr pr-open` wrote local reminders, two repositories checking their final snapshots reported `untracked nonartifact input: .chrono-harness/pr-reminders.sqlite3`. Finish the check before opening a PR when possible. For a PR that still needs follow-up, keep the reminders in the original checkout and run the original check in a separate clean checkout of the same commit. Both repositories passed this way.
+
+At handoff, link the original failure, fix commit and acceptance result from the issue or PR. Put reusable steps, decisions and their conditions in the owner's existing guide. If the trade-off recurs across hosts, explain it in these principles with a link to an actual verification.
+
+<a name="一项工作结束桌上该留下什么"></a>
+
+## What should remain after a task?
+
+Keep source and project conventions in Git so a clean checkout can restart the work. Keep intermediate files in the task's worktree. Let the installer manage shared packages and GitHub expire its caches. Rotate logs and expire local PR reminders. For each additional output, specify who needs it, by when and who removes it.
+
+A build can produce 100,000 intermediate files. The producer gives it a fresh, dedicated directory under its temporary root. Consumers hold usage leases on that directory. Once the task succeeds, the last reader exits and handoff is complete, the producer reclaims the whole directory. Deleting files and measuring space can require traversal. Never register files individually, generate a file list or compute digests for cleanup. Required input checks and capacity limits still apply.
+
+Separate outputs with different lifetimes. A build cache can be rebuilt, a report for another task needs its own handoff, and diagnostics follow the host's limited retention window. Transfer valuable results to the chosen durable store within that window and confirm receipt.
+
+After interruption, check the real path, ownership, active users and any unique work still at risk. Preserve original failures needed for diagnosis. The maintenance entry point can reclaim the directory once obligations and usage protections end. Preserve active, replaced, unowned or out-of-bounds paths. Never follow a link to delete external content. Cleanup need not claim directories across mount points. Shared caches stay with their owners. See the [English criteria for `main/temporary-directories`](../spec/graph.md#temporary-directories), the [original catalog](../spec/catalog.json), the [freeze procedure](../spec/graph.md#contract-freeze) and [directory cleanup evidence](https://github.com/chrono-harness/chrono-harness-main/issues/30).
+
+<a name="进度怎样让人看明白"></a>
+
+## How do we track progress?
+
+Name the consumer and acceptance criteria in the owner's [issue](contributing.md). Record the agent, session, model and exact commit for PRs, checks and deliveries. Each agent can identify its own work. Act on events such as PR conflicts, a new head or CI completion. In the next session, recheck GitHub. Local reminders only identify which PR to inspect.
+
+### A run ID is available
+
+Check the owner's [repository configuration](../.chrono-harness/pr.json). Save the run ID, full commit SHA and attempt number if known. Without a notification channel, start one blocking wait for that run. Set `run_id` and `head_sha` to the original values.
 
 ```sh
 mise exec -- chrono-pr run-watch --run "$run_id" --head-sha "$head_sha"
 ```
 
-命令按首次读到的 attempt 取回结果。用返回的 `repository`、`run_id`、`observed_head` 和 `run.attempt` 核对原记录，再看 `outcome` 和 `run.jobs`。同一提交重跑也会改变 attempt。若编号已变，按原编号在 GitHub 上查看原尝试。提交不符（退出 4）、证据不足（退出 2）或无法确认原尝试时，保留原记录，原检查结果仍未知。[成功和失败的实际读数](https://github.com/chrono-harness/chrono-harness-main/issues/237)
+The command follows the attempt it first reads. Match `repository`, `run_id`, `observed_head` and `run.attempt` to the original record before reading `outcome` and `run.jobs`. A rerun on the same commit changes the attempt. If it changed, locate the original attempt by number on GitHub. A mismatched SHA (exit 4), insufficient evidence (exit 2) or an unconfirmed attempt leaves the original result unknown. Keep the record. See [observed success and failure results](https://github.com/chrono-harness/chrono-harness-main/issues/237).
 
-**等尚未分配运行 ID 的事件。** 已安装 GitHub CLI 的 `gh-webhook` 扩展、且当前账号能订阅该仓时，可以在推送候选前运行下面的命令。将仓库名换成负责仓。GitHub 通过 WebSocket 将事件交给本地标准输出。
+### GitHub has not assigned a run ID yet
+
+If you have the [`gh-webhook` extension](https://github.com/cli/gh-webhook) for GitHub CLI and permission to subscribe, start forwarding before pushing the candidate. Substitute the owning repository. GitHub sends events over a WebSocket to local standard output.
 
 ```sh
 gh webhook forward --repo chrono-harness/chrono-harness-worktree --events workflow_run,pull_request,release
 ```
 
-**通知中断后。** [gh-webhook v0.2.0](https://github.com/cli/gh-webhook/issues/43) 遇到 `1006 unexpected EOF` 可能直接退出。断线只说明通知流中断，重连也可能漏掉完成事件。确认原等待已结束后，若能定位原运行，按上面的命令核实。不要重发工作流或同时启动第二个等待。PR 是否可合并仍须核对固定 head 上的全部必需检查。
+On `workflow_run.completed`, use the repository, run ID, attempt, SHA and conclusion to locate that execution. Read the required job output and artifacts. A PR merge event identifies the commit for the `dev` push check. See a [worktree push run](https://github.com/chrono-harness/chrono-harness-worktree/actions/runs/46281182510). Stop your forwarding command when you finish receiving events.
 
-例如，收到 `workflow_run.completed` 后，用事件中的仓库、运行 ID、attempt、SHA 和 conclusion 找到这次执行，再读取所需的作业输出与工件。PR 的合并事件给出落地提交，可据此接收 dev 的 push 检查。如果 GitHub 返回 `Hook already exists on this repository`，先找持有原订阅的任务接收事件。无法交接时保留待验的 PR 或运行 ID，将结果留为未知。完成自己的接收任务后退出命令。[CLI 扩展](https://github.com/cli/gh-webhook) · [worktree 落地运行](https://github.com/chrono-harness/chrono-harness-worktree/actions/runs/46281182510)
+### Notifications stop
 
-## 所有依赖怎样准入
+[`gh-webhook` v0.2.0](https://github.com/cli/gh-webhook/issues/43) can exit on `1006 unexpected EOF`. This tells you the stream broke. Reconnecting can miss a completion event. Once the first wait has ended, use [`run-watch` with the original run ID](#a-run-id-is-available) if you can identify the run. Do not redispatch the workflow or start a second simultaneous wait. Before merging, verify every required check against the fixed PR head.
 
-**冻结决策**　`main/dependency-admission` 适用于开发机、CI、模板和生成配置中的所有直接和间接依赖，包括 Git、Shell、编译器、解释器、SDK、库和验证工具。使用方指出哪一项操作用了什么功能，再声明支持该功能的最低版本。没有版本特有功能时不加版本门槛。不能按预存程序或库文件指纹、精确版本、完整输出、安装来源或等价的机器身份拒绝运行。
+If GitHub returns `Hook already exists on this repository`, ask the task holding the subscription to receive the event. If handoff fails, keep the pending PR or run ID and mark its result unknown.
+
+<a name="所有依赖怎样准入"></a>
+
+## Which dependencies can run?
+
+**Frozen decision.** [`main/dependency-admission`](../spec/graph.md#dependency-admission) covers every direct and transitive dependency on developer machines, in CI, in templates and in generated configuration. This includes Git, shells, compilers, interpreters, SDKs, libraries and verification tools. Identify the feature an operation uses and declare the minimum version that supports it. Omit the version floor if no version-specific feature is needed.
+
+Never reject a suitable dependency by matching a stored executable or library fingerprint, exact version, complete output, installation source or equivalent machine identity.
 
 ```text
-[操作] -> [功能及最低版本] -> [实际观察] -> 满足 -> [执行并保留回执]
-                                      + 缺少功能或执行失败 -> [具体诊断]
-[安装者] -> [选定发行件及其清单] -> [核对下载字节]
-[构建者] -> [锁文件] -> [解析构建所需依赖]
+Operation -> feature and minimum version -> observed capability
+             |-- present -> execute -> keep the result or diagnose the actual failure
+             +-- absent  -> identify the missing feature
+Installer -> selected release and manifest -> check downloaded bytes
+Builder   -> lockfile -> resolve build dependencies
 ```
 
-例如，同一版 Apple Git 的程序字节变化不影响准入。安装时收到的文件与发布清单不符仍须停止安装。已记录的执行结果只能用于当时实际运行的文件。
+For example, changing the executable bytes of the same Apple Git version does not disqualify it. A download that disagrees with the release manifest still stops installation. A recorded execution result applies only to the file that actually ran.
 
-**解冻权限**　必须先取得决策人针对本条款和具体变更范围的单独显式授权，并在变更中指明可核对的原件。缺失、含糊或超出范围时，禁止申请解冻、替换、删除、放宽或规避。普通任务授权、维护、升级、PR 审批、检查通过和填写 `thaw` 理由都不能授权。取得授权后才适用[冻结契约](../spec/graph.md#冻结契约)的分步流程。[决策记录](https://github.com/chrono-harness/chrono-harness-main/issues/277)
+**Authority to thaw.** First obtain separate, explicit authorization from the decision maker for this clause and the exact scope of the change. Cite the verifiable original in the change. If authorization is missing, ambiguous or out of scope, do not request a thaw, replace, remove, relax or bypass the clause. Ordinary task authorization, maintenance, upgrades, PR approval, passing checks and a `thaw` reason grant no such authority. Only after authorization may you follow the staged [freeze procedure](../spec/graph.md#contract-freeze). See the [decision record](https://github.com/chrono-harness/chrono-harness-main/issues/277).
 
-安装检查用 `jq` 核对本条与安装检查清单都处于冻结状态。普通候选即使只加解冻理由也会失败。得到单独显式授权后，先由维护者依据授权范围处理保护规则，普通维护不得跳过检查。此检查识别登记变化，无法鉴别对话原件的真实性。
+The installation check uses `jq` to confirm that both this clause and the installation checklist remain frozen. Even adding a thaw reason alone fails on an ordinary candidate. After separate explicit authorization, maintainers must first address the protection rule within that scope. Routine maintenance must never skip the check. It detects registration changes and cannot authenticate an original conversation.
 
-## 谁决定下游是否升级？
+<a name="谁决定下游是否升级"></a>
 
-**冻结决策**。每个下游自行决定是否升级、何时升级、采用哪个版本，以及如何验证和合入。上游只发布自己的版本，不向下游派发采用任务、代建升级 PR 或索要验收回执。下游可以固定旧版本，也可以自行选择 Dependabot 或其他更新策略。
+## Who decides when to upgrade?
 
-例如，Copier 维护者按本仓检查和预览提交发布正式版。Example 即使没有升级、没有运行模板渲染，Copier 也能完成发布。Example 何时更改模板版本由 Example 决定。任何仓库都不能用跨仓查询或手工转交回执恢复这道前置条件。
+**Frozen decision.** Each downstream chooses whether and when to upgrade, which version to adopt and how to verify and merge it. Upstreams release their own versions. They must not dispatch adoption tasks, open upgrade PRs for consumers or ask for acceptance receipts. A downstream can pin an older version, choose Dependabot or use another update strategy.
 
-这项决定登记在 `main/downstream-upgrades`。仅在维护者明确改变决定后，才按[冻结契约](../spec/graph.md#冻结契约)办理变更。[决策记录](https://github.com/chrono-harness/chrono-harness-main/issues/274) · [原发布方案的历史记录](https://github.com/chrono-harness/chrono-harness-main/issues/128)
+Copier can publish a stable release using its own checks and accepted preview commit even if Example has neither upgraded nor rendered the template. Example decides when to change its template version. No repository may reinstate a downstream prerequisite through a cross-repository query or a manually forwarded receipt.
 
-## 怎样知道一条规矩值得信？
+The catalog records this decision as [`main/downstream-upgrades`](../spec/graph.md#downstream-upgrades). Only after maintainers explicitly change the decision may they use the [freeze procedure](../spec/graph.md#contract-freeze). See the [decision](https://github.com/chrono-harness/chrono-harness-main/issues/274) and [earlier release plan](https://github.com/chrono-harness/chrono-harness-main/issues/128).
 
-挑一个它最容易答错的情形。比如写入已经成功，只有回信丢了。把动作、可观察的证据、允许的下一步写成模型，让机器寻找能导致第二次写入的路径。再故意放开那条限制，看它能否给出反例。实际工具还要用固定源码、原生错误和真实下游核验模型的前提。文件到期后最终可以删除，就要说清最后一个使用方何时离开、维护程序何时得到执行机会。[写入重放的可执行模型](https://github.com/chrono-harness/chrono-harness-instructions/blob/fabc9c51c9e1fa5bec811998e04db6cfc4f3a655/docs/recovery-model.md) · [工作树回收证明与验收](https://github.com/chrono-harness/chrono-harness-worktree/issues/23) · [生产判断与证明的对应关系](https://github.com/chrono-harness/chrono-harness-judge-projects/issues/23)
+<a name="怎样知道一条规矩值得信"></a>
 
-写给读者时，也用得上这个办法。把「异常恢复机制已生效」改成「磁盘满了，程序留下写到一半的文件名；腾出空间后，AI 核对长度，再从安全位置接着写」。读者能指出哪一步可能错，这段话才给了他判断的余地。
+## How can we tell whether a rule works?
+
+Choose a case likely to break the rule. Suppose a write succeeds and only the reply is lost. Model the actions, observable evidence and allowed next steps. Have the machine search for a path that writes twice. Deliberately relax the restriction and see whether the model finds a counterexample.
+
+Check the model's assumptions against pinned production source, native errors and real consumers. To claim that an expired file will eventually be deleted, specify when its last reader leaves and when maintenance gets a chance to run. See the [write replay model](https://github.com/chrono-harness/chrono-harness-instructions/blob/fabc9c51c9e1fa5bec811998e04db6cfc4f3a655/docs/recovery-model.md), [worktree cleanup proof and verification](https://github.com/chrono-harness/chrono-harness-worktree/issues/23) and [mapping from production decisions to proofs](https://github.com/chrono-harness/chrono-harness-judge-projects/issues/23).
+
+Make the same test possible for readers. “Recovery works” gives them little to inspect. “When the disk filled, the program recorded the partial file's name. After freeing space, the agent checked its length and resumed at a safe offset.” A reader can now identify the step that might fail.
