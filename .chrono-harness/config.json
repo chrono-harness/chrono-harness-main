@@ -3,6 +3,7 @@
   "status": "active",
   "enforcement": "enabled",
   "runner": {
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "path": ".chrono-harness/bin/chrono-harness"
   },
   "registries": {
