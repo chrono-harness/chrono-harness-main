@@ -152,7 +152,7 @@
   {"requirement":"main/cross-repository-maintenance","criterion":"22add4efc52d6160e34b05f76a7df924a2aebbc6","kind":"document","path":"docs/project-principles.md","owner":"host"},
   {"requirement":"main/cross-repository-maintenance","criterion":"22add4efc52d6160e34b05f76a7df924a2aebbc6","kind":"host","path":".chrono-harness/retention.json","owner":"host"},
   {"requirement":"main/cross-repository-maintenance","criterion":"6a73267fefa91b7cf6adc99aadc7f0a10339df35","kind":"document","path":"docs/project-principles.md","owner":"host"},
-  {"requirement":"main/cross-repository-maintenance","criterion":"6a73267fefa91b7cf6adc99aadc7f0a10339df35","kind":"host","path":".chrono-harness/setup-maintenance.sh","owner":"host"},
+  {"requirement":"main/cross-repository-maintenance","criterion":"6a73267fefa91b7cf6adc99aadc7f0a10339df35","kind":"host","path":".chrono-harness/setup-maintenance.sh","owner":"maintenance-setup"},
 
   {"requirement":"main/verification-terms","criterion":"5dd41a4ddb1862ec7ad3c4d870d89514b31f73a3","kind":"host","path":".chrono-harness/FILEMAP.json","owner":"host"},
   {"requirement":"main/verification-terms","criterion":"5dd41a4ddb1862ec7ad3c4d870d89514b31f73a3","kind":"host","path":".chrono-harness/ci/check.json","owner":"host"},

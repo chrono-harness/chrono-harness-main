@@ -25,7 +25,7 @@ fn deployed_tool_installer_matches_the_registered_launcher() {
         .collect::<String>();
     assert!(
         maintenance_digest_matches(&timer),
-        "setup-maintenance.sh differs from the selected template"
+        "setup-maintenance.sh differs from the registered host installer"
     );
 }
 

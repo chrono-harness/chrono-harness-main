@@ -26,10 +26,10 @@ pub fn setup_sequence(commands: &[String], instructions: bool) -> bool {
 pub const DEPLOYED_MAINTENANCE: &'static str = include_str!("../setup-maintenance.sh");
 
 #[cfg_attr(verus_keep_ghost, verus_spec(accepted =>
-    ensures accepted == (digest@ == "43cbb0841c3ba7a5b56982de8ec3c6a8b89bdf0ae5efc811103936bbf03e76fe"@)
+    ensures accepted == (digest@ == "4bcb6e19a3d8edb8c2fb2bf892bddf7d5cb86c0e913e871cf12d7c3d995a02b9"@)
 ))]
 pub fn maintenance_digest_matches(digest: &String) -> bool {
-    *digest == "43cbb0841c3ba7a5b56982de8ec3c6a8b89bdf0ae5efc811103936bbf03e76fe".to_string()
+    *digest == "4bcb6e19a3d8edb8c2fb2bf892bddf7d5cb86c0e913e871cf12d7c3d995a02b9".to_string()
 }
 
 pub const MISE_MANIFEST: &'static str =

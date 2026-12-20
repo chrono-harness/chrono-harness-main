@@ -8,7 +8,9 @@
     "spec",
     "spec-tests",
     "host-adapters",
-    "host-adapters-tests"
+    "host-adapters-tests",
+    "maintenance-setup",
+    "maintenance-setup-tests"
   ],
   "projects": [
     {
@@ -108,6 +110,32 @@
     }
   ],
   "scripts": [
+    {
+      "id": "maintenance-setup",
+      "language": "sh",
+      "path": ".chrono-harness/setup-maintenance.sh",
+      "test_script": "maintenance-setup-tests",
+      "actions": {
+        "install": {
+          "operation": "install.maintenance",
+          "tool": "sh",
+          "argv": [".chrono-harness/setup-maintenance.sh"]
+        }
+      }
+    },
+    {
+      "id": "maintenance-setup-tests",
+      "language": "sh",
+      "path": ".chrono-harness/ci/tests/maintenance.sh",
+      "tests_for": "maintenance-setup",
+      "actions": {
+        "execute": {
+          "operation": "test.maintenance-setup",
+          "tool": "sh",
+          "argv": [".chrono-harness/ci/tests/maintenance.sh"]
+        }
+      }
+    },
     {
       "id": "installer",
       "language": "sh",
