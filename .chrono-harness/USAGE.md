@@ -44,6 +44,22 @@ On a primary local checkout, setup installs a [pinned maintenance worker](mainte
 
 Use `mise exec -- chrono-worktree status` to inspect registration and leases. After [six idle hours](cleanup.json), the next successful run preserves eligible linked worktrees before removal. Active users, protected originals or uncertain identity defer removal. Read-only access requires a registered lease to be visible.
 
+### Include other checkouts in the scheduled inventory
+
+On the trusted primary, set `CHRONO_WORKTREE_SCOPE` to the absolute path of an operator-controlled local file when running `mise run harness-setup`. Without this setting a fresh installation keeps the single-clone schedule. Start with discovery only. Replace the example path with a physical directory dedicated to the project.
+
+```json
+{"schema":"chrono-worktree-scope/v1","roots":["/work/project"],"owners":[]}
+```
+
+An empty owner list runs discovery and publishes the receipt. To authorize cleanup, select each trusted primary explicitly, including the entry checkout if applicable. Include its linked locations in the scan. Follow the [Worktree registration contract](https://github.com/chrono-harness/chrono-harness-worktree/issues/413) for directory identities and policy digests. Keep local paths and device IDs outside the repository. A matching remote alone cannot establish trust.
+
+For a primary with this host's [retention policy](retention.json), the owner can select `expire_local_check_slots` from [the maintenance request](maintain-checks.json) and `expire_collection_baselines` for interrupted collections. Both choices apply only to that primary. Check the round's `maintenance_scope`, each owner receipt and any incomplete measurement. Compare remaining usage with the same measurement method.
+
+Use the same file on reinstall. Before changing it or returning to single-clone maintenance, uninstall the current service with the command above. Then run setup with the new selection. Verify the effective scope and the next scheduled receipt.
+
+### Restore a checkout and maintain check results
+
 To recover, read `source_preservation` in the receipt. Local `retained/` refs preserve the original commit (`original_ref`), index (`index_ref`) and working files (`retained_ref`). Follow the [recovery example](https://github.com/chrono-harness/chrono-harness-example/blob/4f6083cd8f3e1ee8147cf6ff7ed9ef2041fd7d55/README.md#L50) in an empty directory. Verify `git status`, staged and unstaged differences, and untracked files. The original development branch stays in place.
 
 Setup initializes the [retention policy](retention.json) only if missing. Registered check originals and diagnostics have a 24-hour window from creation. Transfer anything needed longer to durable storage and verify that recipients can read it.

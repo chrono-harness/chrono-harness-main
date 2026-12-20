@@ -19,6 +19,7 @@
   "integration": {
     "tests": [
       "host-installation",
+      "maintenance-setup-tests",
       "host-adapters-tests"
     ],
     "bind": [

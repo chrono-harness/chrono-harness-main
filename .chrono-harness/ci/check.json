@@ -33,6 +33,7 @@
       "setup": {
         "tests": [
           "test:host-installation",
+          "test:maintenance-setup-tests",
           "test:host-adapters-tests"
         ],
         "report_path": ".chrono-harness/state/setup/check.json"

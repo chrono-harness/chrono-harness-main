@@ -38,6 +38,22 @@ Worktree 读取主检出已提交的[远端配置](worktree.json)，核对 `orig
 
 用 `mise exec -- chrono-worktree status` 查看登记和使用保护。关联工作树按[空闲策略](cleanup.json)连续六小时无活动后，由下一次成功维护先保全再回收。仍有受保护原件、正在使用或身份未知的检出会继续保留。只能通过已登记的使用租约识别只读访问。
 
+### 把其他检出纳入定时盘点
+
+在可信的主检出运行 `mise run harness-setup` 时，将 `CHRONO_WORKTREE_SCOPE` 设为本机维护人员控制的范围文件绝对路径。首次安装未设置时沿用单仓定时维护。先只做发现，把示例路径替换成项目专用的物理目录。
+
+```json
+{"schema":"chrono-worktree-scope/v1","roots":["/work/project"],"owners":[]}
+```
+
+所有者列表为空时只盘点并发布回执。要授权清理，逐一登记可信主检出，包括需要维护的入口主检出，并把对应的关联树位置纳入范围。按 [Worktree 登记合同](https://github.com/chrono-harness/chrono-harness-worktree/issues/413) 填写目录身份及策略摘要。本机路径和设备身份保存在仓库外。同一远端不能证明检出可信。
+
+采用本仓[保留策略](retention.json)的主检出可选用[维护请求](maintain-checks.json)中的 `expire_local_check_slots`，并通过 `expire_collection_baselines` 处理中断的采集目录。两项选择只对该主检出生效。检查本轮 `maintenance_scope`、每个所有者的原始回执及未完成的计量，用相同方法复测剩余占用。
+
+重装时保留同一份范围文件。更改范围或退回单仓维护前，先用上面的卸载命令移除当前服务，再按新选择运行安装任务。核对生效范围和下一轮定时回执。
+
+### 恢复工作树与维护检查结果
+
 恢复分支位于本地 `retained/` 下。根据维护回执的 `source_preservation` 读取原提交 `original_ref`、暂存区 `index_ref` 和工作区 `retained_ref`。只在新的空目录中按[示例仓恢复步骤](https://github.com/chrono-harness/chrono-harness-example/blob/4f6083cd8f3e1ee8147cf6ff7ed9ef2041fd7d55/README.zh-CN.md#L50)还原，核对 `git status`、两组差异和未跟踪文件。原开发分支保持不变。
 
 `mise run harness-setup` 只在缺少策略时初始化 [保留登记](retention.json)。本仓按产生时间给已登记的检查原件和诊断保留 24 小时。需要长期使用的结果应在窗口内送达持久存储并核实接收方可读。
