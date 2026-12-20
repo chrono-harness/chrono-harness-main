@@ -69,5 +69,5 @@ tool_versions:
     chrono-judge-registration: v0.1.51
     chrono-judge-routes: v0.1.21
     chrono-pr: v0.2.3
-    chrono-worktree: v0.1.39
+    chrono-worktree: v0.1.40
 worktree_maintenance: true
