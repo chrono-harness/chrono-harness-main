@@ -1,0 +1,14 @@
+[package]
+name = "host-adapters-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[test]]
+name = "deployment"
+path = "deployment.rs"
+
+[dev-dependencies]
+host-adapters = { path = ".." }
+sha2 = "0.10"
+toml = { version = "0.9", default-features = false, features = ["std", "parse"] }

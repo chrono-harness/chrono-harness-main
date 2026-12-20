@@ -87,6 +87,13 @@
   },
   "tools": [
     {
+      "id": "cargo",
+      "program": "cargo",
+      "resolution": "PATH-once",
+      "version_argv": ["--version"],
+      "expected_version": null
+    },
+    {
       "id": "git",
       "program": "git",
       "resolution": "PATH-once",
