@@ -101,7 +101,7 @@
         {
           "consumer": "facts_git",
           "feature": "git --no-optional-locks",
-          "minimum": "999.0.0"
+          "minimum": "2.15.0"
         }
       ]
     },
