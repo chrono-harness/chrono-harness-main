@@ -131,6 +131,22 @@
       "requires": []
     },
     {
+      "id": "main/cross-repository-maintenance",
+      "title": "Account for work left by cross-repository tasks",
+      "behavior": "After handoff, producers release eligible outputs promptly. Every two hours the host also accounts for the entire declared storage scope, including work left by interrupted sessions and external clients that never signal completion.",
+      "acceptance": [
+        "Distinguish independent clones even when they share a remote. Account for linked and unmanaged checkouts, broken attachments and loose outputs. Count overlapping storage once and disclose every gap in enumeration or measurement.",
+        "Discovery grants no authority to run a newly found program or discard a checkout. Dispatch only to trusted owners. Recheck physical identity, leases, preservation and retention before disposal. Protect active, replaced, out-of-scope and unknown objects.",
+        "The entry host requires six observed idle hours for abandoned work and retains diagnostic originals for 24 hours. A blocked target preserves its failure and recovery conditions while independent eligible targets can proceed.",
+        "Reconcile each scheduled round against its expected members and original receipts. Report observed, eligible and reclaimed space separately and verify remaining usage. A wake request, a successful exit or an old receipt cannot establish completion."
+      ],
+      "requires": [
+        "main/temporary-directories",
+        "worktree/maintenance-round",
+        "worktree/host-service-installation"
+      ]
+    },
+    {
       "id": "main/verification-terms",
       "title": "Distinguish goals, execution and adoption",
       "behavior": "Specifications describe expected behavior. Reports give actual inputs, scope and results. Maintainers use consistent terms to check each guarantee.",

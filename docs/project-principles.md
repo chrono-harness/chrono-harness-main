@@ -99,6 +99,14 @@ Separate outputs with different lifetimes. A build cache can be rebuilt, a repor
 
 After interruption, check the real path, ownership, active users and any unique work still at risk. Preserve original failures needed for diagnosis. The maintenance entry point can reclaim the directory once obligations and usage protections end. Preserve active, replaced, unowned or out-of-bounds paths. Never follow a link to delete external content. Cleanup need not claim directories across mount points. Shared caches stay with their owners. See the [English criteria for `main/temporary-directories`](../spec/graph.md#temporary-directories), the [original catalog](../spec/catalog.json), the [freeze procedure](../spec/graph.md#contract-freeze) and [directory cleanup evidence](https://github.com/chrono-harness/chrono-harness-main/issues/30).
 
+### When a task uses several repositories
+
+Two clones of the same remote have separate Git directories. A worktree registered with the second clone is absent from the first clone's list. [The entry requirement](../spec/catalog.json) calls for a full pass over declared storage every two hours, even if an external client never signals completion. Producers still release their own eligible outputs at handoff.
+
+Compare each round with the expected roots. Count a nested directory once. Record missing attachments, unowned output and measurement errors. Discovery alone grants no permission to run the programs in a checkout. Only a trusted owner can reclaim its resources after checking identity, readers, writes and preservation. The entry host requires six observed idle hours for abandoned work. A diagnostic original has a separate 24-hour window.
+
+If one owner is busy, keep its reason and continue with independent targets. Match the original receipts to this round and measure what remains. Report identified bytes, eligible bytes and the measured reduction separately. See [the rollout and its acceptance evidence](https://github.com/chrono-harness/chrono-harness-main/issues/308) for actual host coverage.
+
 <a name="进度怎样让人看明白"></a>
 
 ## How do we track progress?
