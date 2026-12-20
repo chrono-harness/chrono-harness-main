@@ -60,7 +60,7 @@ strict_host_adapters: {}
 tool_install_channels: stable
 tool_versions:
     chrono-ci: v0.1.41
-    chrono-harness: v0.1.52
+    chrono-harness: v0.1.54
     chrono-host-bootstrap: v0.1.31
     chrono-instructions: v0.1.25
     chrono-judge-ci: v0.1.28
@@ -69,5 +69,5 @@ tool_versions:
     chrono-judge-registration: v0.1.51
     chrono-judge-routes: v0.1.21
     chrono-pr: v0.2.3
-    chrono-worktree: v0.1.37
+    chrono-worktree: v0.1.39
 worktree_maintenance: true
