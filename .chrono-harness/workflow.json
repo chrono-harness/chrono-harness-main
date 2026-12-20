@@ -18,7 +18,8 @@
   },
   "integration": {
     "tests": [
-      "host-installation"
+      "host-installation",
+      "host-adapters-tests"
     ],
     "bind": [
       "base",

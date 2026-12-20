@@ -6,7 +6,9 @@
     "installer",
     "host-installation",
     "spec",
-    "spec-tests"
+    "spec-tests",
+    "host-adapters",
+    "host-adapters-tests"
   ],
   "projects": [
     {
@@ -37,6 +39,69 @@
           "argv": [
             "run",
             "spec-check"
+          ]
+        }
+      }
+    },
+    {
+      "id": "host-adapters",
+      "kind": "production",
+      "language": "rust",
+      "manifest": ".chrono-harness/ci/Cargo.toml",
+      "test_project": "host-adapters-tests",
+      "actions": {
+        "verify": {
+          "operation": "verify.host-adapters",
+          "tool": "verus",
+          "argv": [
+            "--crate-type=lib",
+            "--no-cheating",
+            "--no-external-by-default",
+            "--num-threads",
+            "2",
+            "--output-json",
+            "--compile",
+            "--emit=link={operation_state}/verify.host-adapters.rlib,dep-info={operation_state}/verify.host-adapters.rlib.d",
+            ".chrono-harness/ci/host_adapters.rs",
+            "-o",
+            "{operation_state}/verify.host-adapters.rlib",
+            "-Zchecksum-hash-algorithm=sha256"
+          ],
+          "output_contract": {
+            "version": "0.2026.12.06.d8ac11a",
+            "commit": "d8ac11accc6e2977d3f2b528d81cca437b47f18f"
+          }
+        }
+      }
+    },
+    {
+      "id": "host-adapters-tests",
+      "kind": "test",
+      "language": "rust",
+      "manifest": ".chrono-harness/ci/tests/Cargo.toml",
+      "lockfile": ".chrono-harness/ci/tests/Cargo.lock",
+      "tests_for": "host-adapters",
+      "actions": {
+        "contracts": {
+          "operation": "check.rust-contracts",
+          "tool": "chrono-judge-registration",
+          "argv": [
+            "rust-contracts",
+            ".chrono-harness/config.json"
+          ]
+        },
+        "execute": {
+          "operation": "test.host-adapters",
+          "tool": "cargo",
+          "argv": [
+            "test",
+            "--locked",
+            "--manifest-path",
+            ".chrono-harness/ci/tests/Cargo.toml",
+            "--target-dir",
+            ".chrono-harness/state/host-adapters",
+            "--test",
+            "deployment"
           ]
         }
       }
@@ -76,28 +141,6 @@
           "argv": [
             ".chrono-harness/check-installation.sh"
           ]
-        },
-        "verify-adapters": {
-          "operation": "verify.host-adapters",
-          "tool": "verus",
-          "argv": [
-            "--crate-type=lib",
-            "--no-cheating",
-            "--no-external-by-default",
-            "--num-threads",
-            "2",
-            "--output-json",
-            "--compile",
-            "--emit=link={operation_state}/verify.host-adapters.rlib,dep-info={operation_state}/verify.host-adapters.rlib.d",
-            ".chrono-harness/ci/host_adapters.rs",
-            "-o",
-            "{operation_state}/verify.host-adapters.rlib",
-            "-Zchecksum-hash-algorithm=sha256"
-          ],
-          "output_contract": {
-            "version": "0.2026.12.06.d8ac11a",
-            "commit": "d8ac11accc6e2977d3f2b528d81cca437b47f18f"
-          }
         }
       }
     }
