@@ -18,7 +18,7 @@
   {"requirement":"main/component-ownership","criterion":"c537f91d683eb027bd3a12219136641ecc08143c","kind":"host","path":".chrono-harness/config.json","owner":"host"},
   {"requirement":"main/component-ownership","criterion":"c537f91d683eb027bd3a12219136641ecc08143c","kind":"source","path":".config/mise/conf.d/chrono-harness.toml","owner":"host"},
   {"requirement":"main/component-ownership","criterion":"c537f91d683eb027bd3a12219136641ecc08143c","kind":"test","path":".chrono-harness/check-installation.sh","owner":"host-installation"},
-  {"requirement":"main/component-ownership","criterion":"c537f91d683eb027bd3a12219136641ecc08143c","kind":"proof","path":".chrono-harness/ci/host_adapters.rs","owner":"host"},
+  {"requirement":"main/component-ownership","criterion":"c537f91d683eb027bd3a12219136641ecc08143c","kind":"proof","path":".chrono-harness/ci/host_adapters.rs","owner":"host-adapters"},
   {"requirement":"main/component-ownership","criterion":"c537f91d683eb027bd3a12219136641ecc08143c","kind":"document","path":".chrono-harness/USAGE.md","owner":"host"},
   {"requirement":"main/component-ownership","criterion":"c537f91d683eb027bd3a12219136641ecc08143c","kind":"rule","rule":"owner.canonical","repository":"chrono-harness/chrono-harness-instructions","sha256":"52d4105dd7dc2df9dc3bf15531d35c5ecc11ab07a2b469b3e98c4fece268b79f"},
 
@@ -66,7 +66,7 @@
   {"requirement":"main/coverage-claims","criterion":"8e6d6cf15a3eddeb146c41968c12fdbd76e7a825","kind":"rule","rule":"artifact.cleanup","repository":"chrono-harness/chrono-harness-instructions","sha256":"a94a7a41c2fc89e6621a3bca5264b907d09207fae2e3015b56a0676a38007712"},
 
   {"requirement":"main/coverage-claims","criterion":"66a849eebf23996049f563a71168db6350b60764","kind":"host","path":".chrono-harness/projects.json","owner":"host"},
-  {"requirement":"main/coverage-claims","criterion":"66a849eebf23996049f563a71168db6350b60764","kind":"proof","path":".chrono-harness/ci/host_adapters.rs","owner":"host"},
+  {"requirement":"main/coverage-claims","criterion":"66a849eebf23996049f563a71168db6350b60764","kind":"proof","path":".chrono-harness/ci/host_adapters.rs","owner":"host-adapters"},
   {"requirement":"main/coverage-claims","criterion":"66a849eebf23996049f563a71168db6350b60764","kind":"document","path":"spec/graph.md","owner":"spec"},
   {"requirement":"main/coverage-claims","criterion":"66a849eebf23996049f563a71168db6350b60764","kind":"rule","rule":"goal.deliverable","repository":"chrono-harness/chrono-harness-instructions","sha256":"c4b31f3753eb242c7bfb331a1e197dddb182d219d23b2a59d059aabb8cbd6e06"},
 
@@ -88,7 +88,7 @@
   {"requirement":"main/native-tooling","criterion":"b32b3257d7ef4061ee461fcd8413c4e33f2bcf2d","kind":"source","path":".chrono-harness/install-tools.sh","owner":"installer"},
   {"requirement":"main/native-tooling","criterion":"b32b3257d7ef4061ee461fcd8413c4e33f2bcf2d","kind":"source","path":".config/mise/conf.d/chrono-harness.toml","owner":"host"},
   {"requirement":"main/native-tooling","criterion":"b32b3257d7ef4061ee461fcd8413c4e33f2bcf2d","kind":"test","path":".chrono-harness/check-installation.sh","owner":"host-installation"},
-  {"requirement":"main/native-tooling","criterion":"b32b3257d7ef4061ee461fcd8413c4e33f2bcf2d","kind":"proof","path":".chrono-harness/ci/host_adapters.rs","owner":"host"},
+  {"requirement":"main/native-tooling","criterion":"b32b3257d7ef4061ee461fcd8413c4e33f2bcf2d","kind":"proof","path":".chrono-harness/ci/host_adapters.rs","owner":"host-adapters"},
   {"requirement":"main/native-tooling","criterion":"b32b3257d7ef4061ee461fcd8413c4e33f2bcf2d","kind":"document","path":".chrono-harness/USAGE.md","owner":"host"},
   {"requirement":"main/native-tooling","criterion":"b32b3257d7ef4061ee461fcd8413c4e33f2bcf2d","kind":"rule","rule":"method.host-tools","repository":"chrono-harness/chrono-harness-instructions","sha256":"0a1d45d3dda54e659628a177311d69b556c8ba4b19895a640e45cceed2ce3d6c"},
 
@@ -113,7 +113,7 @@
 
   {"requirement":"main/spec-tracking","criterion":"6a474c0f5990849629a1191c3e0537ab51fdae82","kind":"host","path":"spec/sources.json","owner":"spec"},
   {"requirement":"main/spec-tracking","criterion":"6a474c0f5990849629a1191c3e0537ab51fdae82","kind":"test","path":".config/mise/conf.d/spec.toml","owner":"spec-tests"},
-  {"requirement":"main/spec-tracking","criterion":"6a474c0f5990849629a1191c3e0537ab51fdae82","kind":"proof","path":".chrono-harness/ci/host_adapters.rs","owner":"host"},
+  {"requirement":"main/spec-tracking","criterion":"6a474c0f5990849629a1191c3e0537ab51fdae82","kind":"proof","path":".chrono-harness/ci/host_adapters.rs","owner":"host-adapters"},
   {"requirement":"main/spec-tracking","criterion":"6a474c0f5990849629a1191c3e0537ab51fdae82","kind":"document","path":"spec/graph.md","owner":"spec"},
 
   {"requirement":"main/spec-tracking","criterion":"db9e13deb720b5986b750be4c3e6a8ae2841d352","kind":"host","path":"spec/sources.json","owner":"spec"},

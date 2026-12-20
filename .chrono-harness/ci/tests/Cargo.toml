@@ -11,4 +11,4 @@ path = "deployment.rs"
 [dev-dependencies]
 host-adapters = { path = ".." }
 sha2 = "0.10"
-toml = { version = "0.9", default-features = false, features = ["std", "parse"] }
+toml = { version = "0.9", default-features = false, features = ["std", "parse", "serde"] }
