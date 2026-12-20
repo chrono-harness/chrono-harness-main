@@ -93,6 +93,11 @@
     {"from": "tool:chrono-spec", "kind": "test-execution", "to": "test:spec-tests"}
   ],
   "execution_plans": {
+    "test:maintenance-setup-tests": {
+      "operations": ["test.maintenance-setup"],
+      "timeout_seconds": 30,
+      "output_limit_bytes": 65536
+    },
     "test:spec-tests": {
       "operations": ["test.spec"],
       "timeout_seconds": 300,
@@ -126,6 +131,7 @@
     }
   },
   "test_costs": [
+    {"test": "maintenance-setup-tests", "cost": "unmeasured"},
     {"test": "host-adapters-tests", "cost": "unmeasured"},
     {"test": "spec-tests", "cost": "unmeasured"},
     {
