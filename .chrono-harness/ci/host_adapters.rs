@@ -53,7 +53,7 @@ pub fn deployed_spec_check() -> &'static str {
 ))]
 pub fn installed_asset(linux: bool) -> (&'static str, usize) {
     if linux {
-        ("linux-x86_64", 1)
+        ("linux-x86_64", 2)
     } else {
         ("macos-aarch64", 2)
     }
