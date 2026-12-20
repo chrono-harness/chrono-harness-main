@@ -5,6 +5,7 @@
   "judges": [
     {
       "id": "registration",
+      "version": null,
       "executable": "chrono-judge-registration",
       "argv": [
         "--protocol",

@@ -92,7 +92,6 @@
     },
     {
       "id": "git",
-      "allowed_builds": ["local"],
       "program": "git",
       "resolution": "PATH-once",
       "version_argv": [
