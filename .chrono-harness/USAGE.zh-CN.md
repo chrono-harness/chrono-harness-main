@@ -24,6 +24,14 @@
 
 执行 PR 操作时，按返回的提醒跟进相关事项。用 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
 
+## 同步主检出
+
+使用 Chrono Worktree v0.1.37 时，在任务开始和交接时，从主检出或关联检出的根目录运行 `mise exec -- chrono-worktree sync-default --host-root .`。从远端分支成功创建工作树时，`start` 已核对默认分支。`finish` 成功释放使用租约后也会同步，`--artifacts-only` 除外。同一次事件已有同步结果时，直接读取该结果。
+
+Worktree 读取主检出已提交的[远端配置](worktree.json)，核对 `origin` 公布的默认分支和提交。主检出干净、空闲且本地默认分支可用时，才能切回并快进。即使退出码为 0，也要看 `default_branch_sync.status` 和 `reason`。遇到 `skipped` 时，保留现场并查看原因。同步后回读主检出分支和提交，与远端核对，并确认任务检出的 HEAD 没变。
+
+使用 Chrono PR v0.2.3 时，本地 `pr-merge-watch` 确认 PR 合入 GitHub 当前默认分支后，可以请求同步。运行在 CI 中、宿主未登记 Worktree、已禁用同步或远端与仓库不匹配时，都会跳过同步。合并已确认时，即使同步失败也可退出 0，须分别核对两项结果。
+
 ## 本地检查的磁盘占用
 
 在本地主检出执行 `mise run harness-setup` 时，安装器会用已提交的[固定版本](maintenance-worker.toml)登记两小时一次的维护。CI 和关联检出不安装服务。`CHRONO_WORKTREE_TIMER=off mise run harness-setup` 只跳过这次安装，已登记的服务会继续运行。需要停用时，在该仓运行 `mise exec -- chrono-worktree host-maintenance-uninstall --host-root . --label-prefix chrono.worktree`。
