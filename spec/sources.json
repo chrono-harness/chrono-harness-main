@@ -20,7 +20,7 @@
     "chrono-harness/chrono-harness-judge-registration": "e49e0b17eb4c426e3445b1aa9d0fbcf5de0d0202",
     "chrono-harness/chrono-harness-judge-routes": "60e2ecacf2f96c6eece8a734f2d014ca94e304e1",
     "chrono-harness/chrono-harness-judge-workflow": "b9a06f139f2eeef7d2be91787627447c86a547a4",
-    "chrono-harness/chrono-harness-pr": "e68d8fbbb4185bf01cb0cb8c2f28c2bfb8848151",
+    "chrono-harness/chrono-harness-pr": "6fc74b51b0f52c166ae9c521e26893b38219bcb4",
     "chrono-harness/chrono-harness-runner": "9bace5f06a56aa3f3a7331e27064d2ba352cd10e",
     "chrono-harness/chrono-harness-spec": "0a268af9f7e559277d7e61f5ebec0beab0a665d2",
     "chrono-harness/chrono-harness-template": "ede48732ff5a6d1f8b905b4750abf952d6b2035c",
