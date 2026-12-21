@@ -68,6 +68,6 @@ tool_versions:
     chrono-judge-filemap: v0.1.21
     chrono-judge-registration: v0.2.1
     chrono-judge-routes: v0.2.0
-    chrono-pr: v0.2.3
+    chrono-pr: v0.3.0
     chrono-worktree: v0.2.0
 worktree_maintenance: true

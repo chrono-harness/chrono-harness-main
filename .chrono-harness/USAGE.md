@@ -36,7 +36,7 @@ With Chrono Worktree v0.1.37, run `mise exec -- chrono-worktree sync-default --h
 
 Worktree reads the primary checkout's committed [remote configuration](worktree.json) and verifies the branch and commit advertised by `origin`. Only a clean, idle primary checkout can switch to an available local default branch and fast-forward. Check `default_branch_sync.status` and `reason` even on exit 0. For `skipped`, preserve the work and inspect the reason. After a sync, verify the primary branch and commit against the remote and confirm the task checkout's HEAD stayed put.
 
-With Chrono PR v0.2.3, local `pr-merge-watch` can request a sync after confirming a merge into GitHub's current default branch. It skips sync in CI, on hosts without a Worktree registration, when sync is disabled or when the remote does not match the repository. A confirmed merge can still exit 0 if sync fails. Inspect the two results separately.
+Chrono PR v0.3.0 checks GitHub directly. Keep stdin disconnected and use the existing gh credentials. Local `pr-merge-watch` can request a sync after confirming a merge into GitHub's current default branch. It skips sync in CI, on hosts without a Worktree registration, when sync is disabled or when the remote does not match the repository. A confirmed merge can still exit 0 if sync fails. Inspect the two results separately.
 
 ## Disk use and recovery
 
