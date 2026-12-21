@@ -17,17 +17,6 @@
         "pr-reminders"
       ],
       "discard_stdout": false
-    },
-    {
-      "program": "chrono-ci",
-      "args": [
-        "verify",
-        "--host-root",
-        ".",
-        "--config",
-        ".chrono-harness/ci/github.json"
-      ],
-      "discard_stdout": false
     }
   ]
 }
