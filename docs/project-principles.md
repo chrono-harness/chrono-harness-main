@@ -111,11 +111,11 @@ If one owner is busy, keep its reason and continue with independent targets. Mat
 
 ## How do we track progress?
 
-Name the consumer and acceptance criteria in the owner's [issue](contributing.md). Record the agent, session, model and exact commit for PRs, checks and deliveries. Each agent can identify its own work. Act on events such as PR conflicts, a new head or CI completion. In the next session, recheck GitHub. Local reminders only identify which PR to inspect.
+Name the consumer and acceptance criteria in the owner's [issue](contributing.md). Record the agent, session, model and exact commit for PRs, checks and deliveries. Each agent can identify its own work. Check the current PR head, conflicts and CI results directly on GitHub. In the next session, recheck GitHub. Local reminders only identify which PR to inspect.
 
 ### A run ID is available
 
-Check the owner's [repository configuration](../.chrono-harness/pr.json). Save the run ID, full commit SHA and attempt number if known. Without a notification channel, start one blocking wait for that run. Set `run_id` and `head_sha` to the original values.
+Check the owner's [repository configuration](../.chrono-harness/pr.json). Save the run ID, full commit SHA and attempt number if known. Start one blocking wait for that run. Set `run_id` and `head_sha` to the original values.
 
 ```sh
 mise exec -- chrono-pr run-watch --run "$run_id" --head-sha "$head_sha"
@@ -123,21 +123,21 @@ mise exec -- chrono-pr run-watch --run "$run_id" --head-sha "$head_sha"
 
 The command follows the attempt it first reads. Match `repository`, `run_id`, `observed_head` and `run.attempt` to the original record before reading `outcome` and `run.jobs`. A rerun on the same commit changes the attempt. If it changed, locate the original attempt by number on GitHub. A mismatched SHA (exit 4), insufficient evidence (exit 2) or an unconfirmed attempt leaves the original result unknown. Keep the record. See [observed success and failure results](https://github.com/chrono-harness/chrono-harness-main/issues/237).
 
-### GitHub has not assigned a run ID yet
+### A PR is available without a run ID
 
-If you have the [`gh-webhook` extension](https://github.com/cli/gh-webhook) for GitHub CLI and permission to subscribe, start forwarding before pushing the candidate. Substitute the owning repository. GitHub sends events over a WebSocket to local standard output.
+Chrono PR uses outbound GitHub CLI requests. Developers and GitHub Apps follow the same rule. Never connect a Webhook, event stream, public listener or forwarding service to Chrono PR.
+
+Set `pr` to the PR number and `head_sha` to its full expected commit. Read the current state once.
 
 ```sh
-gh webhook forward --repo chrono-harness/chrono-harness-worktree --events workflow_run,pull_request,release
+mise exec -- chrono-pr pr-status --pr "$pr" --head-sha "$head_sha"
 ```
 
-On `workflow_run.completed`, use the repository, run ID, attempt, SHA and conclusion to locate that execution. Read the required job output and artifacts. A PR merge event identifies the commit for the `dev` push check. See a [worktree push run](https://github.com/chrono-harness/chrono-harness-worktree/actions/runs/46281182510). Stop your forwarding command when you finish receiving events.
+Verify the required checks on that commit. Green checks can coexist with an open PR. Confirm the merge commit before locating the push check on the target branch. Once a run ID is known, use the [original run](#a-run-id-is-available). If the result remains unknown, keep the PR number, SHA and receipts. Never redispatch the workflow to recover an observation.
 
-### Notifications stop
+### GitHub denies access
 
-[`gh-webhook` v0.2.0](https://github.com/cli/gh-webhook/issues/43) can exit on `1006 unexpected EOF`. This tells you the stream broke. Reconnecting can miss a completion event. Once the first wait has ended, use [`run-watch` with the original run ID](#a-run-id-is-available) if you can identify the run. Do not redispatch the workflow or start a second simultaneous wait. Before merging, verify every required check against the fixed PR head.
-
-If GitHub returns `Hook already exists on this repository`, ask the task holding the subscription to receive the event. If handoff fails, keep the pending PR or run ID and mark its result unknown.
+Check the credential, repository and failed operation. Ask the repository owner or GitHub App administrator to verify the installation's repository access and the permission needed for that operation. For rate limits, use GitHub's reset time. Keep the original error and avoid replaying writes.
 
 <a name="所有依赖怎样准入"></a>
 

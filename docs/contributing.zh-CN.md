@@ -47,7 +47,7 @@
 2. 例如，Issue #42 的修复可以用 `feature/42-report-pr-conflicts`，提交与 PR 标题写 `fix(pr): 冲突时立即结束等待`。详见[提交和 PR 的完整命名约定](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md#pr-和交付)。
 3. 新增、修改或退役公开行为时，在实现 PR 中同步修改负责仓的 `spec/catalog.json`。沿用原条款 ID，登记发生变化的前置条件、可观察的验收和该产品的目标版本。同步更新[中文目录](../spec/catalog.zh-CN.json)，验收条件的标识和绑定以[正式目录](../spec/catalog.json)为准。改动受保护的原文前先查[冻结条款](../spec/graph.zh-CN.md#已冻结的三项条款)。
 4. 核对候选内的全部变更范围，紧急修复也一样。运行负责仓的登记检查（本入口仓为 `mise run harness-check`），向 `dev` 提 PR，在正文关联 Issue。如果还要等 push 检查或发行才能验收，用 `Refs #42`。
-5. 收到合并事件后，核对实际落地 SHA 和 push 检查。[进度与运行证据](project-principles.zh-CN.md#进度怎样让人看明白)说明怎样找准一次运行的具体尝试。
+5. 在 GitHub 确认合并后，核对实际落地 SHA 和 push 检查。[进度与运行证据](project-principles.zh-CN.md#进度怎样让人看明白)说明怎样找准一次运行的具体尝试。
 
 实现进入发行后，以公开 Release 标签所指提交的登记为准。需要更新跨仓视图时，向入口仓提交对应产品的新固定引用，检查完整依赖图。参见[条款与索引](../spec/graph.zh-CN.md)及[版本选择、预览和正式交付](../spec/versions.zh-CN.md)。
 
