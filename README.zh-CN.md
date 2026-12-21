@@ -111,7 +111,9 @@ sh .chrono-harness/check-template-host.sh chrono-harness/chrono-harness-template
 
 打开 Issue 或 PR，用署名行里的 `session` 定位原会话。Codex 直接记录 `CODEX_THREAD_ID`，可用 `codex resume <session>` 恢复。只有运行时未提供会话 ID 时才生成一次 UUIDv4。子会话用 `parent` 指向直接父会话。同一项工作下，多个会话共用 `task`，每个事件单独编号。
 
-新会话开始时，Agent 运行 `chrono-instructions machine` 并在首次回复中显示一次公开机器名。工具优先读取 `~/.chrono-harness/machine` 的一行别名，例如 `build-a`。缺少文件时，Rust 程序用系统主机名的 SHA-256 摘要生成四个以连字符连接的单词。它不查询网络，也不输出原主机名或 IP。相同主机名会得到同一个名称，改主机名后结果可能改变。要长期固定或区分同名设备，请为每台设备设置不同的公开别名。
+新会话开始时，先[定位已安装的程序](CLAUDE.zh-CN.md#collaborationgithub-agent-identity)，再运行 `chrono-instructions machine`。若 PATH 命中 mise 的命令代理，用 `MISE_OFFLINE=1 mise --no-config where http:chrono-instructions` 查找安装目录，再用绝对路径调用程序。保持仓库原有的信任状态。首次回复显示一次公开机器名。失败时说明错误，机器名保留未知。
+
+工具优先读取 `~/.chrono-harness/machine` 的一行别名，例如 `build-a`。缺少文件时，Rust 程序用系统主机名的 SHA-256 摘要生成四个以连字符连接的单词。它不查询网络，也不输出原主机名或 IP。相同主机名会得到同一个名称，改主机名后结果可能改变。要长期固定或区分同名设备，请为每台设备设置不同的公开别名。
 
 本机普通事件通过 `event-format` 生成，输入省略 `machine`，输出与预览相同。代发或重送沿用原值，另一台机器上的子 Agent 为新事件读取自己的名称。下面的命令从 GitHub 正文中读回机器名和会话 ID。
 
