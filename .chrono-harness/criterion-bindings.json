@@ -109,7 +109,7 @@
   {"requirement":"main/policy-changes","criterion":"2c44abdf163f0a03058f3ac2d94e2cb648048e01","kind":"document","path":"README.md","owner":"host"},
   {"requirement":"main/policy-changes","criterion":"2c44abdf163f0a03058f3ac2d94e2cb648048e01","kind":"rule","rule":"cost.measure","repository":"chrono-harness/chrono-harness-instructions","sha256":"dfcb526f379033be5f670c37ac2b033d80a0cd5378ae11c0973adef75f0efe47"},
   {"requirement":"main/policy-changes","criterion":"2c44abdf163f0a03058f3ac2d94e2cb648048e01","kind":"rule","rule":"evidence.program-state","repository":"chrono-harness/chrono-harness-instructions","sha256":"eefe38e1d01b1a7d216ca2df509a30c2caff30e4d43369db4e5040812c0600f0"},
-  {"requirement":"main/policy-changes","criterion":"2c44abdf163f0a03058f3ac2d94e2cb648048e01","kind":"rule","rule":"policy.evolution","repository":"chrono-harness/chrono-harness-instructions","sha256":"ebf8fc757ff681603b14898c93cf7aae84edea7f35f950d9344ee34c338170a0"},
+  {"requirement":"main/policy-changes","criterion":"2c44abdf163f0a03058f3ac2d94e2cb648048e01","kind":"rule","rule":"policy.evolution","repository":"chrono-harness/chrono-harness-instructions","sha256":"61b627713c01073f9c73802dd13dc0717772e581a4692ab0e3fa559a86191538"},
 
   {"requirement":"main/spec-tracking","criterion":"6a474c0f5990849629a1191c3e0537ab51fdae82","kind":"host","path":"spec/sources.json","owner":"spec"},
   {"requirement":"main/spec-tracking","criterion":"6a474c0f5990849629a1191c3e0537ab51fdae82","kind":"test","path":".config/mise/conf.d/spec.toml","owner":"spec-tests"},
