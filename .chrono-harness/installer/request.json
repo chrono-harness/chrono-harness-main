@@ -8,7 +8,7 @@
     {
       "command": "chrono-ci",
       "repository": "chrono-harness/chrono-harness-ci",
-      "selector": "v0.2.0"
+      "selector": "stable"
     },
     {
       "command": "chrono-diagnostics",
@@ -23,12 +23,12 @@
     {
       "command": "chrono-harness",
       "repository": "chrono-harness/chrono-harness-runner",
-      "selector": "v0.2.0"
+      "selector": "stable"
     },
     {
       "command": "chrono-host-bootstrap",
       "repository": "chrono-harness/chrono-harness-host-bootstrap",
-      "selector": "v0.2.0"
+      "selector": "stable"
     },
     {
       "command": "chrono-host-release",
@@ -43,22 +43,22 @@
     {
       "command": "chrono-instructions",
       "repository": "chrono-harness/chrono-harness-instructions",
-      "selector": "v0.1.27"
+      "selector": "stable"
     },
     {
       "command": "chrono-judge-ci",
       "repository": "chrono-harness/chrono-harness-judge-ci",
-      "selector": "v0.2.0"
+      "selector": "stable"
     },
     {
       "command": "chrono-judge-cost",
       "repository": "chrono-harness/chrono-harness-judge-cost",
-      "selector": "v0.1.11"
+      "selector": "stable"
     },
     {
       "command": "chrono-judge-filemap",
       "repository": "chrono-harness/chrono-harness-judge-filemap",
-      "selector": "v0.1.21"
+      "selector": "stable"
     },
     {
       "command": "chrono-judge-mixed",
@@ -73,12 +73,12 @@
     {
       "command": "chrono-judge-registration",
       "repository": "chrono-harness/chrono-harness-judge-registration",
-      "selector": "v0.2.1"
+      "selector": "stable"
     },
     {
       "command": "chrono-judge-routes",
       "repository": "chrono-harness/chrono-harness-judge-routes",
-      "selector": "v0.2.0"
+      "selector": "stable"
     },
     {
       "command": "chrono-judge-workflow",
@@ -88,7 +88,7 @@
     {
       "command": "chrono-pr",
       "repository": "chrono-harness/chrono-harness-pr",
-      "selector": "v0.3.0"
+      "selector": "stable"
     },
     {
       "command": "chrono-test-git",
@@ -103,7 +103,7 @@
     {
       "command": "chrono-worktree",
       "repository": "chrono-harness/chrono-harness-worktree",
-      "selector": "v0.2.0"
+      "selector": "stable"
     }
   ],
   "selection": "host-receipt",

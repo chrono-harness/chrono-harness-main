@@ -10,7 +10,7 @@
 
 ## 接入与选版
 
-首次检出运行 `mise trust` 和 `mise run harness-setup`。[模板答案](template-answers.yml)和[安装请求](installer/request.json)固定本仓采用的检查与查询工具版本。其余选装工具跟随 `stable`。独立安装的 `chrono-spec` 由 mise 配方固定。固定配方读取 [.config/mise/conf.d/chrono-harness.toml](../.config/mise/conf.d/chrono-harness.toml)。模板答案 `tool_versions` 可以为每个工具选择 stable、preview 或精确标签。临时运行 `CHRONO_TOOL_CHANNEL=preview mise run harness-setup` 会为已选组织工具安装各自最新测试版，也可以把 `preview` 换成 `stable` 或精确的 `v` 标签。再次运行普通安装即可恢复本仓选择。CI 通过 `.chrono-harness/ci/bootstrap.sh` 调用同一安装器。各分支、标签和 detached HEAD 使用相同规则。动态选版的版本和两平台 SHA-256 保存在 `.chrono-harness/state/tool-selection/versions.toml`，mise 从检出中的 `.config/mise/conf.d/selected-chrono-harness.toml` 读取下载配置。
+首次检出运行 `mise trust` 和 `mise run harness-setup`。[模板答案](template-answers.yml)和[安装请求](installer/request.json)为清单中的 21 个命令（包括 `chrono-harness`）统一选择 `stable`。每次安装时，安装器会逐项解析最新公开正式版。本地和 CI 安装时间不同时，请核对当次保存的版本和摘要。独立安装的 `chrono-spec` 由 mise 配方固定。固定配方读取 [.config/mise/conf.d/chrono-harness.toml](../.config/mise/conf.d/chrono-harness.toml)。模板答案 `tool_versions` 可以为每个工具选择 stable、preview 或精确标签。临时运行 `CHRONO_TOOL_CHANNEL=preview mise run harness-setup` 会为已选组织工具安装各自最新测试版，也可以把 `preview` 换成 `stable` 或精确的 `v` 标签。再次运行普通安装即可恢复本仓选择。CI 通过 `.chrono-harness/ci/bootstrap.sh` 调用同一安装器。各分支、标签和 detached HEAD 使用相同规则。动态选版的版本和两平台 SHA-256 保存在 `.chrono-harness/state/tool-selection/versions.toml`，mise 从检出中的 `.config/mise/conf.d/selected-chrono-harness.toml` 读取下载配置。
 
 英文根指南见 [CLAUDE.md](../CLAUDE.md)，中文对照见 [CLAUDE.zh-CN.md](../CLAUDE.zh-CN.md)。刷新根指南使用 `mise run harness-setup`。`.chrono-harness/rules.json` 可用 `all` 配合 `exclude`，或 `only` 配合 `include` 逐项选择规则 ID，`off` 关闭继承。
 
