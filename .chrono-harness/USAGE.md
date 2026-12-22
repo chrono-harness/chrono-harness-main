@@ -13,7 +13,7 @@ mise trust
 mise run harness-setup
 ```
 
-[Template answers](template-answers.yml) and the [installation request](installer/request.json) name the selected features and pin the check tools. Other selected tools follow `stable`. The [mise recipe](../.config/mise/conf.d/chrono-harness.toml) separately pins `chrono-spec` and verifies the platform asset's SHA-256. CI calls the same installer through [bootstrap.sh](ci/bootstrap.sh).
+[Template answers](template-answers.yml) and the [installation request](installer/request.json) select `stable` for all 21 listed commands, including `chrono-harness`. Each setup resolves the latest public stable release for each command. Compare the saved versions and digests when local and CI runs take place at different times. The [mise recipe](../.config/mise/conf.d/chrono-harness.toml) separately pins `chrono-spec` and verifies the platform asset's SHA-256. CI calls the same installer through [bootstrap.sh](ci/bootstrap.sh).
 
 Use `tool_versions` for per-tool choices of `stable`, `preview` or a full release tag. For a single run, use `CHRONO_TOOL_CHANNEL=preview mise run harness-setup`. You can substitute `stable` or a full `v` tag. Run ordinary setup again to restore saved choices. Branches, tags and detached checkouts behave alike. Dynamic selections and both platform digests go to `.chrono-harness/state/tool-selection/versions.toml`. Mise reads the resulting download configuration from `.config/mise/conf.d/selected-chrono-harness.toml`.
 
