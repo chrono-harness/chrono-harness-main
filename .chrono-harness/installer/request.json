@@ -43,7 +43,7 @@
     {
       "command": "chrono-instructions",
       "repository": "chrono-harness/chrono-harness-instructions",
-      "selector": "v0.1.25"
+      "selector": "v0.1.27"
     },
     {
       "command": "chrono-judge-ci",
