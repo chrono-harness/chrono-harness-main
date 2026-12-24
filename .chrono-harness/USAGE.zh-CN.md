@@ -24,6 +24,20 @@
 
 执行 PR 操作时，按返回的提醒跟进相关事项。用 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
 
+### 比对下载的单元报告
+
+从已安装工具的主检出或登记一致的受管工作树运行。确保 `gh` 能读取目标运行。将以下三个值替换为待查仓库、运行号和汇总尝试号。
+
+```sh
+CHRONO_TRACE_REPOSITORY=chrono-harness/chrono-harness-ci \
+CHRONO_TRACE_RUN=51555152660 CHRONO_TRACE_ATTEMPT=1 \
+mise exec -- chrono-worktree use --operation trace.acceptance
+```
+
+在协调主检出的回执中找到 `managed_process_original.path`，打开该目录里的 `stdout`。核实进程已结束、退出码、仓库、运行和尝试号。分别查看 `status`、`diagnostics`、各单元的 `report_bytes_equal` 和汇总判定。生产工件缺失时命令仍可能退出 0。报告相同只能证明两份内容一致。需要保留的结论和唯一证据应单独交接并核实可读。
+
+Worktree 每次在 `operation-runs/` 下分配新目录。CI 查询正常返回时释放自己的下载。已有维护在连续空闲满六小时且保留期结束后接手遗留目录，失败和中断保留 24 小时。分别核对 `artifact_directory.handoff` 和后续生产者的处置回执。未登记的历史下载仍由原所有者处理。启用范围维护的宿主修改清理政策后，要核实新摘要并按下方说明重装范围。
+
 ## 同步主检出
 
 使用 Chrono Worktree v0.1.37 时，在任务开始和交接时，从主检出或关联检出的根目录运行 `mise exec -- chrono-worktree sync-default --host-root .`。从远端分支成功创建工作树时，`start` 已核对默认分支。`finish` 成功释放使用租约后也会同步，`--artifacts-only` 除外。同一次事件已有同步结果时，直接读取该结果。

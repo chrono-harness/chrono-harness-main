@@ -9,6 +9,12 @@ fn fresh_install_uses_the_committed_retention_policy() {
 }
 
 #[test]
+fn acceptance_trace_uses_the_reviewed_adapter() {
+    assert!(trace_digest_matches(&adapter_digest(DEPLOYED_TRACE)));
+    assert!(!trace_digest_matches(&adapter_digest("exit 0\n")));
+}
+
+#[test]
 fn deployed_tool_installer_matches_the_registered_launcher() {
     use sha2::{Digest, Sha256};
     let digest = Sha256::digest(DEPLOYED_TOOL_INSTALLER.as_bytes())
@@ -143,7 +149,7 @@ fn installed_assets_use_the_verified_platforms() {
     }
 }
 
-fn roadmap_digest(source: &str) -> String {
+fn adapter_digest(source: &str) -> String {
     use sha2::{Digest, Sha256};
     Sha256::digest(source.as_bytes())
         .iter()
@@ -203,10 +209,10 @@ fn release_verifier_requires_one_pinned_revision() {
 #[test]
 fn deployed_roadmap_matches_the_selected_template() {
     let (script, workflow) = DEPLOYED_ROADMAP;
-    let script_hash = roadmap_digest(script);
+    let script_hash = adapter_digest(script);
     let pinned = pinned_release_verifier(workflow)
         .expect("expected one fixed chrono-host-release revision throughout the roadmap");
-    let workflow_hash = roadmap_digest(&pinned);
+    let workflow_hash = adapter_digest(&pinned);
     assert!(
         roadmap_matches(&script_hash, &workflow_hash),
         "roadmap.cjs or issue-roadmap.yml differs from the selected template"

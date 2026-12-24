@@ -25,6 +25,17 @@ pub fn setup_sequence(commands: &[String], instructions: bool) -> bool {
 
 pub const DEPLOYED_MAINTENANCE: &'static str = include_str!("../setup-maintenance.sh");
 
+// The native deployment test checks the script bytes. The sh tests exercise the
+// command boundary, including the distinction between a missing report and an I/O error.
+pub const DEPLOYED_TRACE: &'static str = include_str!("../trace-acceptance.sh");
+
+#[cfg_attr(verus_keep_ghost, verus_spec(accepted =>
+    ensures accepted == (digest@ == "d1aa19a67c8def854c09f975b24d99fea024c71917ea9ec3e966e1e82b5714c0"@)
+))]
+pub fn trace_digest_matches(digest: &String) -> bool {
+    *digest == "d1aa19a67c8def854c09f975b24d99fea024c71917ea9ec3e966e1e82b5714c0".to_string()
+}
+
 #[cfg_attr(verus_keep_ghost, verus_spec(accepted =>
     ensures accepted == (digest@ == "7ac972efe6ec5f47e65f3d3b3310c47d767765041df587d5574f67505bd1edbc"@)
 ))]

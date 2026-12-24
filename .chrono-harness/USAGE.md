@@ -30,6 +30,20 @@ Register files, owners and direct dependencies in [FILEMAP.json](FILEMAP.json). 
 | Validate the entry catalog and product pins | `mise run spec-check` | Investigate any reported repository or condition at its source. |
 | Inspect a pull request | `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` | Replace the placeholders with the PR number and full head commit. Follow up on related reminders returned by PR operations. |
 
+### Compare downloaded unit reports
+
+Run from the installed primary checkout or an enrolled worktree with matching registrations. Give `gh` read access to the target run. Replace the three values with the repository, run ID and collection attempt you are investigating.
+
+```sh
+CHRONO_TRACE_REPOSITORY=chrono-harness/chrono-harness-ci \
+CHRONO_TRACE_RUN=51555152660 CHRONO_TRACE_ATTEMPT=1 \
+mise exec -- chrono-worktree use --operation trace.acceptance
+```
+
+Read the process `stdout` under the reported `managed_process_original.path` on the coordinator. Check the joined process, exit, repository, run and attempt. Read `status`, `diagnostics`, each unit's `report_bytes_equal` and the separate aggregate judgment. A missing producer archive can yield exit 0 with a gap. Equality only establishes that the two reports agree. Save needed conclusions and unique evidence separately and verify the handoff.
+
+Worktree binds this operation to a fresh directory in `operation-runs/`. The CI reader normally removes its downloads on return. Existing maintenance handles leftovers after six idle hours and the applicable retention window (24 hours for failed or interrupted operations). Check `artifact_directory.handoff` and the later producer receipt separately. Unregistered historical downloads retain their original owner. After changing a scoped host's cleanup policy, verify the new policy digest and reinstall the scope as described below.
+
 ## Sync the primary checkout
 
 With Chrono Worktree v0.1.37, run `mise exec -- chrono-worktree sync-default --host-root .` from either checkout root at task start and handoff. A successful remote-branch `start` already checks the default branch. A successful `finish` does so after releasing its leases, except with `--artifacts-only`. Use the sync result from that operation when it covers the same event.

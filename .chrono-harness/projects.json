@@ -10,6 +10,8 @@
     "host-adapters",
     "host-adapters-tests",
     "maintenance-setup",
+    "acceptance-trace",
+    "acceptance-trace-tests",
     "maintenance-setup-tests"
   ],
   "projects": [
@@ -110,6 +112,32 @@
     }
   ],
   "scripts": [
+    {
+      "id": "acceptance-trace",
+      "language": "sh",
+      "path": ".chrono-harness/trace-acceptance.sh",
+      "test_script": "acceptance-trace-tests",
+      "actions": {
+        "trace": {
+          "operation": "trace.acceptance",
+          "tool": "sh",
+          "argv": [".chrono-harness/trace-acceptance.sh"]
+        }
+      }
+    },
+    {
+      "id": "acceptance-trace-tests",
+      "language": "sh",
+      "path": ".chrono-harness/ci/tests/trace-acceptance.sh",
+      "tests_for": "acceptance-trace",
+      "actions": {
+        "execute": {
+          "operation": "test.acceptance-trace",
+          "tool": "sh",
+          "argv": [".chrono-harness/ci/tests/trace-acceptance.sh"]
+        }
+      }
+    },
     {
       "id": "maintenance-setup",
       "language": "sh",
