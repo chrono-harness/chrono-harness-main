@@ -64,6 +64,8 @@ Chrono PR v0.3.0 使用现有 gh 凭据直接核实 GitHub 状态，无需接入
 
 采用本仓[保留策略](retention.json)的主检出可选用[维护请求](maintain-checks.json)中的 `expire_local_check_slots`，并通过 `expire_collection_baselines` 处理中断的采集目录。两项选择只对该主检出生效。检查本轮 `maintenance_scope`、每个所有者的原始回执及未完成的计量，用相同方法复测剩余占用。
 
+现有 Git 工作树若在扫描范围外，会阻断该所有者。仅有历史登记越界时，所有者在回执的 `worktree_status.namespace_issues` 中报告缺口。本轮仍不完整，依赖这些登记的回收会推迟。可从 `producer_drains` 检查独立执行的操作，再打开其引用的回执，逐目录核实处置结果。保留尚未查明的登记和原件。
+
 重装时保留同一份范围文件。更改范围或退回单仓维护前，先用上面的卸载命令移除当前服务，再按新选择运行安装任务。核对生效范围和下一轮定时回执。
 
 ### 恢复工作树与维护检查结果

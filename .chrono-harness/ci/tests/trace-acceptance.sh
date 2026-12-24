@@ -26,6 +26,7 @@ exercise_trace() (
         [ "$request" = '{"repository":"org/project-x","run_id":72,"attempt":3,"verify_originals":true}' ] || exit 93
         if IFS= read -r line; then exit 94; fi
         case $scenario in
+            raw_json) printf '%s' "$reply" ;;
             resolved|missing_report|transport) printf '%s\n' "$reply" ;;
             cli_error) printf '%s\n' 'invalid trace request' >&2; exit 17 ;;
             *) exit 95 ;;
@@ -36,7 +37,10 @@ exercise_trace() (
 
 check_trace() (
     reply=$3
-    # Compare each stream separately, including the terminating newline.
+    # A marker preserves even a final blank line in command substitution.
+    expected="$reply
+exit=$2"
+    if [ "$1" = raw_json ]; then expected="${reply}exit=$2"; fi
     actual=$(
         status=0
         if [ "$2" = 0 ]; then
@@ -46,15 +50,19 @@ check_trace() (
         fi
         printf 'exit=%s' "$status"
     )
-    if [ "$actual" != "$reply
-exit=$2" ]; then
+    if [ "$actual" != "$expected" ]; then
         printf '%s expected %s "%s", got "%s"\n' "$1" "$2" "$reply" "$actual" >&2
         exit 1
     fi
     # Also catch extra output accidentally forwarded to the other stream.
-    combined=$(exercise_trace "$1" 2>&1) || :
-    [ "$combined" = "$reply" ] || exit 1
+    combined=$(
+        status=0
+        exercise_trace "$1" 2>&1 || status=$?
+        printf 'exit=%s' "$status"
+    )
+    [ "$combined" = "$expected" ] || exit 1
 )
+check_trace raw_json 0 '{"schema":"chrono-ci-trace/v1","status":"resolved","diagnostics":[]}'
 check_trace resolved 0 '{"schema":"chrono-ci-trace/v1","status":"resolved","units":[{"report_bytes_equal":true}],"diagnostics":[],"judgment":{"status":"warn"}}'
 check_trace missing_report 0 '{"schema":"chrono-ci-trace/v1","status":"missing","units":[{"original_gap":{"kind":"missing"}}],"diagnostics":[{"kind":"missing"}]}'
 check_trace transport 0 '{"schema":"chrono-ci-trace/v1","status":"transport","units":[{"original_gap":{"kind":"transport"}}],"diagnostics":[{"kind":"transport"}]}'

@@ -70,6 +70,8 @@ An empty owner list runs discovery and publishes the receipt. To authorize clean
 
 For a primary with this host's [retention policy](retention.json), the owner can select `expire_local_check_slots` from [the maintenance request](maintain-checks.json) and `expire_collection_baselines` for interrupted collections. Both choices apply only to that primary. Check the round's `maintenance_scope`, each owner receipt and any incomplete measurement. Compare remaining usage with the same measurement method.
 
+A live Git worktree outside the scan blocks its owner. An excluded historical enrollment appears under `worktree_status.namespace_issues` in the owner's receipt. The round remains incomplete and dependent retention is deferred. Check `producer_drains` for independent actions and read the referenced receipt for each directory's disposition. Keep unresolved records and their originals.
+
 Use the same file on reinstall. Before changing it or returning to single-clone maintenance, uninstall the current service with the command above. Then run setup with the new selection. Verify the effective scope and the next scheduled receipt.
 
 ### Restore a checkout and maintain check results
