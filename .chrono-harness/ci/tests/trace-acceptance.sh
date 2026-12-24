@@ -36,17 +36,17 @@ exercise_trace() (
 
 check_trace() (
     reply=$3
-    status=0
     # Compare each stream separately, including the terminating newline.
     actual=$(
+        status=0
         if [ "$2" = 0 ]; then
-            exercise_trace "$1" 2>/dev/null
+            exercise_trace "$1" 2>/dev/null || status=$?
         else
-            exercise_trace "$1" 2>&1 >/dev/null
+            exercise_trace "$1" 2>&1 >/dev/null || status=$?
         fi
-        printf 'exit=%s' "$?"
-    ) || status=$?
-    if [ "$status" != 0 ] || [ "$actual" != "$reply
+        printf 'exit=%s' "$status"
+    )
+    if [ "$actual" != "$reply
 exit=$2" ]; then
         printf '%s expected %s "%s", got "%s"\n' "$1" "$2" "$reply" "$actual" >&2
         exit 1
