@@ -26,26 +26,39 @@ exercise_trace() (
         [ "$request" = '{"repository":"org/project-x","run_id":72,"attempt":3,"verify_originals":true}' ] || exit 93
         if IFS= read -r line; then exit 94; fi
         case $scenario in
-            resolved) printf '%s\n' '{"status":"resolved"}' ;;
-            missing_report) printf '%s\n' '{"status":"missing"}' ;;
-            transport) printf '%s\n' 'download failed' >&2; exit 17 ;;
+            resolved|missing_report|transport) printf '%s\n' "$reply" ;;
+            cli_error) printf '%s\n' 'invalid trace request' >&2; exit 17 ;;
             *) exit 95 ;;
         esac
     }
     . ./.chrono-harness/trace-acceptance.sh
 )
 
-check_trace() {
+check_trace() (
+    reply=$3
     status=0
-    actual=$(exercise_trace "$1" 2>&1) || status=$?
-    if [ "$status" != "$2" ] || [ "$actual" != "$3" ]; then
-        printf '%s expected %s "%s", got %s "%s"\n' "$1" "$2" "$3" "$status" "$actual" >&2
+    # Compare each stream separately, including the terminating newline.
+    actual=$(
+        if [ "$2" = 0 ]; then
+            exercise_trace "$1" 2>/dev/null
+        else
+            exercise_trace "$1" 2>&1 >/dev/null
+        fi
+        printf 'exit=%s' "$?"
+    ) || status=$?
+    if [ "$status" != 0 ] || [ "$actual" != "$reply
+exit=$2" ]; then
+        printf '%s expected %s "%s", got "%s"\n' "$1" "$2" "$reply" "$actual" >&2
         exit 1
     fi
-}
-check_trace resolved 0 '{"status":"resolved"}'
-check_trace missing_report 0 '{"status":"missing"}'
-check_trace transport 17 'download failed'
+    # Also catch extra output accidentally forwarded to the other stream.
+    combined=$(exercise_trace "$1" 2>&1) || :
+    [ "$combined" = "$reply" ] || exit 1
+)
+check_trace resolved 0 '{"schema":"chrono-ci-trace/v1","status":"resolved","units":[{"report_bytes_equal":true}],"diagnostics":[],"judgment":{"status":"warn"}}'
+check_trace missing_report 0 '{"schema":"chrono-ci-trace/v1","status":"missing","units":[{"original_gap":{"kind":"missing"}}],"diagnostics":[{"kind":"missing"}]}'
+check_trace transport 0 '{"schema":"chrono-ci-trace/v1","status":"transport","units":[{"original_gap":{"kind":"transport"}}],"diagnostics":[{"kind":"transport"}]}'
+check_trace cli_error 17 'invalid trace request'
 for scenario in unmanaged mismatch empty; do
     check_trace "$scenario" 2 'Use the registered trace.acceptance operation.'
 done
