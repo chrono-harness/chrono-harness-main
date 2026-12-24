@@ -65,6 +65,9 @@
       "RUSTUP_HOME",
       "CARGO_HOME",
       "CHRONO_CHECK_SOURCE",
+      "CHRONO_TRACE_REPOSITORY",
+      "CHRONO_TRACE_RUN",
+      "CHRONO_TRACE_ATTEMPT",
       "GITHUB_EVENT_NAME",
       "GITHUB_EVENT_PATH",
       "CHRONO_WORKFLOW_REVISION",
@@ -213,6 +216,12 @@
   ],
   "semantic_fields": [],
   "artifacts": [
+    {
+      "path": ".chrono-harness/state/operation-runs/",
+      "owner": "host",
+      "kind": "evidence",
+      "tracked": false
+    },
     {
       "path": ".chrono-harness/state/",
       "owner": "host",

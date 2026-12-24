@@ -9,6 +9,8 @@
     {"path": "spec/catalog.json", "requirement": "main/temporary-directories"}
   ],
   "files": [
+    {"path": ".chrono-harness/trace-acceptance.sh", "owner": "acceptance-trace", "surface": "product", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:acceptance-trace-tests"}, {"kind": "test-execution", "to": "test:host-adapters-tests"}], "verification": {"role": "program", "roots": [{"path": ".chrono-harness/ci/host_adapters.rs", "operation": "verify.host-adapters"}]}},
+    {"path": ".chrono-harness/ci/tests/trace-acceptance.sh", "owner": "acceptance-trace-tests", "surface": "test", "cost": "unmeasured", "edges": [{"kind": "test-execution", "to": "test:acceptance-trace-tests"}], "verification": {"role": "data", "roots": []}},
     {"path": ".chrono-harness/retention.json", "owner": "host", "surface": "judge-policy", "cost": "unmeasured", "edges": [{"kind":"test-execution","to":"test:host-installation"}, {"kind": "test-execution", "to": "test:host-adapters-tests"}], "verification": {"role": "data", "roots": []}},
     {"path": ".chrono-harness/default-retention.json", "owner": "host", "surface": "product", "cost": "unmeasured", "edges": [{"kind":"test-execution","to":"test:host-installation"}, {"kind": "test-execution", "to": "test:host-adapters-tests"}], "verification": {"role": "data", "roots": []}},
     {"path": ".chrono-harness/maintain-checks.json", "owner": "host", "surface": "product", "cost": "unmeasured", "edges": [{"kind":"test-execution","to":"test:host-installation"}], "verification": {"role": "data", "roots": []}},
@@ -93,6 +95,11 @@
     {"from": "tool:chrono-spec", "kind": "test-execution", "to": "test:spec-tests"}
   ],
   "execution_plans": {
+    "test:acceptance-trace-tests": {
+      "operations": ["test.acceptance-trace"],
+      "timeout_seconds": 30,
+      "output_limit_bytes": 65536
+    },
     "test:maintenance-setup-tests": {
       "operations": ["test.maintenance-setup"],
       "timeout_seconds": 30,
@@ -131,6 +138,7 @@
     }
   },
   "test_costs": [
+    {"test": "acceptance-trace-tests", "cost": "unmeasured"},
     {"test": "maintenance-setup-tests", "cost": "unmeasured"},
     {"test": "host-adapters-tests", "cost": "unmeasured"},
     {"test": "spec-tests", "cost": "unmeasured"},

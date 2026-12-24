@@ -34,6 +34,7 @@
         "tests": [
           "test:host-installation",
           "test:maintenance-setup-tests",
+          "test:acceptance-trace-tests",
           "test:host-adapters-tests"
         ],
         "report_path": ".chrono-harness/state/setup/check.json"
