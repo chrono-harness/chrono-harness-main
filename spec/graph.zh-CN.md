@@ -18,7 +18,7 @@ mise exec -- chrono-spec graph ci/collect-original-reports --relation acceptance
 mise exec -- chrono-spec graph ci/collect-original-reports --reverse --relation requires
 ```
 
-入口仓和索引中 `hosts` 指定的仓库按固定提交读取登记。入口指南使用[安装请求](../.chrono-harness/installer/request.json)选定的 `chrono-instructions`。外部英文快照由[索引](sources.json)的 `provider_instructions` 指定 `chrono-provider-instructions` 读取。[mise](../.config/mise/conf.d/chrono-harness.toml) 将这个读取器单独固定在 v0.1.24，更新入口指南时保留该版本。两者都核对各自的规则、选择和指南摘要。变更快照时一起复核规则版本，工具缺失或指南不匹配时保留错误。
+入口仓和[索引](sources.json)中的全部外部宿主共用一个 `chrono-instructions` 读取器。[安装器](../.chrono-harness/installer/request.json)在安装时选择最新正式版，可在 `.chrono-harness/state/tool-selection/versions.toml` 核对实际版本和平台摘要。各宿主保留各自的固定提交、语言和规则选择。版本变化时，按这些提交核对指南受管段和规则摘要。若指南过期，在负责仓刷新，核实合入提交后更新索引。采用前运行 `mise run spec-check`，保留工具、指南或绑定的原始错误。
 
 参数有歧义时按提示选择完整标识。先核对 `gaps`，再沿返回边的 `source` 查看负责源。反向查询只改变遍历方向。登记证明有这项关系，真实使用要看执行回执。
 

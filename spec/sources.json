@@ -1,6 +1,5 @@
 {
   "schema": 1,
-  "provider_instructions": "chrono-provider-instructions",
   "repositories": {
     "chrono-harness/chrono-harness-cache": "5449ab708fdb9f684f53346a5fff8d19b74ba9ab",
     "chrono-harness/chrono-harness-ci": "023fefd3214058a8ed9c65b3aed6406a831a5b86",
@@ -11,13 +10,13 @@
     "chrono-harness/chrono-harness-host-bootstrap": "9fdb41c9dd1de40c4d3917b757d9b2da95fe7df6",
     "chrono-harness/chrono-harness-host-release": "4a3e25ffc4b90daf4c6fed8c5c2ebd870a253c10",
     "chrono-harness/chrono-harness-inputs": "ae19a399b630f307e5fd0a6e332701414971baeb",
-    "chrono-harness/chrono-harness-instructions": "3a9cfa3799e3b772181441600b6f22733f0130ce",
+    "chrono-harness/chrono-harness-instructions": "0e149e02c637bd99f77a7a64e53e052fe9b616fc",
     "chrono-harness/chrono-harness-judge-ci": "5549038c7b7e9c8db3a04af5488725df28bbbd10",
     "chrono-harness/chrono-harness-judge-cost": "221e23d5ec13b7513e15a8ff84b93c83912ad0d5",
     "chrono-harness/chrono-harness-judge-filemap": "8139c071e3b61cd8ccee1eda58a42a7ffd12d39e",
     "chrono-harness/chrono-harness-judge-mixed": "ba3ffad2f2017ffec5ce355616a658120ae4e84a",
     "chrono-harness/chrono-harness-judge-projects": "29f081b0e40e84c977cc5a7b846af8c9ce49cfdc",
-    "chrono-harness/chrono-harness-judge-registration": "e49e0b17eb4c426e3445b1aa9d0fbcf5de0d0202",
+    "chrono-harness/chrono-harness-judge-registration": "e63c175a505987c8489f085755feffd85de08acb",
     "chrono-harness/chrono-harness-judge-routes": "60e2ecacf2f96c6eece8a734f2d014ca94e304e1",
     "chrono-harness/chrono-harness-judge-workflow": "b9a06f139f2eeef7d2be91787627447c86a547a4",
     "chrono-harness/chrono-harness-pr": "5372f2f6f39735dc99677f9ce8e8f85c9a3157c8",
