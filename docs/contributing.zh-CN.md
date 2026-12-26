@@ -14,6 +14,8 @@
 
 分派任务时，写清每项交付可以验证的结果。若两项改动必须一起验证，说明分开后哪项验证会失败。分支按每次交付分别选择。例如，[事项 #348](https://github.com/chrono-harness/chrono-harness-main/issues/348#issuecomment-8066925928) 把[可以独立采用的一项目录更新](https://github.com/chrono-harness/chrono-harness-main/pull/349)拆到 `feature/`，在 `integration/` 上联合验证[读取器和它要读取的快照](https://github.com/chrono-harness/chrono-harness-main/pull/351)。
 
+若路线图写着「所有 PR 都用 integration」，先核实哪条约束适用于本次交付。遵守用户的明确要求和宿主保护。若这句话只是沿用了父任务的选择，在认领留言中说明拆分依据，按本次改动选分支。若范围扩大到需要集成，先保留原有工作和失败证据，再将相关改动转到新建的集成分支。
+
 1. 新功能、工程任务和路线图使用[提出改进](../.github/ISSUE_TEMPLATE/enhancement.zh-CN.yml)表单，缺陷修复使用[报告缺陷](../.github/ISSUE_TEMPLATE/bug.zh-CN.yml)表单。网页表单自带主标签。通过 CLI 或 API 创建时，使用相同的 `enhancement` 或 `bug` 标签。
 2. 每个研发 Issue 的正文至少写一个 `- [ ]` 任务项。每项对应一个可观察的验收结果。三种入口都用这个格式。路线图各项可以链接负责仓的 Issue 或验收结果。
 3. 用 GitHub Milestone 排期。路线图中 P0 表示当前故障或交付阻塞，P1 表示缺少的能力，P2 表示依赖上游交付的验收。
