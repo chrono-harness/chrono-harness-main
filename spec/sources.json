@@ -20,11 +20,11 @@
     "chrono-harness/chrono-harness-judge-routes": "74bf482d90a07fe5e92f284e1582645f4b91b66c",
     "chrono-harness/chrono-harness-judge-workflow": "92208507d55ba4926a9e58f361923173f03f4bfd",
     "chrono-harness/chrono-harness-pr": "2911de90759882b42d8e67d5efdffb9b3d4b4b78",
-    "chrono-harness/chrono-harness-runner": "ee787e431f50e07d7801cffca4ba06c02598fe48",
+    "chrono-harness/chrono-harness-runner": "5588e95107b614777b3034f11fef168bff3c7bf5",
     "chrono-harness/chrono-harness-spec": "a0f797bf63c64933a94007c4c215271fcd911b3b",
     "chrono-harness/chrono-harness-template": "dd546ca2f1b18fc0a0f832a4745c9a54937b6fb1",
     "chrono-harness/chrono-harness-test-git": "dc8a66043e9b1ea493f027180d521c1452873601",
-    "chrono-harness/chrono-harness-worktree": "145b5dee93a20e2676a9b4099536a60c310a977e"
+    "chrono-harness/chrono-harness-worktree": "ba589a85d1ae31aba1a0608babb0d140f23f9c61"
   },
   "hosts": {
     "chrono-harness/chrono-harness-cache": "en",
