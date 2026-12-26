@@ -66,7 +66,7 @@ Chrono PR v0.3.0 使用现有 gh 凭据直接核实 GitHub 状态，无需接入
 
 现有 Git 工作树若在扫描范围外，会阻断该所有者。仅有历史登记越界时，所有者在回执的 `worktree_status.namespace_issues` 中报告缺口。本轮仍不完整，依赖这些登记的回收会推迟。可从 `producer_drains` 检查独立执行的操作，再打开其引用的回执，逐目录核实处置结果。保留尚未查明的登记和原件。
 
-若工作树和 Git 关联均已消失，可按 [Worktree 范围维护指南](https://github.com/chrono-harness/chrono-harness-worktree/blob/v0.2.8/README.zh-CN.md)在该所有者的 `historical_absences` 中选填这一条。先核对精确绝对路径和原始账本的 SHA-256，保留登记与原件。`historical-absence` 只确认本轮已经保全。分别核对 `output_retention`、所有者的 `status` 和父范围的 `complete`。现存检出的产物策略未知时，清单仍可能不完整。
+若工作树和 Git 关联均已消失，可按 [Worktree 范围维护指南](https://github.com/chrono-harness/chrono-harness-worktree/blob/v0.2.9/README.zh-CN.md)在该所有者的 `historical_absences` 中选填这一条。先核对精确绝对路径和原始账本的 SHA-256，保留登记与原件。`historical-absence` 只确认本轮已经保全。分别核对 `output_retention`、所有者的 `status` 和父范围的 `complete`。现存检出的产物策略未知时，清单仍可能不完整。
 
 重装时保留同一份范围文件。更改范围或退回单仓维护前，先用上面的卸载命令移除当前服务，再按新选择运行安装任务。核对生效范围和下一轮定时回执。
 
