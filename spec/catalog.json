@@ -137,11 +137,15 @@
       "acceptance": [
         "Distinguish independent clones even when they share a remote. Account for linked and unmanaged checkouts, broken attachments and loose outputs. Count overlapping storage once and disclose every gap in enumeration or measurement.",
         "Discovery grants no authority to run a newly found program or discard a checkout. Dispatch only to trusted owners. Recheck physical identity, leases, preservation and retention before disposal. Protect active, replaced, out-of-scope and unknown objects.",
+        "In a pinned scope, allow routine maintenance to report managed success when the only gaps are verified read-only Git attachments without enrollment. Keep every coverage gap visible to strict audits. Never enroll an external checkout by discovery.",
+        "Select local and linked report expiry independently. For an enrolled terminal checkout, verify handoff and exclusive access before requesting expiry. Keep the original result and every required input readable through an independent transfer before releasing diagnostic evidence. Count slot release, reclaimed bytes and checkout removal separately.",
+        "For a selected missing address, require a pinned registration, physical and Git absence, exclusive leases and protected originals. Retire the registration from scheduling once and verify its receipt again on replay. Keep the original outcome, including failure or uncertainty, without claiming checkout removal.",
         "The entry host requires six observed idle hours for abandoned work and retains diagnostic originals for 24 hours. A blocked target preserves its failure and recovery conditions while independent eligible targets can proceed.",
         "Reconcile each scheduled round against its expected members and original receipts. Report observed, eligible and reclaimed space separately and verify remaining usage. A wake request, a successful exit or an old receipt cannot establish completion."
       ],
       "requires": [
         "main/temporary-directories",
+        "runner/custody-integration",
         "worktree/maintenance-round",
         "worktree/host-service-installation"
       ]
@@ -159,6 +163,16 @@
     }
   ],
   "deliveries": [
+    {
+      "requirement": "main/cross-repository-maintenance",
+      "tag": "v3.1.0",
+      "change": "changed",
+      "state": "ready",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/issues/361",
+        "https://github.com/chrono-harness/chrono-harness-main/issues/363"
+      ]
+    },
     {
       "requirement": "main/spec-tracking",
       "tag": "v1.1.0",

@@ -137,11 +137,15 @@
       "acceptance": [
         "区分远端相同的独立克隆。逐项核对关联树、未托管检出、失联地址和散落产物。重叠占用只计一次，枚举或计量缺失须明确说明。",
         "发现目录不授予执行其中程序或删除检出的权限。只向可信所有者分派维护。处置前复核物理身份、租约、保全和保留条件。保护活跃、被替换、越界和未知的对象。",
+        "范围摘要已核验且唯一缺口是已确认只读、未登记的 Git 挂接时，可以按明确选择报告受管维护成功。严格审计仍须列明每个覆盖缺口。不得根据发现结果接管外部检出。",
+        "主仓与关联树分别选择报告到期处理。登记关联树进入终态后，先核实交接和独占。需要保留的诊断报告及全部输入必须在独立接收位置可读，才可解除源引用。分别核算槽位释放、回收字节和检出移除。",
+        "对点名的失址登记，须固定原登记，确认物理地址及 Git 关联均已消失，取得独占租约并保护原件。登记只退出一次活动调度，重放须复核回执。保留原失败或未知结果，不声称已执行检出删除。",
         "入口宿主对遗留工作要求连续观察到六小时空闲，诊断原件保留 24 小时。单个目标受阻时保留原始错误和恢复条件，独立合格目标仍可继续。",
         "每轮定时维护都要对照预期成员和本轮原始回执，分别报告已观察、合格和实际回收的占用并复测剩余量。唤醒请求、成功退出或旧回执均不能证明本轮完成。"
       ],
       "requires": [
         "main/temporary-directories",
+        "runner/custody-integration",
         "worktree/maintenance-round",
         "worktree/host-service-installation"
       ]
@@ -159,6 +163,16 @@
     }
   ],
   "deliveries": [
+    {
+      "requirement": "main/cross-repository-maintenance",
+      "tag": "v3.1.0",
+      "change": "changed",
+      "state": "ready",
+      "evidence": [
+        "https://github.com/chrono-harness/chrono-harness-main/issues/361",
+        "https://github.com/chrono-harness/chrono-harness-main/issues/363"
+      ]
+    },
     {
       "requirement": "main/spec-tracking",
       "tag": "v1.1.0",

@@ -66,7 +66,9 @@ Chrono PR v0.3.0 使用现有 gh 凭据直接核实 GitHub 状态，无需接入
 
 现有 Git 工作树若在扫描范围外，会阻断该所有者。仅有历史登记越界时，所有者在回执的 `worktree_status.namespace_issues` 中报告缺口。本轮仍不完整，依赖这些登记的回收会推迟。可从 `producer_drains` 检查独立执行的操作，再打开其引用的回执，逐目录核实处置结果。保留尚未查明的登记和原件。
 
-若工作树和 Git 关联均已消失，可按 [Worktree 范围维护指南](https://github.com/chrono-harness/chrono-harness-worktree/blob/v0.2.9/README.zh-CN.md)在该所有者的 `historical_absences` 中选填这一条。先核对精确绝对路径和原始账本的 SHA-256，保留登记与原件。`historical-absence` 只确认本轮已经保全。分别核对 `output_retention`、所有者的 `status` 和父范围的 `complete`。现存检出的产物策略未知时，清单仍可能不完整。
+对已核实且未登记的外部 Git 挂接，可在范围顶层设置 `"read_only_companions":true`。已安装的执行器核对范围摘要。若仅有这类缺口，`maintenance_scope.managed_success` 可以为真，`complete` 仍为假。核对 `owners[].inventory.read_only_companions` 与原清单。不带摘要运行时，覆盖不完整仍报告失败。两种模式均执行已授权的维护，都不会导入外部检出。
+
+若工作树和 Git 关联均已消失，按 [Worktree 范围维护指南](https://github.com/chrono-harness/chrono-harness-worktree/blob/v0.3.0/README.zh-CN.md)在该所有者的 `historical_absences` 中填写精确绝对路径和原始账本的 SHA-256。省略 `retire_registration` 时只观察。在单项设为 `true` 可将核实过的登记转交历史保管。核对 `historical-retirement`、`retired` 或 `already-retired` 动作和 `handoff.path` 对应摘要。原任务的失败或未知状态继续保留。中断后按原选项恢复，保留支持已核销登记的执行器。新任务另用新地址。
 
 重装时保留同一份范围文件。更改范围或退回单仓维护前，先用上面的卸载命令移除当前服务，再按新选择运行安装任务。核对生效范围和下一轮定时回执。
 
@@ -75,6 +77,10 @@ Chrono PR v0.3.0 使用现有 gh 凭据直接核实 GitHub 状态，无需接入
 恢复分支位于本地 `retained/` 下。根据维护回执的 `source_preservation` 读取原提交 `original_ref`、暂存区 `index_ref` 和工作区 `retained_ref`。只在新的空目录中按[示例仓恢复步骤](https://github.com/chrono-harness/chrono-harness-example/blob/4f6083cd8f3e1ee8147cf6ff7ed9ef2041fd7d55/README.zh-CN.md#L50)还原，核对 `git status`、两组差异和未跟踪文件。原开发分支保持不变。
 
 `mise run harness-setup` 只在缺少策略时初始化 [保留登记](retention.json)。本仓按产生时间给已登记的检查原件和诊断保留 24 小时。需要长期使用的结果应在窗口内送达持久存储并核实接收方可读。
+
+要自动处理已完整交接的关联树中的过期报告，在范围的所有者项设置 `"expire_linked_check_slots":[".chrono-harness/state/collection/check.json"]`。在 `complete_inventory` 中查看各来源的 `local_check_slots`，再查后续处置回执。成功槽位释放后，其他保留文件或未声明文件仍可能阻止回收检出。
+
+诊断记录需要独立保管时，使用 [Runner 交接协议](https://github.com/chrono-harness/chrono-harness-runner/blob/v0.3.0/README.zh-CN.md)。在源检出启动受信 Runner，保持 `check-handoff` 会话，接收方按代次在独立物理目录中按原相对路径保存槽、报告和全部密封成员。核对字节，在新位置读出原失败并切换读者。确认原读者均已退出且保留期已满后，保存并提交精确的 `release-preserved` 请求。中断后先核实结果，再按原请求恢复。保留原失败状态，单独核实后续源回收。
 
 在产生这些原件的检出运行 `mise run harness-maintain-checks`。Runner 读取 [维护请求](maintain-checks.json)，核对成功报告 `.chrono-harness/state/collection/check.json` 的引用、读者及交接义务，再处理到期对象。检查输出中的记账错误、保护原因和实际删除字节。退出成功且删除量为零时，仍要区分正在使用、保留未到期和声明失配。物理余量以目标卷实测为准，APFS 共享块不能按副本长度相加。
 
