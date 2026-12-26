@@ -16,6 +16,8 @@ Start in the repository that owns the behavior. Read its `AGENTS.md` for the sel
 
 Open the product issue in the owning repository. For work across repositories, link each owner's issue from a roadmap here. Each owner implements and verifies its part. A child issue describes scope. In the body, identify which results must arrive before other work can start.
 
+Give each contributor a result they can demonstrate. If two changes must be verified together, describe what fails when they are separated. Leave branch selection to each delivery. For example, [issue #348](https://github.com/chrono-harness/chrono-harness-main/issues/348#issuecomment-8066925928) split out [one independently usable catalog update](https://github.com/chrono-harness/chrono-harness-main/pull/349) on `feature/` while [the reader and the snapshots it validates](https://github.com/chrono-harness/chrono-harness-main/pull/351) needed joint verification on `integration/`.
+
 1. Choose the [enhancement form](../.github/ISSUE_TEMPLATE/enhancement.yml) for features, engineering tasks and roadmaps or the [bug form](../.github/ISSUE_TEMPLATE/bug.yml) for defects. The web form sets the primary label. Use the same `enhancement` or `bug` label through the CLI or API.
 2. In every development issue, write at least one `- [ ]` task in the body, one per observable acceptance result. Use this format in all three interfaces. Roadmap items can link to the owner's issue or evidence.
 3. Schedule work with a GitHub Milestone. On a roadmap, P0 means a current failure or delivery blocker, P1 a missing capability and P2 a check that depends on an upstream delivery.
@@ -52,7 +54,7 @@ Products follow the two long-lived branches in [Gitflow](https://nvie.com/posts/
 
 ### Take a change from issue to merge
 
-1. Branch from the latest `dev`. Use `feature/` for an independently deliverable feature, fix or documentation change. Use a fresh `integration/` branch for rules, gates, stability or changes that must be verified together.
+1. Before creating a worktree from the latest `dev`, [assess this delivery](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md#work-branches). Default to `feature/` for independent work. Use a fresh `integration/` branch for changes to stability, rules or gates, or work that must be verified together. In your handoff, name the changed constraint or explain which result needs both changes. Reassess whenever the scope expands or splits.
 2. For issue #42, for example, use `feature/42-report-pr-conflicts` and title the fix and PR `fix(pr): stop waiting as soon as the PR conflicts`. Follow the [commit and PR conventions](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md#pr-和交付).
 3. If you add, change or retire public behavior, update the owner's `spec/catalog.json` in the implementation PR. Preserve existing clause IDs. Record changed prerequisites, observable acceptance criteria and the target product version. Keep the [Chinese translation](../spec/catalog.zh-CN.json) in sync. Use [the canonical catalog](../spec/catalog.json) for criterion identities and bindings. Check the [frozen requirements](../spec/graph.md#frozen-requirements) before editing protected text.
 4. Check the full scope of the candidate, including emergency fixes. Run the owner's registered checks (`mise run harness-check` here). Open the PR against `dev` and link the issue in the body. Use `Refs #42` if acceptance still depends on a push check or release.

@@ -4,6 +4,8 @@
 
 Treat requests here as project-wide unless the requester limits the scope. Find the [component owner](README.md#component-ownership), read its root guide, then implement and verify there. Track each delivery and its acceptance evidence on the entry repository roadmap. Use the Issue to tell other agents what you own, what passed and what remains.
 
+When assigning work, describe each outcome and any changes that must be verified together. Before creating a worktree, [choose a branch for this delivery](docs/contributing.md#take-a-change-from-issue-to-merge). Reassess each split independently of the parent issue's branch.
+
 Read the [project principles](docs/project-principles.md) for requirements, recovery, worktrees and acceptance. For changes here, follow the [host guide](.chrono-harness/USAGE.md). Register files in `.chrono-harness/FILEMAP.json`. Run `mise run harness-check` after committing. Local and Ubuntu 24.04 checks use the registered operations in `.chrono-harness/projects.json`, including `chrono-instructions rules --host-root .`. Each tool owns its implementation and releases.
 
 ## Shared instructions
