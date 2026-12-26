@@ -12,6 +12,10 @@
 
 产品事项在负责仓建立。跨仓目标在入口仓的路线图关联各产品的 Issue，由各仓实现和验收。子事项说明工作范围。在正文中写清哪些工作必须等到另一项交付后才能开始。
 
+分派任务时，写清每项交付可以验证的结果。若两项改动必须一起验证，说明分开后哪项验证会失败。分支按每次交付分别选择。例如，[事项 #348](https://github.com/chrono-harness/chrono-harness-main/issues/348#issuecomment-8066925928) 把[可以独立采用的一项目录更新](https://github.com/chrono-harness/chrono-harness-main/pull/349)拆到 `feature/`，在 `integration/` 上联合验证[读取器和它要读取的快照](https://github.com/chrono-harness/chrono-harness-main/pull/351)。
+
+若路线图写着「所有 PR 都用 integration」，先核实哪条约束适用于本次交付。遵守用户的明确要求和宿主保护。若这句话只是沿用了父任务的选择，在认领留言中说明拆分依据，按本次改动选分支。若范围扩大到需要集成，先保留原有工作和失败证据，再将相关改动转到新建的集成分支。
+
 1. 新功能、工程任务和路线图使用[提出改进](../.github/ISSUE_TEMPLATE/enhancement.zh-CN.yml)表单，缺陷修复使用[报告缺陷](../.github/ISSUE_TEMPLATE/bug.zh-CN.yml)表单。网页表单自带主标签。通过 CLI 或 API 创建时，使用相同的 `enhancement` 或 `bug` 标签。
 2. 每个研发 Issue 的正文至少写一个 `- [ ]` 任务项。每项对应一个可观察的验收结果。三种入口都用这个格式。路线图各项可以链接负责仓的 Issue 或验收结果。
 3. 用 GitHub Milestone 排期。路线图中 P0 表示当前故障或交付阻塞，P1 表示缺少的能力，P2 表示依赖上游交付的验收。
@@ -43,7 +47,7 @@
 
 ### 从 Issue 到合入
 
-1. 从最新 `dev` 开短期分支。可独立交付的单项功能、修复和文档用 `feature/`。涉及规则、门控、稳定性或多项改动需一起验证时，新建 `integration/` 分支。
+1. 从最新 `dev` 创建工作树前，[判断本次交付的影响](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.zh-CN.md#工作分支)。可独立交付时默认用 `feature/`。涉及稳定性、规则或门控改动，或多项改动必须一起验证时，新建 `integration/` 分支。交接时指出改变的约束或必须联合验证的结果。扩大或拆分范围后重新判断。
 2. 例如，Issue #42 的修复可以用 `feature/42-report-pr-conflicts`，提交与 PR 标题写 `fix(pr): 冲突时立即结束等待`。详见[提交和 PR 的完整命名约定](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/docs/contributing.md#pr-和交付)。
 3. 新增、修改或退役公开行为时，在实现 PR 中同步修改负责仓的 `spec/catalog.json`。沿用原条款 ID，登记发生变化的前置条件、可观察的验收和该产品的目标版本。同步更新[中文目录](../spec/catalog.zh-CN.json)，验收条件的标识和绑定以[正式目录](../spec/catalog.json)为准。改动受保护的原文前先查[冻结条款](../spec/graph.zh-CN.md#已冻结的三项条款)。
 4. 核对候选内的全部变更范围，紧急修复也一样。运行负责仓的登记检查（本入口仓为 `mise run harness-check`），向 `dev` 提 PR，在正文关联 Issue。如果还要等 push 检查或发行才能验收，用 `Refs #42`。
