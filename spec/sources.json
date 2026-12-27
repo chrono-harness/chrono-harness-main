@@ -23,7 +23,7 @@
     "chrono-harness/chrono-harness-judge-ci": "67a84f10d087d407011935d658a3c5d8e49c0d9f",
     "chrono-harness/chrono-harness-pr": "b690bf7390c74940a8d1d0a391aa930e9d1ffb09",
     "chrono-harness/chrono-harness-test-git": "d5a971c1fd98971a001a6781fd5087ecb90b13f5",
-    "chrono-harness/chrono-harness-worktree": "901ef7137bdf37d66cae7d7aadc73f41a8ee298d",
+    "chrono-harness/chrono-harness-worktree": "5d320084a36e5417b6625ea0cb7a05f98f539307",
     "chrono-harness/chrono-harness-runner": "4e5b6eb51d6aa16d35a3d391645b14d09edb8622"
   },
   "hosts": {
