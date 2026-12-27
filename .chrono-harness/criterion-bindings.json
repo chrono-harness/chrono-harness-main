@@ -45,7 +45,7 @@
 
   {"requirement":"main/consumer-driven-change","criterion":"aacfa84cc7e9dd1c19e4fb19c73f66f22249d1a4","kind":"host","path":"CLAUDE.md","owner":"host"},
   {"requirement":"main/consumer-driven-change","criterion":"aacfa84cc7e9dd1c19e4fb19c73f66f22249d1a4","kind":"document","path":"docs/project-principles.md","owner":"host"},
-  {"requirement":"main/consumer-driven-change","criterion":"aacfa84cc7e9dd1c19e4fb19c73f66f22249d1a4","kind":"rule","rule":"action.autonomy","repository":"chrono-harness/chrono-harness-instructions","sha256":"0f2f3d33f95444db3ae1bafcce45a71101f2476dd349f244432fdbc9fe80628f"},
+  {"requirement":"main/consumer-driven-change","criterion":"aacfa84cc7e9dd1c19e4fb19c73f66f22249d1a4","kind":"rule","rule":"action.autonomy","repository":"chrono-harness/chrono-harness-instructions","sha256":"6a713926b1d046c1b37cb203cd79123b77ab5ce84fa540f43d67ab45b161ac75"},
   {"requirement":"main/consumer-driven-change","criterion":"aacfa84cc7e9dd1c19e4fb19c73f66f22249d1a4","kind":"rule","rule":"reuse.search","repository":"chrono-harness/chrono-harness-instructions","sha256":"8c89820e209de02085147b5e55fd2d9e7246e908777d2b6a0b1d65acc62020d3"},
 
   {"requirement":"main/consumer-driven-change","criterion":"c64cb8313b5b83d5f9196ecd96f7bd93155a37ef","kind":"host","path":"CLAUDE.md","owner":"host"},
