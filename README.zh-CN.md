@@ -18,7 +18,7 @@ Chrono Harness 的目标是构建支持多个 agent 协作开发的 Harness。�
 
 ### 新建仓库
 
-在 GitHub 点击 **Use this template → Create a new repository** 创建新仓库。克隆新仓库并安装 mise 后，在仓库根目录运行以下命令。绿色模板的默认分支 `main` 已选中全部 21 个组件，默认从正式版通道安装组织工具。[从绿色模板创建仓库](https://github.com/chrono-harness/chrono-harness-template/generate)
+在 GitHub 点击 **Use this template → Create a new repository** 创建新仓库。克隆新仓库并安装 mise 后，在仓库根目录运行以下命令。绿色模板的默认分支 `main` 从正式版通道安装默认组件。[从绿色模板创建仓库](https://github.com/chrono-harness/chrono-harness-template/generate)
 
 ```sh
 mise trust
@@ -42,6 +42,19 @@ mise run harness-setup
 已有项目使用 Copier 的默认选项时安装配方固定的版本。任意分支和直接检出的提交都可通过 `CHRONO_TOOL_CHANNEL` 为本次安装选择 `stable`、`preview` 或完整发行标签。每个选中的组织工具都需要有对应的公开发行。
 
 逐工具选版需要 Copier 模板 v0.1.34 或更新版。已采用旧模板的项目先更新模板。要混合使用多个版本，可在 Copier 中设置 `tool_install_channels=preview`，并为 `tool_versions` 填写 `{"chrono-pr":"stable","chrono-diagnostics":"v0.1.0"}`。这样 `chrono-pr` 跟随最新正式版，`chrono-diagnostics` 固定在指定标签，其余已选工具跟随最新测试版。本次命令的 `CHRONO_TOOL_CHANNEL` 优先于这些选择。运行 `mise current` 查看实际安装版本，再从根目录的 `AGENTS.md` 或 `CLAUDE.md` 开始工作。[绿色模板的完整命令](https://github.com/chrono-harness/chrono-harness-template/blob/dev/.chrono-harness/USAGE.md#保存各工具的版本选择) · [Copier 选装与更新](https://github.com/chrono-harness/chrono-harness-copier)
+
+### 生成一份技能指南
+
+运行 `mise current` 查看所用模板选定的工具。[默认接入进度](https://github.com/chrono-harness/chrono-harness-main/issues/402)分别列出 Copier 和模板的采用版本。Linux x86_64 和 macOS arm64 用户也可以单独下载 [chrono-skills v0.1.1](https://github.com/chrono-harness/chrono-harness-skills/releases/tag/v0.1.1)。核对发布摘要后，将可执行文件、Verus 及其配套的 Rust 工具链放到 PATH 中。
+
+把[评审示例](https://github.com/chrono-harness/chrono-harness-skills/tree/ef644524ac8444d3064f562fc8b78801459bf63a/examples/review)复制到 `review/`，检查 Rust 源码并确认可信后运行以下命令。
+
+```sh
+chrono-skills generate review
+chrono-skills check review
+```
+
+[产品规范](https://github.com/chrono-harness/chrono-harness-skills/blob/ef644524ac8444d3064f562fc8b78801459bf63a/spec/catalog.json)列出从 `judge-registration/rust-function-contracts` 到 `skills/decide`、`skills/project`、`skills/check` 的前置关系。[Verus 验证策略](https://github.com/chrono-harness/chrono-harness-skills/blob/ef644524ac8444d3064f562fc8b78801459bf63a/README.md#evidence-and-limits)，宿主提供事实和授权。逐字相同无法证明用户同意过某项操作，也无法预言 agent 会怎样执行。
 
 ### 复现已经过双平台检查的一组正式版
 
@@ -302,6 +315,7 @@ chrono-worktree maintain -----+     |
 | [chrono-harness-pr](https://github.com/chrono-harness/chrono-harness-pr) | 读取及操作绑定指定提交的 GitHub PR |
 | [chrono-harness-cache](https://github.com/chrono-harness/chrono-harness-cache) | 计划、恢复和封存缓存 |
 | [chrono-harness-instructions](https://github.com/chrono-harness/chrono-harness-instructions) | 生成宿主指南并提供默认规则和许可 |
+| [chrono-harness-skills](https://github.com/chrono-harness/chrono-harness-skills) | 用 Verus 验证 Rust 策略，生成 SKILL.md 并检查内容偏差 |
 | [chrono-harness-distribution](https://github.com/chrono-harness/chrono-harness-distribution) | 打包、组合、校验及安装平台发布物 |
 | [chrono-harness-judge-registration](https://github.com/chrono-harness/chrono-harness-judge-registration) | 验证登记、执行方法和输入合同 |
 | [chrono-harness-judge-mixed](https://github.com/chrono-harness/chrono-harness-judge-mixed) | 识别规则和产品的混合变更 |
