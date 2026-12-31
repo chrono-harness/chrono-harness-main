@@ -25,7 +25,7 @@ mise trust
 mise run harness-setup
 ```
 
-The template's `main` branch selects all 21 components and uses stable releases. Run `mise current` to see installed versions and start with `AGENTS.md` or `CLAUDE.md`. See the [latest stable template](https://github.com/chrono-harness/chrono-harness-template/releases/latest), [first install and reinstall of 20 products on macOS arm64 and Linux x86_64](https://github.com/chrono-harness/chrono-harness-template/issues/97#issuecomment-7177407911) and [in-place upgrade on macOS](https://github.com/chrono-harness/chrono-harness-template/issues/97#issuecomment-7178130764).
+The template's `main` branch uses stable releases for its default components. Run `mise current` to see installed versions and start with `AGENTS.md` or `CLAUDE.md`. See the [latest stable template](https://github.com/chrono-harness/chrono-harness-template/releases/latest), [first install and reinstall of 20 products on macOS arm64 and Linux x86_64](https://github.com/chrono-harness/chrono-harness-template/issues/97#issuecomment-7177407911) and [in-place upgrade on macOS](https://github.com/chrono-harness/chrono-harness-template/issues/97#issuecomment-7178130764).
 
 ### Existing project
 
@@ -38,6 +38,19 @@ mise run harness-setup
 ```
 
 Copier asks for your GitHub repository and records the template version. The default selection includes released tools, Rust and Verus. Press Space to clear any options, including all of them. See [Copier's update instructions](https://github.com/chrono-harness/chrono-harness-copier).
+
+### Generate a skill
+
+Run `mise current` to check which tools your template selected. Follow [default adoption](https://github.com/chrono-harness/chrono-harness-main/issues/402) for the Copier and template versions. You can also install [chrono-skills v0.1.1](https://github.com/chrono-harness/chrono-harness-skills/releases/tag/v0.1.1) on Linux x86_64 or macOS arm64. Check the release digest and put the executable on PATH alongside Verus and its Rust toolchain.
+
+Copy the [review example](https://github.com/chrono-harness/chrono-harness-skills/tree/ef644524ac8444d3064f562fc8b78801459bf63a/examples/review) to `review/`. Review the trusted Rust source before running it.
+
+```sh
+chrono-skills generate review
+chrono-skills check review
+```
+
+The [catalog](https://github.com/chrono-harness/chrono-harness-skills/blob/ef644524ac8444d3064f562fc8b78801459bf63a/spec/catalog.json) links the prerequisites in order from `judge-registration/rust-function-contracts` to `skills/decide`, `skills/project` and `skills/check`. [Verus checks the policy](https://github.com/chrono-harness/chrono-harness-skills/blob/ef644524ac8444d3064f562fc8b78801459bf63a/README.md#evidence-and-limits). The host supplies the facts and permissions. A byte match cannot establish consent or predict how an agent will act.
 
 ### Select versions and register files
 
@@ -255,6 +268,7 @@ When file logging is enabled, worktree calls the host's `chrono-diagnostics expi
 | [chrono-harness-pr](https://github.com/chrono-harness/chrono-harness-pr) | Inspect and operate on GitHub pull requests at a specific commit |
 | [chrono-harness-cache](https://github.com/chrono-harness/chrono-harness-cache) | Plan, restore and seal caches |
 | [chrono-harness-instructions](https://github.com/chrono-harness/chrono-harness-instructions) | Generate host guides and distribute rules and licenses |
+| [chrono-harness-skills](https://github.com/chrono-harness/chrono-harness-skills) | Verify a Rust policy with Verus, generate SKILL.md and detect drift |
 | [chrono-harness-distribution](https://github.com/chrono-harness/chrono-harness-distribution) | Package, combine, verify and install platform assets |
 | [chrono-harness-judge-registration](https://github.com/chrono-harness/chrono-harness-judge-registration) | Validate registration, execution methods and input contracts |
 | [chrono-harness-judge-mixed](https://github.com/chrono-harness/chrono-harness-judge-mixed) | Detect changes that mix product and policy |
